@@ -17,6 +17,8 @@ doc = false
 [dependencies]
 # Rasterises pages (debug render subcommand), so the SDK's optional GPU path is required.
 fepdf = { workspace = true, features = ["render"] }
+# A field's value changing runs the form's calculations, as in the other frontends.
+fepdf-script.workspace = true
 clap.workspace = true
 anyhow.workspace = true
 inquire.workspace = true
@@ -32,3 +34,6 @@ debug-tools = ["fepdf/debug-tools"]
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+fepdf-fixtures.workspace = true

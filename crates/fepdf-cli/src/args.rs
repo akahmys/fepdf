@@ -365,6 +365,31 @@ pub enum InspectSubcommands {
 
 #[derive(Subcommand, Debug)]
 pub enum EditSubcommands {
+    #[command(flatten)]
+    Pages(PageEdit),
+    /// Apply any operation, written as the JSON fepdf-mcp's apply_operation takes
+    ///
+    /// Each value is one operation or an array of them, applied in order: `--op '"Retag"'`,
+    /// `--op '{"RemovePages": {"Pages": [0]}}'`. One that fails stops the rest.
+    Apply {
+        /// Input PDF file
+        input: PathBuf,
+        /// Output PDF file
+        #[arg(short, long)]
+        output: PathBuf,
+        /// An operation, or an array of them, as JSON; repeat for more
+        #[arg(long = "op", value_name = "JSON")]
+        ops: Vec<String>,
+        /// A file holding an operation, or an array of them, as JSON; applied after --op
+        #[arg(long, value_name = "FILE")]
+        ops_file: Option<PathBuf>,
+        /// Ingestion control options
+        #[command(flatten)]
+        ingest: IngestArgs,
+        /// Output optimization options
+        #[command(flatten)]
+        save: SaveArgs,
+    },
     /// Merge multiple PDF files into one
     Merge {
         /// Input PDF files
@@ -667,6 +692,164 @@ pub enum EditSubcommands {
         /// Output optimization options
         #[command(flatten)]
         save: SaveArgs,
+    },
+}
+
+/// The input and output every page subcommand takes, with how to read and write them.
+#[derive(clap::Args, Debug)]
+pub struct EditIo {
+    /// Input PDF file
+    pub input: PathBuf,
+    /// Output PDF file
+    #[arg(short, long)]
+    pub output: PathBuf,
+    /// Ingestion control options
+    #[command(flatten)]
+    pub ingest: IngestArgs,
+    /// Output optimization options
+    #[command(flatten)]
+    pub save: SaveArgs,
+}
+
+/// Page work by name (ROADMAP AD-1b). Each builds operations and nothing else; pages are
+/// counted from 1, and `--pages` takes `1-3,5` or `all`, every page when it is left out.
+#[derive(Subcommand, Debug)]
+pub enum PageEdit {
+    /// Remove pages
+    Remove {
+        #[command(flatten)]
+        io: EditIo,
+        /// The pages to remove
+        #[arg(long)]
+        pages: Option<String>,
+    },
+    /// Move pages, together, to before another page
+    Move {
+        #[command(flatten)]
+        io: EditIo,
+        /// The pages to move
+        #[arg(long)]
+        pages: String,
+        /// The page they go before, in the current numbering; after the last if left out
+        #[arg(long)]
+        before: Option<usize>,
+    },
+    /// Duplicate pages, each copy after its original
+    Duplicate {
+        #[command(flatten)]
+        io: EditIo,
+        /// The pages to duplicate
+        #[arg(long)]
+        pages: Option<String>,
+    },
+    /// Insert every page of another PDF
+    Insert {
+        #[command(flatten)]
+        io: EditIo,
+        /// The PDF whose pages are inserted
+        #[arg(long)]
+        from: PathBuf,
+        /// The page they go before; after the last if left out
+        #[arg(long)]
+        before: Option<usize>,
+    },
+    /// Crop pages to a rectangle
+    Crop {
+        #[command(flatten)]
+        io: EditIo,
+        /// The pages to crop
+        #[arg(long)]
+        pages: Option<String>,
+        /// What to keep: left,bottom,right,top in page points
+        #[arg(long)]
+        keep: String,
+        /// Take what falls outside out of the file, not only out of view
+        #[arg(long)]
+        remove_outside: bool,
+    },
+    /// Put pages on another sheet size, or scale what they draw
+    Resize {
+        #[command(flatten)]
+        io: EditIo,
+        /// The pages to resize
+        #[arg(long)]
+        pages: Option<String>,
+        /// The sheet: A3, A4, A5, Letter and the others `--sheet ?` lists
+        #[arg(long)]
+        sheet: Option<String>,
+        /// keep, fit, fill, or a factor such as 0.9
+        #[arg(long, default_value = "fit")]
+        scale: String,
+    },
+    /// Cut one page into several, by a grid
+    SplitPage {
+        #[command(flatten)]
+        io: EditIo,
+        /// The page to cut
+        #[arg(long)]
+        page: usize,
+        /// Columns x rows, such as 2x1
+        #[arg(long)]
+        grid: String,
+    },
+    /// Put several pages on each sheet, by a grid
+    Combine {
+        #[command(flatten)]
+        io: EditIo,
+        /// The pages to combine
+        #[arg(long)]
+        pages: Option<String>,
+        /// Columns x rows on each sheet, such as 2x1
+        #[arg(long)]
+        grid: String,
+        /// The sheet; the pages' own size laid side by side if left out
+        #[arg(long)]
+        sheet: Option<String>,
+    },
+    /// Remove what lies under rectangles, or apply the redaction marks a file carries
+    Redact {
+        #[command(flatten)]
+        io: EditIo,
+        /// The page the regions are on
+        #[arg(long)]
+        page: Option<usize>,
+        /// left,bottom,right,top in page points; repeat for more
+        #[arg(long = "region")]
+        regions: Vec<String>,
+        /// Apply the /Redact annotations on these pages instead (or `all`)
+        #[arg(long)]
+        marked: Option<String>,
+    },
+    /// Write a line of text on pages: a header, a footer or a watermark
+    Decorate {
+        #[command(flatten)]
+        io: EditIo,
+        /// The pages to decorate
+        #[arg(long)]
+        pages: Option<String>,
+        /// The text
+        #[arg(long)]
+        text: String,
+        /// top-left, top-center, top-right, bottom-left, bottom-center or bottom-right
+        #[arg(long, default_value = "bottom-center")]
+        position: String,
+    },
+    /// Fill form fields by name
+    Fill {
+        #[command(flatten)]
+        io: EditIo,
+        /// A text field: NAME=VALUE; repeat for more
+        #[arg(long)]
+        text: Vec<String>,
+        /// A choice field: NAME=VALUE
+        #[arg(long)]
+        choose: Vec<String>,
+        /// A check box to tick, by name
+        #[arg(long)]
+        check: Vec<String>,
+        /// A check box to clear, by name
+        #[arg(long)]
+        uncheck: Vec<String>,
     },
 }
 

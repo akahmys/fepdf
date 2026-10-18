@@ -1,26 +1,35 @@
 use anyhow::{Context, Result};
 
 /// Parses a page range string (e.g. "1-5", "1,3-5", "all") into 0-indexed page indices.
+///
+/// **A page that is not there is refused by number**, as the operations refuse one: this
+/// used to drop it and carry on, so `--pages 12` on a ten-page file did nothing and said
+/// it had succeeded, and `0` read as page 1.
 pub fn parse_page_range(range_str: &str, max_pages: usize) -> Result<Vec<usize>> {
+    if range_str.trim() == "all" {
+        return Ok((0..max_pages).collect());
+    }
+    let page = |text: &str| -> Result<usize> {
+        let n: usize = text
+            .trim()
+            .parse()
+            .with_context(|| format!("{text:?} in the page range is not a page number"))?;
+        if n == 0 || n > max_pages {
+            anyhow::bail!("there is no page {n}: the document has {max_pages}");
+        }
+        Ok(n - 1)
+    };
     let mut pages = Vec::new();
     for part in range_str.split(',') {
-        if part.trim() == "all" {
-            return Ok((0..max_pages).collect());
-        }
-        if part.contains('-') {
-            let bounds: Vec<&str> = part.split('-').collect();
-            if let [first, last] = bounds[..] {
-                let start: usize = first.trim().parse::<usize>()?.saturating_sub(1);
-                let end: usize = last.trim().parse::<usize>()?;
-                for i in start..end.min(max_pages) {
-                    pages.push(i);
+        match part.split_once('-') {
+            Some((first, last)) => {
+                let (start, end) = (page(first)?, page(last)?);
+                if start > end {
+                    anyhow::bail!("{part:?} runs backwards");
                 }
+                pages.extend(start..=end);
             }
-        } else {
-            let p: usize = part.trim().parse::<usize>()?.saturating_sub(1);
-            if p < max_pages {
-                pages.push(p);
-            }
+            None => pages.push(page(part)?),
         }
     }
     pages.sort_unstable();
@@ -64,5 +73,12 @@ mod tests {
         assert_eq!(parse_page_range("all", 5).unwrap(), vec![0, 1, 2, 3, 4]);
         assert_eq!(parse_page_range("1,3,5", 5).unwrap(), vec![0, 2, 4]);
         assert_eq!(parse_page_range("1-3", 5).unwrap(), vec![0, 1, 2]);
+    }
+
+    #[test]
+    fn a_page_that_is_not_there_is_refused() {
+        for bad in ["0", "6", "2-9", "4-2", "", "1,,2", "x"] {
+            assert!(parse_page_range(bad, 5).is_err(), "{bad:?} on five pages");
+        }
     }
 }

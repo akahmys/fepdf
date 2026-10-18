@@ -13,7 +13,7 @@ use clap::Parser;
 use crate::args::{
     Cli, Commands, DebugSubcommands, EditSubcommands, InspectSubcommands, PublishSubcommands,
 };
-use crate::commands::{credits, debug, edit, inspect, publish};
+use crate::commands::{apply, credits, debug, edit, inspect, pages, publish};
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -61,6 +61,17 @@ async fn main() -> Result<()> {
             }
         },
         Commands::Edit { sub } => match sub {
+            EditSubcommands::Pages(page_edit) => pages::handle(page_edit)?,
+            EditSubcommands::Apply { input, output, ops, ops_file, ingest, save } => {
+                apply::handle_apply(apply::ApplyArgs {
+                    input,
+                    output,
+                    ops,
+                    ops_file,
+                    ingest,
+                    save,
+                })?;
+            }
             EditSubcommands::Merge { inputs, output, ingest, save } => {
                 edit::handle_merge(inputs, output, ingest, save)?;
             }

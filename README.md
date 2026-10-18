@@ -91,6 +91,15 @@ fepdf edit split in.pdf --pages 1-10 -o out.pdf
 fepdf edit rotate in.pdf -o out.pdf --pages 1 --angle 90
 ```
 
+Page work has a subcommand each — `remove`, `move`, `duplicate`, `insert`, `crop`,
+`resize`, `split-page`, `combine`, `redact`, `decorate` and `fill` — and any operation in
+the vocabulary can be applied as JSON:
+
+```bash
+fepdf edit remove in.pdf -o out.pdf --pages 2-4
+fepdf edit apply in.pdf -o out.pdf --op '{"RemovePages": {"Indices": [0]}}'
+```
+
 Encrypted files open with `--password`. Give any command `--help` for its own options.
 
 **Saving produces a new document, not an edited one.** fepdf normalises a file as it

@@ -29,7 +29,7 @@ The differences are by design:
 - Inherited attributes are resolved onto the pages
   ([ADR-0013](docs/adr/0013-a-document-is-one-normalised-state.md)).
 
-Phases Y and Z are closed (2026-10-10), Phases AB and AC on 2026-10-12, and Phase AA is open. Two items Phase Y found wait on Windows and
+Phases Y and Z are closed (2026-10-10), Phases AB and AC on 2026-10-12, and Phases AA and AD are open. Two items Phase Y found wait on Windows and
 Linux, under [Held for another platform](#held-for-another-platform).
 `./scripts/dev/status.sh` re-derives the figures this file leans on, so a stale one reads
 as a disagreement rather than as current.
@@ -1214,6 +1214,57 @@ Opened on 2026-10-12 by what Phase AB's Arlington audit found that was no deprec
       ([ADR-0127](docs/adr/0127-a-form-is-given-the-resources-its-callers-lend-it.md))
 - [x] **AC-2** — **what a review of AC-1 found.**
       ([ADR-0127](docs/adr/0127-a-form-is-given-the-resources-its-callers-lend-it.md))
+
+
+### Phase AD — Five gaps an Acrobat user meets first
+
+Chosen by the owner on 2026-10-15 from the P0 rows of
+[docs/reference/acrobat-features/](docs/reference/acrobat-features/README.md) that read
+unsupported or partly supported. The order puts first what needs no new engine work and
+what the later items reach the CLI through.
+
+- [x] **AD-1** — **every operation from the command line** (`misc.cli-completeness`). The
+      CLI constructs 13 of the vocabulary's 62 operations, the window 39 and `fepdf-mcp` 58
+      (`status.sh`, 2026-10-15).
+  - [x] **AD-1a** — `fepdf edit apply`: any operation, as the JSON `fepdf-mcp`'s
+        `apply_operation` takes, from an argument or a file. *Done when* every variant
+        is reachable from the CLI, measured rather than assumed.
+        **Done, 2026-10-15**: `commands/apply.rs`. A field's value changing runs the
+        form's calculations, as in the other frontends, so the CLI now depends on
+        `fepdf-script`. `every_variant_of_the_vocabulary_is_a_name_apply_accepts` compares
+        the names serde accepts with the enum's source, and fails with one variant
+        hidden from serde.
+  - [x] **AD-1b** — named subcommands for the page work a reader types: remove, move,
+        duplicate, insert, crop, resize, split a page, combine, redact, decorate, and fill
+        a field. *Done when* each has a test, and `cli_smoke.sh` reaches it.
+        **Done, 2026-10-15**: `commands/pages.rs`, each building operations and applying
+        them through `edit apply`'s path. `page_commands_test.rs` runs the binary on
+        hand-built files and reads each save back; it fails with `move`'s target or the
+        calculations broken. `cli_smoke.sh` finds subcommands from `--help`, so it reaches
+        them unchanged. The page-range parser refuses a page that is not there, where it
+        used to drop it and report success, and reads `0` as no page rather than page 1.
+- [ ] **AD-2** — **Fill & Sign** (`form.fill-sign-*`).
+  - [ ] **AD-2a** — an operation that flattens: each annotation's normal appearance drawn
+        into its page's content where 12.5.5 places it, and the annotation removed; a
+        widget is flattened with its field's value. *Done when* a flattened page renders
+        as it did and carries no annotation, and its text still extracts.
+  - [ ] **AD-2b** — the window's Fill & Sign pens: text, check, cross, dot, line, today's
+        date, and a signature or initials that are typed, drawn or an image; and
+        flattening on save. *Done when* each is drawn by gesture through `--control`.
+- [ ] **AD-3** — **signing with a PKCS#12 identity** (`sign.pkcs12`). `.p12`/`.pfx` read
+      with its password, for `publish sign` and for opening a certificate-encrypted file:
+      PBES2 (PBKDF2 with AES) and the legacy `pbeWithSHAAnd3-KeyTripleDES-CBC` and RC2-40,
+      with the MAC checked. *Done when* files `openssl pkcs12 -export` writes, with and
+      without `-legacy`, sign a document that `openssl cms -verify` accepts, and a wrong
+      password is refused by name.
+- [ ] **AD-4** — **reading in the window** (`view.*`): full screen and a read mode without
+      the tools; a link on the page followed, to its destination or, for a URI, to the
+      platform's opener; find in the normal view; and selected text copied. *Done when*
+      each is driven by gesture through `--control`, with a trace.
+- [ ] **AD-5** — **printing** (`print.*`): several pages to a sheet, a booklet, and a
+      preview of the sheets before they go to the spooler. The sheets are made by
+      operations, so the CLI and MCP reach them too. *Done when* the spooler is handed
+      the imposed sheets the preview showed.
 
 ---
 
