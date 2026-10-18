@@ -851,6 +851,14 @@ pub enum PageEdit {
         #[arg(long)]
         uncheck: Vec<String>,
     },
+    /// Draw each annotation's appearance into the page's content and remove the annotations
+    Flatten {
+        #[command(flatten)]
+        io: EditIo,
+        /// The pages to flatten
+        #[arg(long)]
+        pages: Option<String>,
+    },
 }
 
 /// What `publish sign` signs, and with what.

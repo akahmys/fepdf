@@ -60,6 +60,7 @@ fn variant_name(op: &Operation) -> &'static str {
         Operation::RemoveOutside { .. } => "RemoveOutside",
         Operation::Redact(_) => "Redact",
         Operation::ApplyRedactAnnotations(_) => "ApplyRedactAnnotations",
+        Operation::Flatten(_) => "Flatten",
         Operation::CropPages(..) => "CropPages",
         Operation::SplitPage { .. } => "SplitPage",
         Operation::CombinePages(..) => "CombinePages",
@@ -123,6 +124,9 @@ fn a_hand_written_json_string_reaches_the_right_variant() {
 
     let op: Operation = serde_json::from_str(r#""Retag""#).expect("parse");
     assert_eq!(variant_name(&op), "Retag");
+
+    let op: Operation = serde_json::from_str(r#"{"Flatten":"All"}"#).expect("parse");
+    assert_eq!(op, Operation::Flatten(PageSelection::All));
 }
 
 /// The two orders W-F2-b added, in the shape an MCP caller writes them.

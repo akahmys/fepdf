@@ -1100,26 +1100,20 @@ mod tests {
     }
 }
 
-/// Where an annotation's appearance goes on the page (12.5.5, "Algorithm: appearance
-/// streams").
+/// Step 2 of 12.5.5's appearance-stream algorithm: the matrix `A` that scales and
+/// translates the *transformed appearance box* — the smallest upright rectangle around
+/// `bbox` after `matrix` — onto `rect`.
 ///
-/// **Not a matter of taste, and easy to get wrong in a way that looks nearly right.** The
-/// appearance is a form XObject with its own coordinate system; the annotation says where
-/// it belongs with `/Rect`. The clause spells the mapping out in three steps, and the
-/// middle one is the part a naive implementation skips:
-///
-/// 1. Transform the appearance's `/BBox` by its `/Matrix`. That produces a quadrilateral
-///    of arbitrary orientation, and the *transformed appearance box* is the smallest
-///    upright rectangle around it — not the quadrilateral, and not the original box.
-/// 2. Compute `A`, which scales and translates that upright rectangle onto `/Rect`.
-/// 3. The answer is `Matrix × A`, so the appearance's own matrix still applies **inside**
-///    the mapping rather than being replaced by it.
+/// **The outer half of [`appearance_placement`].** When an appearance is drawn into a
+/// page's content stream by `Do` (as flattening draws it), `Do`'s own frame already
+/// concatenates the form's `/Matrix` inside whatever `cm` preceded it (8.10.1), so `cm`
+/// carries `A` alone and `Do` supplies `Matrix × A`.
 ///
 /// A transformed box with no width or height cannot be scaled onto anything, so the
 /// appearance is placed at the rectangle's corner without scaling rather than divided by
 /// zero.
 #[must_use]
-pub fn appearance_placement(
+pub fn appearance_box_to_rect(
     bbox: [f64; 4],
     matrix: crate::graphics::Matrix,
     rect: &crate::graphics::Rect,
@@ -1144,14 +1138,37 @@ pub fn appearance_placement(
     let (box_w, box_h) = (hi_x - lo_x, hi_y - lo_y);
     let sx = if box_w > 0.0 { rect_w / box_w } else { 1.0 };
     let sy = if box_h > 0.0 { rect_h / box_h } else { 1.0 };
-    let a = crate::graphics::Matrix::new(
+    crate::graphics::Matrix::new(
         sx,
         0.0,
         0.0,
         sy,
         sx.mul_add(-lo_x, rect_x),
         sy.mul_add(-lo_y, rect_y),
-    );
+    )
+}
+
+/// Where an annotation's appearance goes on the page (12.5.5, "Algorithm: appearance
+/// streams").
+///
+/// **Not a matter of taste, and easy to get wrong in a way that looks nearly right.** The
+/// appearance is a form XObject with its own coordinate system; the annotation says where
+/// it belongs with `/Rect`. The clause spells the mapping out in three steps, and the
+/// middle one is the part a naive implementation skips:
+///
+/// 1. Transform the appearance's `/BBox` by its `/Matrix`. That produces a quadrilateral
+///    of arbitrary orientation, and the *transformed appearance box* is the smallest
+///    upright rectangle around it — not the quadrilateral, and not the original box.
+/// 2. Compute `A`, which scales and translates that upright rectangle onto `/Rect`.
+/// 3. The answer is `Matrix × A`, so the appearance's own matrix still applies **inside**
+///    the mapping rather than being replaced by it.
+#[must_use]
+pub fn appearance_placement(
+    bbox: [f64; 4],
+    matrix: crate::graphics::Matrix,
+    rect: &crate::graphics::Rect,
+) -> crate::graphics::Matrix {
+    let a = appearance_box_to_rect(bbox, matrix, rect);
     // `AA = Matrix x A` in the clause's row-vector notation means *apply `Matrix`, then
     // `A`*. `Matrix::concat` applies its argument first, so the two names sit the other
     // way round — writing `matrix.concat(&a)` scales before rotating and puts a rotated

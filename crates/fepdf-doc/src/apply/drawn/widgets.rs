@@ -91,7 +91,7 @@ pub(super) fn widget(doc: &Document, widget: DictHandle) -> PdfResult<bool> {
 ///
 /// # Errors
 /// When a face found for the value will not embed.
-pub(super) fn rebuild(doc: &Document, widget: DictHandle) -> PdfResult<bool> {
+pub fn rebuild(doc: &Document, widget: DictHandle) -> PdfResult<bool> {
     let arena = doc.arena();
     let field = Field::of(doc, widget);
     match field.kind.as_str() {

@@ -190,6 +190,7 @@ pub struct FepdfApp {
     pub export_strip: bool,
     pub export_compress: bool,
     pub export_linearize: bool,
+    pub export_flatten: bool,
     pub export_burn_redactions: bool,
     /// What the redaction regions are filled with when written: an RGB colour, or `None`
     /// for no fill. Black until the reader picks another.
@@ -365,6 +366,7 @@ impl FepdfApp {
             export_strip: false,
             export_compress: true,
             export_linearize: true,
+            export_flatten: false,
             export_burn_redactions: true,
             export_redaction_fill: Some([0.0, 0.0, 0.0]),
             raw_texts: BTreeMap::new(),

@@ -209,6 +209,18 @@ impl FepdfServer {
     ) -> Result<String, McpError> {
         crate::tools::import_fdf_impl(args)
     }
+
+    /// Flattens the annotations and widgets of pages into their content.
+    #[tool(
+        name = "flatten_pages",
+        description = "Flattens the annotations of the selected pages into their content (ISO 32000-2 12.5.5): each annotation that is shown has its normal appearance drawn onto /Rect, a widget is flattened with its field's value, and every annotation on the page is removed with its places in the field and structure trees. Pages count from 1: \"all\", \"1\", \"1-3\"."
+    )]
+    pub async fn flatten_pages(
+        &self,
+        Parameters(args): Parameters<crate::tools::operations::page::FlattenPagesArgs>,
+    ) -> Result<String, McpError> {
+        crate::tools::operations::page::flatten_pages_impl(args)
+    }
 }
 
 /// Documents made from what is not a PDF (ROADMAP AA-5).

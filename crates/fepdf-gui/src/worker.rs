@@ -37,6 +37,8 @@ pub enum WorkerRequest {
         /// Take the descriptive metadata out: the Info dictionary and the XMP packet.
         strip: bool,
         linearize: bool,
+        /// Bake every page's annotations and form widgets into its content stream first (AD-2b).
+        flatten: bool,
         redaction_zones: Vec<crate::redaction::RedactionZone>,
         /// What the zones are filled with: an RGB colour, or `None` for no fill.
         redaction_fill: Option<[f32; 3]>,
@@ -1850,8 +1852,8 @@ fn handle_update_node(
     send_audit(doc, tx);
 }
 
-/// Saves as a `Save` request asks: its zones redacted first, as a recorded act, and the
-/// save made only where that went through.
+/// Saves as a `Save` request asks: its zones redacted and its annotations flattened first,
+/// as recorded acts, and the save made only where that went through.
 fn save_requested(
     current_doc: &mut Option<PdfDocument>,
     history: &mut History,
@@ -1864,6 +1866,7 @@ fn save_requested(
         compress,
         strip,
         linearize,
+        flatten,
         redaction_zones,
         redaction_fill,
         cert_path,
@@ -1873,7 +1876,9 @@ fn save_requested(
     else {
         return;
     };
-    if redact_before_saving(current_doc, history, (redaction_zones, redaction_fill), tx) {
+    if redact_before_saving(current_doc, history, (redaction_zones, redaction_fill), tx)
+        && flatten_before_saving(current_doc, history, flatten, tx)
+    {
         handle_save(
             current_doc.as_ref(),
             path,
@@ -1887,6 +1892,23 @@ fn save_requested(
         );
     }
     let _ = tx.send(WorkerResponse::Idle);
+}
+
+/// Flattens every page's annotations and form widgets into its content stream when asked,
+/// as a recorded act in the history (ROADMAP AD-2b); whether the save may go ahead.
+fn flatten_before_saving(
+    doc: &mut Option<PdfDocument>,
+    history: &mut History,
+    flatten: bool,
+    tx: &Sender<WorkerResponse>,
+) -> bool {
+    if !flatten {
+        return true;
+    }
+    let recorded = history.applied.len();
+    apply_recorded(doc, history, vec![Operation::Flatten(PageSelection::All)], None, tx);
+    send_form(doc.as_ref(), tx);
+    history.applied.len() > recorded
 }
 
 /// Applies the zones marked for redaction, one `Operation::Redact` a page filled with
@@ -2368,6 +2390,59 @@ mod saving {
             "the failure does not name the certificate: {failure:?}"
         );
         assert!(!path.exists(), "a file was written anyway");
+    }
+
+    /// **Flattening on save bakes annotations into the page and records the act** (ROADMAP AD-2b).
+    #[test]
+    fn flattening_on_save_bakes_the_annotations_and_records_the_act() {
+        use super::{History, Operation, PageSelection, WorkerRequest, record, save_requested};
+        use fepdf::{AnnotationKind, AnnotationSpec, Authorship};
+
+        let mut current = Some(titled());
+        let mut history = History::new();
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let added = Operation::AddAnnotation(AnnotationSpec {
+            page: 0,
+            rect: [20.0, 140.0, 120.0, 160.0],
+            kind: AnnotationKind::Typewriter { contents: "FLATSIGN".to_owned(), font_size: 12.0 },
+            by: Authorship::default(),
+        });
+        record(&mut current, &mut history, added.clone(), None, &tx);
+
+        let path =
+            std::env::temp_dir().join(format!("fepdf_gui_flatten_save_{}.pdf", std::process::id()));
+        save_requested(
+            &mut current,
+            &mut history,
+            WorkerRequest::Save {
+                path: path.clone(),
+                protection: Protection::default(),
+                compress: false,
+                strip: false,
+                linearize: false,
+                flatten: true,
+                redaction_zones: Vec::new(),
+                redaction_fill: None,
+                cert_path: None,
+                key_path: None,
+                signature_position: None,
+            },
+            &tx,
+        );
+        assert_eq!(
+            history.applied,
+            vec![vec![added], vec![Operation::Flatten(PageSelection::All)]]
+        );
+
+        let bytes = std::fs::read(&path).expect("the output is there");
+        let _ = std::fs::remove_file(&path);
+        let reopened = PdfDocument::open_with_options(bytes.into(), &IngestionOptions::default())
+            .expect("it opens");
+        assert!(reopened.comments(0).expect("comments").is_empty(), "the annotation remained");
+        assert!(
+            reopened.extract_text(0).expect("text").contains("FLATSIGN"),
+            "the words were not baked into the page"
+        );
     }
 }
 

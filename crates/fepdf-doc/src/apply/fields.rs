@@ -34,6 +34,38 @@ const DEFAULT_FONT: &str = "Helv";
 /// Fails when the page is not there, when the rectangle has no area, or when the field
 /// has no name — a form whose fields cannot be named is a form nothing can fill.
 pub fn apply_add_form_field(doc: &Document, field: &NewField) -> PdfResult<()> {
+    let (width, height) = check_new_field(field)?;
+    let page_h = doc.page_handle(field.page)?;
+    if let FieldKind::RadioButton { group, on } = &field.kind {
+        return crate::apply::radio::add_radio_button(doc, field, page_h, (group, *on));
+    }
+
+    let arena = doc.arena();
+    let widget = arena.alloc_object(Object::Dictionary(arena.alloc_dict(BTreeMap::new())));
+    let mut dict = widget_dictionary(arena, field, page_h);
+    if let Some(appearance) = appearance_for(arena, field, (width, height)) {
+        dict.insert(arena.name("AP"), appearance);
+    }
+    let dict_h = arena.alloc_dict(dict);
+    arena.set_object(widget, Object::Dictionary(dict_h));
+
+    put_on_page(doc, page_h, widget)?;
+    declare_in_form(doc, widget)?;
+    if matches!(
+        &field.kind,
+        FieldKind::Text { value }
+            | FieldKind::TextArea { value }
+            | FieldKind::ComboBox { value, .. }
+            | FieldKind::ListBox { value, .. }
+            if !value.trim().is_empty()
+    ) {
+        crate::apply::drawn::widgets::rebuild(doc, dict_h)?;
+    }
+    Ok(())
+}
+
+/// Checks that `field` has a name, a tooltip, and a positive rectangle, returning its size.
+fn check_new_field(field: &NewField) -> PdfResult<(f64, f64)> {
     if field.name.trim().is_empty() {
         return Err(PdfError::refused(
             "AddFormField",
@@ -59,22 +91,7 @@ pub fn apply_add_form_field(doc: &Document, field: &NewField) -> PdfResult<()> {
             ),
         ));
     }
-    let page_h = doc.page_handle(field.page)?;
-    if let FieldKind::RadioButton { group, on } = &field.kind {
-        return crate::apply::radio::add_radio_button(doc, field, page_h, (group, *on));
-    }
-
-    let arena = doc.arena();
-    let widget = arena.alloc_object(Object::Dictionary(arena.alloc_dict(BTreeMap::new())));
-    let mut dict = widget_dictionary(arena, field, page_h);
-    if let Some(appearance) = appearance_for(arena, field, (width, height)) {
-        dict.insert(arena.name("AP"), appearance);
-    }
-    let dict_h = arena.alloc_dict(dict);
-    arena.set_object(widget, Object::Dictionary(dict_h));
-
-    put_on_page(doc, page_h, widget)?;
-    declare_in_form(doc, widget)
+    Ok((width, height))
 }
 
 /// The dictionary that is both the field and its widget annotation.
@@ -209,6 +226,7 @@ fn form(arena: &PdfArena, size: (f64, f64), content: &str) -> Handle<Object> {
         arena.name("BBox"),
         Object::Array(arena.alloc_array(box_.iter().map(|n| Object::Real(*n)).collect())),
     );
+    dict.insert(arena.name("Resources"), Object::Dictionary(arena.alloc_dict(BTreeMap::new())));
     let dict_h = arena.alloc_dict(dict);
     let data = SublimatedData::Raw(bytes::Bytes::from(content.to_string()));
     arena.alloc_object(Object::Stream(dict_h, Arc::new(data)))

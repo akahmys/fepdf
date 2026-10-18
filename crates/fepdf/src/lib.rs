@@ -356,6 +356,12 @@ pub fn pdf_now() -> String {
     )
 }
 
+/// Today's local date, as `YYYY-MM-DD`, for a form's date line.
+#[must_use]
+pub fn pdf_today() -> String {
+    chrono::Local::now().format("%Y-%m-%d").to_string()
+}
+
 /// Options for digitally signing a PDF document.
 #[derive(Debug, Clone, Default)]
 pub struct SignOptions {

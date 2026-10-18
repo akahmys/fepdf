@@ -149,6 +149,9 @@ pub enum Step {
     Command(String),
     /// Show the export wizard.
     Export,
+    /// Write the open document to `path`, with whatever the export wizard is set to:
+    /// `save <path>`.
+    Save(PathBuf),
     /// Show the settings window.
     Settings,
     /// Show the about window.
@@ -438,6 +441,7 @@ fn parse(line: &str) -> Option<Step> {
             .any(|c| c.keys().0 == rest)
             .then(|| Step::Command(rest.to_owned()))?,
         "export" => Step::Export,
+        "save" if !rest.is_empty() => Step::Save(PathBuf::from(rest)),
         "settings" => Step::Settings,
         "about" => Step::About,
         "language" => Step::Language(rest.to_owned()),
@@ -561,15 +565,7 @@ impl crate::app::FepdfApp {
                 self.compute_layouts();
             }
             Step::Drag(ends) => self.queue_drag(ends),
-            Step::Pen(name, words) => {
-                self.show_drawer(ActiveDrawer::Annotate);
-                let key = format!("annotate_{name}");
-                if let Some(pen) = crate::annotate::Pen::ALL.into_iter().find(|p| p.keys().0 == key)
-                {
-                    self.annotate_tool.pen = pen;
-                }
-                self.annotate_tool.words = words;
-            }
+            Step::Pen(name, words) => self.drive_pen(&name, words),
             Step::ReadAloud(folder) => {
                 self.show_drawer(ActiveDrawer::ReadAloud);
                 self.read_aloud.recording_into = Some(folder);
@@ -686,6 +682,7 @@ impl crate::app::FepdfApp {
                 }
             }
             Step::Export => self.open_export_wizard(),
+            Step::Save(path) => crate::export_wizard::ExportWizard::export_pdf_to(self, path),
             Step::Settings => self.show_settings_modal = true,
             Step::About => self.show_about_modal = true,
             Step::Language(lang) => self.active_language = lang,
@@ -890,6 +887,34 @@ impl crate::app::FepdfApp {
                 operation: Box::new(fepdf::Operation::SetMeasurementScale(scale)),
                 done,
             });
+        }
+    }
+
+    /// Selects a pen in the annotation drawer, loading `words` as a JPEG when it names one
+    /// on disk for a pen that takes a picture.
+    fn drive_pen(&mut self, name: &str, words: String) {
+        self.show_drawer(ActiveDrawer::Annotate);
+        let key = format!("annotate_{name}");
+        if let Some(pen) = crate::annotate::Pen::ALL.into_iter().find(|p| p.keys().0 == key) {
+            self.annotate_tool.pen = pen;
+        }
+        let path = Path::new(&words);
+        let jpeg = matches!(
+            self.annotate_tool.pen,
+            crate::annotate::Pen::Stamp
+                | crate::annotate::Pen::Signature
+                | crate::annotate::Pen::Initials
+        ) && path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("jpg") || e.eq_ignore_ascii_case("jpeg"));
+        if jpeg && let Ok(bytes) = std::fs::read(path) {
+            let label = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into());
+            self.annotate_tool.picture = Some((label, bytes));
+            self.annotate_tool.words.clear();
+        } else {
+            self.annotate_tool.picture = None;
+            self.annotate_tool.words = words;
         }
     }
 }

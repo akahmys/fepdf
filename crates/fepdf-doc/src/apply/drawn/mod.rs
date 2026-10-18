@@ -21,7 +21,7 @@ mod lines;
 pub mod made;
 mod need;
 mod quads;
-mod widgets;
+pub mod widgets;
 mod words;
 
 use super::markup::{Area, appearance};

@@ -120,6 +120,10 @@ impl ExportWizard {
             &mut app.export_strip,
             app.locale_mgr.tr(&app.active_language, "export_opt_strip"),
         );
+        ui.checkbox(
+            &mut app.export_flatten,
+            app.locale_mgr.tr(&app.active_language, "export_opt_flatten"),
+        );
     }
 
     /// What the redaction regions are filled with: a colour the reader picks, or none.
@@ -384,46 +388,50 @@ impl ExportWizard {
             .set_file_name("output_compliant.pdf")
             .save_file()
         {
-            if app.export_burn_redactions {
-                let mut keys: Vec<usize> = app.raw_texts.keys().copied().collect();
-                keys.sort_unstable();
-                for page_idx in keys {
-                    if let (Some(raw_text), Some(spans)) =
-                        (app.raw_texts.get(&page_idx).cloned(), app.page_spans.get_mut(&page_idx))
-                    {
-                        let sanitized = app
-                            .redaction_manager
-                            .perform_physical_redaction(page_idx, &raw_text, spans);
-                        app.raw_texts.insert(page_idx, sanitized);
-                    }
-                }
-            }
-            let redaction_zones =
-                app.redaction_manager.zones_for_export(app.export_burn_redactions);
-
-            let sig_pos =
-                app.signature_position.map(|(idx, r)| (idx, [r.min.x, r.min.y, r.max.x, r.max.y]));
-            let _ = app.tx_worker.send(WorkerRequest::Save {
-                path: p,
-                protection: protection_of(
-                    app.export_password.as_ref(),
-                    app.export_owner_password.as_ref(),
-                    app.export_recipients.as_ref(),
-                    &app.export_denied,
-                ),
-                compress: app.export_compress,
-                strip: app.export_strip,
-                linearize: app.export_linearize,
-                redaction_zones,
-                redaction_fill: app.export_redaction_fill,
-                cert_path: app.cert_path.clone(),
-                key_path: app.key_path.clone(),
-                signature_position: sig_pos,
-            });
+            Self::export_pdf_to(app, p);
             true
         } else {
             false
         }
+    }
+
+    pub(crate) fn export_pdf_to(app: &mut crate::app::FepdfApp, path: PathBuf) {
+        if app.export_burn_redactions {
+            let mut keys: Vec<usize> = app.raw_texts.keys().copied().collect();
+            keys.sort_unstable();
+            for page_idx in keys {
+                if let (Some(raw_text), Some(spans)) =
+                    (app.raw_texts.get(&page_idx).cloned(), app.page_spans.get_mut(&page_idx))
+                {
+                    let sanitized = app
+                        .redaction_manager
+                        .perform_physical_redaction(page_idx, &raw_text, spans);
+                    app.raw_texts.insert(page_idx, sanitized);
+                }
+            }
+        }
+        let redaction_zones = app.redaction_manager.zones_for_export(app.export_burn_redactions);
+
+        let sig_pos =
+            app.signature_position.map(|(idx, r)| (idx, [r.min.x, r.min.y, r.max.x, r.max.y]));
+        let _ = app.tx_worker.send(WorkerRequest::Save {
+            path,
+            protection: protection_of(
+                app.export_password.as_ref(),
+                app.export_owner_password.as_ref(),
+                app.export_recipients.as_ref(),
+                &app.export_denied,
+            ),
+            compress: app.export_compress,
+            strip: app.export_strip,
+            linearize: app.export_linearize,
+            flatten: app.export_flatten,
+            redaction_zones,
+            redaction_fill: app.export_redaction_fill,
+            cert_path: app.cert_path.clone(),
+            key_path: app.key_path.clone(),
+            signature_position: sig_pos,
+        });
     }
 }
 

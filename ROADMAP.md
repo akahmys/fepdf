@@ -1243,14 +1243,28 @@ what the later items reach the CLI through.
         calculations broken. `cli_smoke.sh` finds subcommands from `--help`, so it reaches
         them unchanged. The page-range parser refuses a page that is not there, where it
         used to drop it and report success, and reads `0` as no page rather than page 1.
-- [ ] **AD-2** — **Fill & Sign** (`form.fill-sign-*`).
-  - [ ] **AD-2a** — an operation that flattens: each annotation's normal appearance drawn
+- [x] **AD-2** — **Fill & Sign** (`form.fill-sign-*`).
+  - [x] **AD-2a** — an operation that flattens: each annotation's normal appearance drawn
         into its page's content where 12.5.5 places it, and the annotation removed; a
         widget is flattened with its field's value. *Done when* a flattened page renders
         as it did and carries no annotation, and its text still extracts.
-  - [ ] **AD-2b** — the window's Fill & Sign pens: text, check, cross, dot, line, today's
+        **Done, 2026-10-18**: `Operation::Flatten(PageSelection)` in
+        `fepdf-doc/src/apply/flatten.rs`, reached from `fepdf edit flatten`, MCP
+        `flatten_pages`, and the export wizard. Each printable annotation with a normal
+        appearance is registered in its page's `/Resources /XObject` and invoked with the
+        matrix `appearance_placement` computes (12.5.5), while non-printable annotations,
+        popups and links are removed without painting; flattened widgets are removed from
+        `/AcroForm /Fields` and `/CO`. `flatten_test.rs` checks pixel identity, annotation
+        removal and text extraction across rotated pages, button states and form fields.
+  - [x] **AD-2b** — the window's Fill & Sign pens: text, check, cross, dot, line, today's
         date, and a signature or initials that are typed, drawn or an image; and
         flattening on save. *Done when* each is drawn by gesture through `--control`.
+        **Done, 2026-10-18**: `Pen::Check`, `Cross`, `Dot`, `Today`, `Signature` and
+        `Initials` in `fepdf-gui/src/annotate/`, `fepdf::pdf_today`, and
+        `export_opt_flatten` in `export_wizard.rs` and `worker.rs` (recorded as
+        `Operation::Flatten(PageSelection::All)` before writing). Driven by gesture and
+        flattened on save onto `samples/constitution.pdf`, with the extracted text and
+        comment list checked after saving.
 - [ ] **AD-3** — **signing with a PKCS#12 identity** (`sign.pkcs12`). `.p12`/`.pfx` read
       with its password, for `publish sign` and for opening a certificate-encrypted file:
       PBES2 (PBKDF2 with AES) and the legacy `pbeWithSHAAnd3-KeyTripleDES-CBC` and RC2-40,

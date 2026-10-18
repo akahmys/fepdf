@@ -340,3 +340,25 @@ pub fn remove_outside_impl(args: RemoveOutsideArgs) -> Result<String, McpError> 
     };
     execute_single_op(&args.input_path, &args.output_path, op, "Text outside removed")
 }
+
+/// Arguments for flattening annotations and form widgets into page content.
+#[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
+pub struct FlattenPagesArgs {
+    /// Path to input PDF file.
+    pub input_path: String,
+    /// Path to output PDF file.
+    pub output_path: String,
+    /// Selection of pages, **counting from 1**: "all", "1", "1-3". Default: "all".
+    pub pages: Option<String>,
+}
+
+/// Implementation of the flatten_pages tool (12.5.5, ROADMAP AD-2a).
+pub fn flatten_pages_impl(args: FlattenPagesArgs) -> Result<String, McpError> {
+    let pages = super::parse_selection(args.pages.as_deref())?;
+    execute_single_op(
+        &args.input_path,
+        &args.output_path,
+        Operation::Flatten(pages),
+        "Pages flattened",
+    )
+}

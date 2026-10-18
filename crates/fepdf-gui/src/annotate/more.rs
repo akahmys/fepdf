@@ -11,7 +11,8 @@ use crate::interaction::SelectionManager;
 use fepdf::comments::Comment;
 use fepdf::{AnnotationAt, AnnotationKind, MediaClip, PrinterMarkKind, ShapeForm};
 
-/// Which of the ten pens: a polygon and a polyline are one, clicked point by point.
+/// Which of the additional pens: a polygon and a polyline are one, clicked point by
+/// point, and a signature and initials are one, placed typed, drawn or from a picture.
 #[derive(Clone, Copy)]
 pub(super) enum Kind {
     Points,
@@ -23,6 +24,10 @@ pub(super) enum Kind {
     Watermark,
     Redact,
     Projection,
+    Check,
+    Cross,
+    Dot,
+    Sign,
 }
 
 /// What the ten pens hold between frames.
@@ -86,15 +91,16 @@ pub(super) fn show(
     tr: &dyn Fn(&str) -> String,
     comments: &[Comment],
 ) {
-    match tool.pen {
-        Pen::Polygon | Pen::PolyLine => points(tool, ui, tr),
-        Pen::Caret => {
+    let super::Gesture::More(kind) = tool.pen.gesture() else { return };
+    match kind {
+        Kind::Points => points(tool, ui, tr),
+        Kind::Caret => {
             ui.checkbox(&mut tool.more.paragraph, tr("annotate_paragraph"));
         }
-        Pen::Attachment => choose_file(tool, ui, tr, "annotate_choose_file", false),
-        Pen::Screen => choose_file(tool, ui, tr, "annotate_choose_clip", true),
-        Pen::Popup => parent(tool, ui, tr, comments),
-        Pen::PrinterMark => {
+        Kind::Attachment => choose_file(tool, ui, tr, "annotate_choose_file", false),
+        Kind::Screen => choose_file(tool, ui, tr, "annotate_choose_clip", true),
+        Kind::Popup => parent(tool, ui, tr, comments),
+        Kind::PrinterMark => {
             ui.horizontal_wrapped(|ui| {
                 let marks = [
                     (PrinterMarkKind::RegistrationTarget, "annotate_mark_registration"),
@@ -105,28 +111,13 @@ pub(super) fn show(
                 }
             });
         }
-        Pen::Watermark => {
+        Kind::Watermark => {
             ui.horizontal(|ui| {
                 ui.label(tr("annotate_opacity"));
                 ui.add(egui::DragValue::new(&mut tool.more.opacity).range(0.05..=1.0).speed(0.01));
             });
         }
-        Pen::Note
-        | Pen::Typewriter
-        | Pen::TextBox
-        | Pen::Callout
-        | Pen::Highlight
-        | Pen::Underline
-        | Pen::StrikeOut
-        | Pen::Squiggly
-        | Pen::Ink
-        | Pen::Rectangle
-        | Pen::Ellipse
-        | Pen::Line
-        | Pen::Stamp
-        | Pen::Link
-        | Pen::Redact
-        | Pen::Projection => {}
+        Kind::Redact | Kind::Projection | Kind::Check | Kind::Cross | Kind::Dot | Kind::Sign => {}
     }
 }
 
@@ -280,7 +271,8 @@ impl AnnotateTool {
         painter.add(egui::Shape::line(path, stroke));
     }
 
-    /// What one of the ten pens places, from a click at `start` or a drag over `dragged`.
+    /// What one of the additional pens places, from a click at `start` or a drag over
+    /// `dragged`.
     ///
     /// # Errors
     /// The locale key of what is missing: points, words, a file, a comment, or a drag.
@@ -308,6 +300,8 @@ impl AnnotateTool {
                 },
             )),
             Kind::Attachment => self.attachment(start, said),
+            Kind::Check | Kind::Cross | Kind::Dot => Ok(self.mark_at(kind, start)),
+            Kind::Sign => self.sign(start, dragged, has_area, points, said),
             Kind::Screen
             | Kind::Popup
             | Kind::PrinterMark
@@ -325,6 +319,77 @@ impl AnnotateTool {
             | Kind::Redact
             | Kind::Projection => Err("annotate_needs_drag"),
         }
+    }
+
+    /// A check, a cross or a dot on a form box, centred on the click `start` (AD-2b).
+    fn mark_at(&self, kind: Kind, start: egui::Pos2) -> (egui::Rect, AnnotationKind) {
+        let color_rgb = self.colour_rgb();
+        let width = self.width;
+        let box_rect = egui::Rect::from_center_size(start, egui::vec2(12.0, 12.0));
+        match kind {
+            Kind::Check => {
+                let stroke = vec![
+                    [start.x - 5.0, start.y],
+                    [start.x - 1.5, start.y - 4.0],
+                    [start.x + 5.5, start.y + 4.5],
+                ];
+                (box_rect, AnnotationKind::Ink { strokes: vec![stroke], color_rgb, width })
+            }
+            Kind::Cross => {
+                let first = vec![[start.x - 4.5, start.y - 4.5], [start.x + 4.5, start.y + 4.5]];
+                let second = vec![[start.x - 4.5, start.y + 4.5], [start.x + 4.5, start.y - 4.5]];
+                (box_rect, AnnotationKind::Ink { strokes: vec![first, second], color_rgb, width })
+            }
+            Kind::Dot
+            | Kind::Points
+            | Kind::Caret
+            | Kind::Attachment
+            | Kind::Screen
+            | Kind::Popup
+            | Kind::PrinterMark
+            | Kind::Watermark
+            | Kind::Redact
+            | Kind::Projection
+            | Kind::Sign => {
+                let dot = egui::Rect::from_center_size(start, egui::vec2(8.0, 8.0));
+                (dot, AnnotationKind::Shape { form: ShapeForm::Ellipse, color_rgb, width })
+            }
+        }
+    }
+
+    /// A signature or initials (AD-2b): a picture when chosen and dragged, a freehand
+    /// stroke when dragged on the page, or typed words at a click.
+    fn sign(
+        &self,
+        start: egui::Pos2,
+        dragged: egui::Rect,
+        has_area: bool,
+        points: &[egui::Pos2],
+        said: Option<String>,
+    ) -> Result<(egui::Rect, AnnotationKind), Refusal> {
+        if let Some((_, jpeg)) = &self.picture {
+            if !has_area {
+                return Err("annotate_needs_drag");
+            }
+            return Ok((dragged, AnnotationKind::Stamp { stamp_image_bytes: jpeg.clone() }));
+        }
+        if points.len() >= 2 && dragged.size().length() >= 1.0 {
+            let stroke = points.iter().map(|p| [p.x, p.y]).collect();
+            let kind = AnnotationKind::Ink {
+                strokes: vec![stroke],
+                color_rgb: self.colour_rgb(),
+                width: self.width,
+            };
+            return Ok((dragged, kind));
+        }
+        let contents = said.ok_or("annotate_needs_words")?;
+        let font_size = self.font_size;
+        let fits = super::words_size(&contents, font_size);
+        let rect = egui::Rect::from_min_max(
+            egui::pos2(start.x, start.y - fits.y),
+            egui::pos2(start.x + fits.x, start.y),
+        );
+        Ok((rect, AnnotationKind::Typewriter { contents, font_size }))
     }
 
     /// An attachment: the file chosen, under an icon whose top left corner is at the
@@ -374,7 +439,16 @@ impl AnnotateTool {
                 AnnotationKind::Redact { overlay_text, interior_rgb: Some(self.colour_rgb()) }
             }
             (Kind::Watermark | Kind::Projection, None) => return Err("annotate_needs_words"),
-            (Kind::Points | Kind::Caret | Kind::Attachment, _) => {
+            (
+                Kind::Points
+                | Kind::Caret
+                | Kind::Attachment
+                | Kind::Check
+                | Kind::Cross
+                | Kind::Dot
+                | Kind::Sign,
+                _,
+            ) => {
                 return Err("annotate_needs_drag");
             }
         })

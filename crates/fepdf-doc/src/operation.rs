@@ -516,6 +516,11 @@ pub enum Operation {
     /// and its place is drawn as Table 195 says — `/RO`, else `/IC` and `/OverlayText`,
     /// else nothing, the region left transparent.
     ApplyRedactAnnotations(PageSelection),
+    /// Flattens the annotations of the pages selected into their content (12.5.5,
+    /// ROADMAP AD-2a): each annotation that is shown has its normal appearance drawn onto
+    /// `/Rect`, a widget with its field's value, and every annotation on the page is
+    /// removed with its places in the field and structure trees.
+    Flatten(PageSelection),
     /// Takes one run off the page.
     ///
     /// **Deleting a run is not editing it to nothing.** An emptied run is still a run: it
@@ -778,6 +783,7 @@ impl Operation {
             // Taken out where it is, and the rest left where it was.
             | Self::Redact(_)
             | Self::ApplyRedactAnnotations(_)
+            | Self::Flatten(_)
             | Self::CropPages { .. }
             | Self::SplitPage { .. }
             | Self::CombinePages { .. }

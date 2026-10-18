@@ -74,6 +74,9 @@ pub fn handle(edit: PageEdit) -> Result<()> {
         PageEdit::Fill { io, text, choose, check, uncheck } => {
             edit_with(io, "filled", |_| fills(&text, &choose, &check, &uncheck))
         }
+        PageEdit::Flatten { io, pages } => edit_with(io, "flattened", |count| {
+            Ok(vec![Operation::Flatten(selection(pages.as_ref(), count)?)])
+        }),
     }
 }
 

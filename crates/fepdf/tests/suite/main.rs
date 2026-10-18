@@ -41,6 +41,7 @@ mod fdf_form_test;
 mod fdf_test;
 mod field_order_test;
 mod find_across_runs_test;
+mod flatten_test;
 mod font_census_test;
 mod form_appearance_test;
 mod form_filling_test;

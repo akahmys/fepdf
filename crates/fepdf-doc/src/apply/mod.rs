@@ -11,6 +11,8 @@ pub(crate) mod drawn;
 pub use drawn::give_missing as give_missing_appearances;
 /// Creating a form field, not only filling one (ADR-0087).
 pub mod fields;
+/// Flattening a page's annotations into its content (12.5.5, ROADMAP AD-2a).
+pub mod flatten;
 /// Putting a font program into a document.
 pub mod font;
 pub(crate) mod image_crop;
@@ -159,6 +161,10 @@ fn dispatch(doc: &mut Document, op: Operation) -> PdfResult<()> {
         Operation::ApplyRedactAnnotations(pages) => {
             let pages = page::pages_named(&pages, doc.page_count()?)?;
             redact_apply::apply_redact_annotations(doc, &pages)
+        }
+        Operation::Flatten(pages) => {
+            let pages = page::pages_named(&pages, doc.page_count()?)?;
+            flatten::apply_flatten(doc, &pages)
         }
         Operation::SplitPage { page, into } => page::apply_split_page(doc, page, &into),
         Operation::CombinePages(pages, onto) => page::apply_combine_pages(doc, &pages, &onto),

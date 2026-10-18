@@ -210,6 +210,18 @@ fn apply_takes_any_operation_as_json() {
 }
 
 #[test]
+fn flatten_bakes_a_field_into_the_page_and_removes_it() {
+    use fepdf_fixtures::{FormField, acroform};
+    let dir = Scratch::new("flatten");
+    let form = acroform(&[FormField::new("signer", "Yamada")], &[1]);
+    let input = dir.file("in.pdf", &form);
+    edit(&["flatten", s(&input), "-o", s(&dir.out())]);
+    let doc = PdfDocument::open(std::fs::read(dir.out()).expect("saved").into()).expect("opens");
+    assert_eq!(fepdf::form_of(doc.inner()).fields, 0);
+    assert!(doc.extract_text(0).expect("text").contains("Yamada"));
+}
+
+#[test]
 fn a_page_that_is_not_there_is_refused_and_nothing_is_written() {
     let dir = Scratch::new("refused");
     let input = dir.file("in.pdf", &three_pages());

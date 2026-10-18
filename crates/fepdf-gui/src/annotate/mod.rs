@@ -65,11 +65,23 @@ pub enum Pen {
     Redact,
     /// A comment on a measurement (12.5.6.24).
     Projection,
+    /// A check mark on a form box (ROADMAP AD-2b).
+    Check,
+    /// A cross mark on a form box (ROADMAP AD-2b).
+    Cross,
+    /// A dot on a form option (ROADMAP AD-2b).
+    Dot,
+    /// Today's date, unboxed on the page (ROADMAP AD-2b).
+    Today,
+    /// A signature: typed, drawn, or a picture (ROADMAP AD-2b).
+    Signature,
+    /// Initials: typed, drawn, or a picture (ROADMAP AD-2b).
+    Initials,
 }
 
 impl Pen {
     /// Every pen, in the order the drawer lists them.
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 30] = [
         Self::Note,
         Self::Typewriter,
         Self::TextBox,
@@ -94,6 +106,12 @@ impl Pen {
         Self::Watermark,
         Self::Redact,
         Self::Projection,
+        Self::Check,
+        Self::Cross,
+        Self::Dot,
+        Self::Today,
+        Self::Signature,
+        Self::Initials,
     ];
 
     /// The locale keys naming it and saying how it is drawn.
@@ -125,12 +143,19 @@ impl Pen {
             Self::Watermark => ("annotate_watermark", "annotate_how_box"),
             Self::Redact => ("annotate_redact", "annotate_how_box"),
             Self::Projection => ("annotate_projection", "annotate_how_box"),
+            Self::Check => ("annotate_check", "annotate_how_click"),
+            Self::Cross => ("annotate_cross", "annotate_how_click"),
+            Self::Dot => ("annotate_dot", "annotate_how_click"),
+            Self::Today => ("annotate_today", "annotate_how_click"),
+            Self::Signature => ("annotate_signature", "annotate_how_sign"),
+            Self::Initials => ("annotate_initials", "annotate_how_sign"),
         }
     }
 
     /// Whether it carries words the reader types: needed by a note, typed words, a box,
     /// a callout, a watermark and a projection, and taken where given by a caret, an
-    /// attachment (what it is), a screen (its title) and a redaction (what is put over it).
+    /// attachment (what it is), a screen (its title), a redaction (what is put over it),
+    /// and a typed signature or initials.
     pub const fn takes_words(self) -> bool {
         matches!(
             self,
@@ -144,12 +169,22 @@ impl Pen {
                 | Self::Watermark
                 | Self::Redact
                 | Self::Projection
+                | Self::Signature
+                | Self::Initials
         )
     }
 
     /// Whether the words are set on the page at a size, rather than kept behind an icon.
     pub const fn takes_size(self) -> bool {
-        matches!(self, Self::Typewriter | Self::TextBox | Self::Callout)
+        matches!(
+            self,
+            Self::Typewriter
+                | Self::TextBox
+                | Self::Callout
+                | Self::Today
+                | Self::Signature
+                | Self::Initials
+        )
     }
 
     /// Whether it is drawn through points clicked one at a time.
@@ -173,6 +208,11 @@ impl Pen {
                 | Self::PolyLine
                 | Self::Caret
                 | Self::Redact
+                | Self::Check
+                | Self::Cross
+                | Self::Dot
+                | Self::Signature
+                | Self::Initials
         )
     }
 
@@ -186,6 +226,11 @@ impl Pen {
                 | Self::Line
                 | Self::Polygon
                 | Self::PolyLine
+                | Self::Check
+                | Self::Cross
+                | Self::Dot
+                | Self::Signature
+                | Self::Initials
         )
     }
 }
@@ -202,13 +247,14 @@ enum Gesture {
     More(more::Kind),
 }
 
-/// Pens that carry words a reader typed.
+/// Pens that carry words a reader typed, or today's date.
 #[derive(Clone, Copy)]
 enum Written {
     Note,
     Typewriter,
     TextBox,
     Callout,
+    Today,
 }
 
 /// Pens that draw in a colour: marks, strokes and shapes.
@@ -232,6 +278,7 @@ impl Pen {
             Self::Typewriter => Gesture::Written(Written::Typewriter),
             Self::TextBox => Gesture::Written(Written::TextBox),
             Self::Callout => Gesture::Written(Written::Callout),
+            Self::Today => Gesture::Written(Written::Today),
             Self::Highlight => Gesture::Drawn(Drawn::Highlight),
             Self::Underline => Gesture::Drawn(Drawn::Underline),
             Self::StrikeOut => Gesture::Drawn(Drawn::StrikeOut),
@@ -250,6 +297,10 @@ impl Pen {
             Self::Watermark => Gesture::More(Kind::Watermark),
             Self::Redact => Gesture::More(Kind::Redact),
             Self::Projection => Gesture::More(Kind::Projection),
+            Self::Check => Gesture::More(Kind::Check),
+            Self::Cross => Gesture::More(Kind::Cross),
+            Self::Dot => Gesture::More(Kind::Dot),
+            Self::Signature | Self::Initials => Gesture::More(Kind::Sign),
         }
     }
 }
@@ -309,7 +360,7 @@ pub fn show(
         ui.label(tr("annotate_target"));
         ui.text_edit_singleline(&mut tool.target);
     }
-    if tool.pen == Pen::Stamp {
+    if matches!(tool.pen, Pen::Stamp | Pen::Signature | Pen::Initials) {
         choose_picture(tool, ui, tr);
     }
     more::show(tool, ui, tr, comments);
@@ -434,42 +485,20 @@ impl AnnotateTool {
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("annotate_drag"));
         let painter = ui.ctx().layer_painter(layer).with_clip_rect(page_rect);
         let stroke = egui::Stroke::new(1.5_f32, crate::app::theme::colors::rust::ACCENT);
-        match self.pen {
-            Pen::Ink => {
-                painter.add(egui::Shape::line(self.drag.iter().map(|p| to(*p)).collect(), stroke));
-            }
-            Pen::Line | Pen::Callout => {
-                painter.line_segment([to(start), to(end)], stroke);
-            }
-            Pen::Note
-            | Pen::Typewriter
-            | Pen::TextBox
-            | Pen::Highlight
-            | Pen::Underline
-            | Pen::StrikeOut
-            | Pen::Squiggly
-            | Pen::Rectangle
-            | Pen::Ellipse
-            | Pen::Stamp
-            | Pen::Link
-            | Pen::Polygon
-            | Pen::PolyLine
-            | Pen::Caret
-            | Pen::Attachment
-            | Pen::Screen
-            | Pen::Popup
-            | Pen::PrinterMark
-            | Pen::Watermark
-            | Pen::Redact
-            | Pen::Projection => {
-                let rect = egui::Rect::from_two_pos(to(start), to(end));
-                painter.rect_stroke(
-                    rect,
-                    crate::app::theme::radius::FLAT,
-                    stroke,
-                    egui::StrokeKind::Inside,
-                );
-            }
+        let is_stroke = matches!(self.pen, Pen::Ink)
+            || (matches!(self.pen, Pen::Signature | Pen::Initials) && self.picture.is_none());
+        if is_stroke {
+            painter.add(egui::Shape::line(self.drag.iter().map(|p| to(*p)).collect(), stroke));
+        } else if matches!(self.pen, Pen::Line | Pen::Callout) {
+            painter.line_segment([to(start), to(end)], stroke);
+        } else {
+            let rect = egui::Rect::from_two_pos(to(start), to(end));
+            painter.rect_stroke(
+                rect,
+                crate::app::theme::radius::FLAT,
+                stroke,
+                egui::StrokeKind::Inside,
+            );
         }
     }
 
@@ -504,17 +533,22 @@ impl AnnotateTool {
         })
     }
 
-    /// A note, typed words, a text box or a callout.
+    /// A note, typed words, today's date, a text box or a callout.
     fn written(
         &self,
         pen: Written,
         start: egui::Pos2,
         end: egui::Pos2,
     ) -> Result<(egui::Rect, AnnotationKind), Refusal> {
-        let contents = self.words.trim_end().to_owned();
-        if contents.trim().is_empty() {
-            return Err("annotate_needs_words");
-        }
+        let contents = if matches!(pen, Written::Today) {
+            fepdf::pdf_today()
+        } else {
+            let trimmed = self.words.trim_end().to_owned();
+            if trimmed.trim().is_empty() {
+                return Err("annotate_needs_words");
+            }
+            trimmed
+        };
         let font_size = self.font_size;
         let fits = words_size(&contents, font_size);
         Ok(match pen {
@@ -525,8 +559,9 @@ impl AnnotateTool {
                 ),
                 AnnotationKind::TextComment { contents },
             ),
-            // Typed words start where the pointer was and take the room they need.
-            Written::Typewriter => (
+            // Typed words and today's date start where the pointer was and take the room
+            // they need.
+            Written::Typewriter | Written::Today => (
                 egui::Rect::from_min_max(
                     egui::pos2(start.x, start.y - fits.y),
                     egui::pos2(start.x + fits.x, start.y),
@@ -814,5 +849,63 @@ mod placed {
     fn a_stamp_needs_its_picture() {
         let placed = tool(Pen::Stamp).placed(0, &drag((10.0, 10.0), (60.0, 30.0)));
         assert_eq!(placed.err(), Some("annotate_needs_picture"));
+    }
+
+    /// **Fill & Sign marks and today's date go at a click** (ROADMAP AD-2b): a check mark
+    /// is a two-segment tick, a cross is two crossing strokes, a dot is an ellipse, and
+    /// today's date writes `YYYY-MM-DD` without needing words in the drawer.
+    #[test]
+    fn fill_and_sign_marks_and_today_go_at_a_click() {
+        let at = [egui::pos2(100.0, 200.0)];
+        let check = tool(Pen::Check).placed(0, &at).expect("a check");
+        assert_eq!(check.rect, [94.0, 194.0, 106.0, 206.0]);
+        assert!(
+            matches!(check.kind, AnnotationKind::Ink { ref strokes, .. } if strokes.len() == 1 && strokes[0].len() == 3)
+        );
+
+        let cross = tool(Pen::Cross).placed(0, &at).expect("a cross");
+        assert_eq!(cross.rect, [94.0, 194.0, 106.0, 206.0]);
+        assert!(
+            matches!(cross.kind, AnnotationKind::Ink { ref strokes, .. } if strokes.len() == 2)
+        );
+
+        let dot = tool(Pen::Dot).placed(0, &at).expect("a dot");
+        assert_eq!(dot.rect, [96.0, 196.0, 104.0, 204.0]);
+        assert!(matches!(dot.kind, AnnotationKind::Shape { form: ShapeForm::Ellipse, .. }));
+
+        let mut today = tool(Pen::Today);
+        today.words.clear();
+        let spec = today.placed(0, &at).expect("today's date");
+        let AnnotationKind::Typewriter { contents, .. } = spec.kind else { panic!("{spec:?}") };
+        assert_eq!(contents, fepdf::pdf_today());
+    }
+
+    /// **A signature or initials is typed at a click, drawn by a drag, or stamped from a
+    /// picture** (ROADMAP AD-2b).
+    #[test]
+    fn a_signature_and_initials_can_be_typed_drawn_or_pictured() {
+        for pen in [Pen::Signature, Pen::Initials] {
+            let at = [egui::pos2(100.0, 200.0)];
+            let typed = tool(pen).placed(0, &at).expect("typed");
+            assert!(
+                matches!(typed.kind, AnnotationKind::Typewriter { ref contents, .. } if contents == "注記")
+            );
+
+            let mut empty = tool(pen);
+            empty.words.clear();
+            assert_eq!(empty.placed(0, &at).err(), Some("annotate_needs_words"));
+
+            let path = [egui::pos2(10.0, 10.0), egui::pos2(30.0, 25.0), egui::pos2(60.0, 15.0)];
+            let drawn = empty.placed(0, &path).expect("drawn");
+            assert!(
+                matches!(drawn.kind, AnnotationKind::Ink { ref strokes, .. } if strokes[0].len() == 3)
+            );
+
+            let mut pictured = empty;
+            pictured.picture = Some(("sig.jpg".to_owned(), vec![0xFF, 0xD8]));
+            assert_eq!(pictured.placed(0, &at).err(), Some("annotate_needs_drag"));
+            let stamped = pictured.placed(0, &drag((10.0, 10.0), (90.0, 40.0))).expect("pictured");
+            assert_eq!(stamped.kind, AnnotationKind::Stamp { stamp_image_bytes: vec![0xFF, 0xD8] });
+        }
     }
 }
