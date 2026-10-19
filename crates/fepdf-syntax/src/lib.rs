@@ -10,6 +10,7 @@
 
 pub mod cms;
 pub mod lexer;
+pub mod pkcs12;
 pub mod security;
 pub mod xref;
 

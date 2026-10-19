@@ -39,11 +39,23 @@ pub struct IngestArgs {
     #[arg(long)]
     pub password: Option<String>,
     /// DER certificate a public-key encrypted document (7.6.5) was addressed to
-    #[arg(long = "recipient-certificate", requires = "recipient_key")]
+    #[arg(
+        long = "recipient-certificate",
+        id = "recipient_certificate",
+        requires = "recipient_key"
+    )]
     pub recipient_certificate: Option<PathBuf>,
     /// DER PKCS#8 private key for that certificate
     #[arg(long = "recipient-key", id = "recipient_key", requires = "recipient_certificate")]
     pub recipient_key: Option<PathBuf>,
+    /// PKCS#12 (.p12 / .pfx) bundle holding the recipient's certificate and private key,
+    /// opened with --password
+    #[arg(
+        long = "recipient-pkcs12",
+        visible_alias = "recipient-pfx",
+        conflicts_with_all = ["recipient_certificate", "recipient_key"]
+    )]
+    pub recipient_pkcs12: Option<PathBuf>,
 }
 
 /// **Fallible, because a recipient's certificate and key are files.** A path that cannot
@@ -60,6 +72,10 @@ impl TryFrom<IngestArgs> for fepdf::IngestionOptions {
             (Some(certificate), Some(key)) => Some((read(&certificate)?, read(&key)?)),
             _ => None,
         };
+        let pkcs12 = match args.recipient_pkcs12 {
+            Some(path) => Some((read(&path)?, args.password.clone().unwrap_or_default())),
+            None => None,
+        };
         Ok(Self {
             active_refinement: !args.no_refinement,
             sublime_metadata: !args.no_metadata_recovery,
@@ -74,6 +90,7 @@ impl TryFrom<IngestArgs> for fepdf::IngestionOptions {
             // frontend's problem, and a certificate that does not parse is the
             // engine's. Keeping the two apart means the message names the right one.
             recipient,
+            recipient_pkcs12: pkcs12,
             progress_callback: None,
         })
     }
@@ -309,11 +326,15 @@ pub enum InspectSubcommands {
         #[arg(long, default_value = "")]
         password: String,
         /// DER certificate a public-key encrypted document (7.6.5) was addressed to
-        #[arg(long, requires = "key")]
+        #[arg(long, id = "certificate", requires = "key")]
         certificate: Option<PathBuf>,
         /// DER PKCS#8 private key for that certificate
         #[arg(long, id = "key", requires = "certificate")]
         private_key: Option<PathBuf>,
+        /// PKCS#12 (.p12 / .pfx) bundle holding the recipient's certificate and private key,
+        /// opened with --password
+        #[arg(long, visible_alias = "pfx", conflicts_with_all = ["certificate", "key"])]
+        pkcs12: Option<PathBuf>,
     },
     /// Report interactive features: annotations, form fields, actions, outline
     Interactive {
@@ -875,11 +896,17 @@ pub struct SignArgs {
     /// Output signed PDF file
     pub output: PathBuf,
     /// DER-encoded X.509 certificate
-    #[arg(long)]
-    pub certificate: PathBuf,
+    #[arg(long, id = "certificate", requires = "private_key", required_unless_present = "pkcs12")]
+    pub certificate: Option<PathBuf>,
     /// DER-encoded PKCS#8 private key
-    #[arg(long)]
-    pub private_key: PathBuf,
+    #[arg(long, id = "private_key", requires = "certificate", required_unless_present = "pkcs12")]
+    pub private_key: Option<PathBuf>,
+    /// PKCS#12 (.p12 / .pfx) bundle holding the signing certificate and private key
+    #[arg(long, visible_alias = "pfx", conflicts_with_all = ["certificate", "private_key"])]
+    pub pkcs12: Option<PathBuf>,
+    /// Password for the PKCS#12 bundle (defaults to --password if not given separately)
+    #[arg(long = "pkcs12-password", id = "pkcs12_password", requires = "pkcs12")]
+    pub pkcs12_password: Option<String>,
     /// Reason for signing
     #[arg(long)]
     pub reason: Option<String>,
@@ -939,12 +966,13 @@ pub enum PublishSubcommands {
         #[command(flatten)]
         ingest: IngestArgs,
     },
-    /// Sign this engine's output with a certificate and key
+    /// Sign this engine's output with a certificate and key (DER pair or PKCS#12)
     ///
     /// What is signed is the file this command writes, not the input: the engine
     /// normalises a document at load, so the input's bytes no longer exist by the time
-    /// there is anything to sign (ADR-0014). Both files must be DER — convert PEM with
-    /// `openssl x509 -outform der` and `openssl pkcs8 -topk8 -nocrypt -outform der`.
+    /// there is anything to sign (ADR-0014). Pass `--pkcs12` (or `--pfx`) with
+    /// `--password` / `--pkcs12-password`, or both `--certificate` and `--private-key` as
+    /// DER (`openssl x509 -outform der` and `openssl pkcs8 -topk8 -nocrypt -outform der`).
     Sign {
         /// What to sign, with what
         #[command(flatten)]
@@ -1089,13 +1117,24 @@ mod tests {
         let Commands::Publish { sub: PublishSubcommands::Sign { sign, .. } } = cli.command else {
             panic!("`publish sign` parsed as something else");
         };
-        let SignArgs { input, output, certificate, private_key, reason, location, name, page } =
-            sign;
+        let SignArgs {
+            input,
+            output,
+            certificate,
+            private_key,
+            pkcs12,
+            pkcs12_password,
+            reason,
+            location,
+            name,
+            page,
+        } = sign;
 
         assert_eq!(input, PathBuf::from("in.pdf"));
         assert_eq!(output, PathBuf::from("out.pdf"));
-        assert_eq!(certificate, PathBuf::from("cert.der"), "--certificate");
-        assert_eq!(private_key, PathBuf::from("key.der"), "--private-key");
+        assert_eq!(certificate.as_deref(), Some(std::path::Path::new("cert.der")), "--certificate");
+        assert_eq!(private_key.as_deref(), Some(std::path::Path::new("key.der")), "--private-key");
+        assert!(pkcs12.is_none() && pkcs12_password.is_none());
         assert_eq!(reason.as_deref(), Some("a reason"), "--reason");
         assert_eq!(location.as_deref(), Some("a location"), "--location");
         assert_eq!(name.as_deref(), Some("a name"), "--name");
@@ -1149,6 +1188,7 @@ mod tests {
             password: None,
             recipient_certificate: Some(missing.clone()),
             recipient_key: Some(missing),
+            recipient_pkcs12: None,
         };
         let refused = fepdf::IngestionOptions::try_from(args).expect_err("it cannot read it");
         assert!(refused.to_string().contains("/nonexistent/fepdf/recipient.der"), "{refused}");
@@ -1164,6 +1204,7 @@ mod tests {
             password: None,
             recipient_certificate: None,
             recipient_key: None,
+            recipient_pkcs12: None,
         };
         let opts: fepdf::IngestionOptions = args.try_into().expect("there are no files to read");
         assert!(!opts.active_refinement);

@@ -1251,8 +1251,9 @@ what the later items reach the CLI through.
         **Done, 2026-10-18**: `Operation::Flatten(PageSelection)` in
         `fepdf-doc/src/apply/flatten.rs`, reached from `fepdf edit flatten`, MCP
         `flatten_pages`, and the export wizard. Each printable annotation with a normal
-        appearance is registered in its page's `/Resources /XObject` and invoked with the
-        matrix `appearance_placement` computes (12.5.5), while non-printable annotations,
+        appearance is registered in its page's `/Resources /XObject` and invoked with step 2
+        of 12.5.5's mapping alone (`appearance_box_to_rect`), since `Do` applies the
+        form's own `/Matrix` (8.10.1); while non-printable annotations,
         popups and links are removed without painting; flattened widgets are removed from
         `/AcroForm /Fields` and `/CO`. `flatten_test.rs` checks pixel identity, annotation
         removal and text extraction across rotated pages, button states and form fields.
@@ -1265,11 +1266,23 @@ what the later items reach the CLI through.
         `Operation::Flatten(PageSelection::All)` before writing). Driven by gesture and
         flattened on save onto `samples/constitution.pdf`, with the extracted text and
         comment list checked after saving.
-- [ ] **AD-3** — **signing with a PKCS#12 identity** (`sign.pkcs12`). `.p12`/`.pfx` read
+- [x] **AD-3** — **signing with a PKCS#12 identity** (`sign.pkcs12`). `.p12`/`.pfx` read
       with its password, for `publish sign` and for opening a certificate-encrypted file:
       PBES2 (PBKDF2 with AES) and the legacy `pbeWithSHAAnd3-KeyTripleDES-CBC` and RC2-40,
       with the MAC checked. *Done when* files `openssl pkcs12 -export` writes, with and
       without `-legacy`, sign a document that `openssl cms -verify` accepts, and a wrong
+      password is refused by name.
+      **Done, 2026-10-18**: `fepdf_syntax::pkcs12`, `SigningIdentity::from_pkcs12` and
+      `RecipientIdentity::from_pkcs12`, reached from `publish sign --pkcs12` (`--pfx`),
+      `--recipient-pkcs12` (`--recipient-pfx`) and `inspect encryption --pkcs12`. Verifies
+      the RFC 7292 `MacData` (SHA-1 and SHA-256) before touching the bags, reads PBES2
+      (`id-PBKDF2` with HMAC-SHA1/256 and AES-128/192/256-CBC or 3DES-CBC) and legacy
+      PKCS#12 PBE (`pbeWithSHAAnd3-KeyTripleDES-CBC` and 40/128-bit RC2-CBC), and pairs the
+      certificate and RSA key by `localKeyId` or modulus. The ciphers, HMAC and PBKDF2 are
+      RustCrypto's (`des` and `rc2` added); the PKCS#12 key derivation is written here and
+      held to vectors `openssl kdf` computes. `pkcs12_test.rs` exports both
+      modern and `-legacy` `.p12` files with `openssl pkcs12 -export`, signs and checks with
+      `openssl cms -verify`, opens a certificate-encrypted file, and checks that a wrong
       password is refused by name.
 - [ ] **AD-4** — **reading in the window** (`view.*`): full screen and a read mode without
       the tools; a link on the page followed, to its destination or, for a URI, to the

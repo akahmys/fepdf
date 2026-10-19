@@ -56,6 +56,16 @@ impl SigningIdentity {
         Ok(Self { certificate, key: SigningKey::<Sha256>::new(key) })
     }
 
+    /// Reads a PKCS#12 (`.p12` / `.pfx`) archive with its password (ROADMAP AD-3).
+    ///
+    /// # Errors
+    /// If the MAC refuses `password`, or the archive carries no matching X.509 certificate
+    /// and RSA private key.
+    pub fn from_pkcs12(pfx: &[u8], password: &str) -> SyntaxResult<Self> {
+        let (certificate, key) = crate::pkcs12::open(pfx, password)?;
+        Ok(Self { certificate, key: SigningKey::<Sha256>::new(key) })
+    }
+
     /// How many bytes [`sign_detached`] will produce for this identity.
     ///
     /// A PDF signature lives in a hole of a size fixed before the signature exists, so
@@ -279,6 +289,16 @@ impl RecipientIdentity {
             .map_err(|e| crypto(format!("certificate is not valid DER: {e}")))?;
         let key = rsa::RsaPrivateKey::from_pkcs8_der(private_key)
             .map_err(|e| crypto(format!("private key is not a PKCS#8 RSA key: {e}")))?;
+        Ok(Self { certificate, key })
+    }
+
+    /// Reads a PKCS#12 (`.p12` / `.pfx`) archive with its password (ROADMAP AD-3).
+    ///
+    /// # Errors
+    /// If the MAC refuses `password`, or the archive carries no matching X.509 certificate
+    /// and RSA private key.
+    pub fn from_pkcs12(pfx: &[u8], password: &str) -> SyntaxResult<Self> {
+        let (certificate, key) = crate::pkcs12::open(pfx, password)?;
         Ok(Self { certificate, key })
     }
 }

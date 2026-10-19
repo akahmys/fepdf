@@ -24,7 +24,7 @@ pub use fepdf_model::font::{GlyphTrace, TraceContext};
 // unreachable by name, ARCHITECTURE.md Rule A is enforced by Cargo rather than by
 // review.
 pub use fepdf_model::catalog::{CatalogEntry, CatalogReport, Support};
-pub use fepdf_model::cms::RecipientIdentity;
+pub use fepdf_model::cms::{RecipientIdentity, SigningIdentity};
 pub use fepdf_model::decrypt::Credentials;
 pub use fepdf_model::destination::{Destination, Lookup, NamedDestinations, Target, View};
 // The whole of `/ViewerPreferences`, not just the struct: its fields are public and
@@ -375,8 +375,10 @@ pub struct SignOptions {
     pub name: Option<String>,
     /// DER-encoded certificate (X.509).
     pub certificate: Option<Vec<u8>>,
-    /// PEM or DER encoded private key.
+    /// DER-encoded PKCS#8 private key.
     pub private_key: Option<Vec<u8>>,
+    /// PKCS#12 (`.p12` / `.pfx`) archive and its password (ROADMAP AD-3).
+    pub pkcs12: Option<(Vec<u8>, String)>,
     /// Page index (0-based) to place the signature widget.
     pub page_index: usize,
 }

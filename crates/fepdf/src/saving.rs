@@ -310,15 +310,19 @@ impl PdfDocument {
         options: &SaveOptions,
         sign_options: &SignOptions,
     ) -> PdfResult<Vec<Decision>> {
-        let certificate = sign_options
-            .certificate
-            .as_deref()
-            .ok_or(PdfError::Crypto("signing needs a certificate".into()))?;
-        let key = sign_options
-            .private_key
-            .as_deref()
-            .ok_or(PdfError::Crypto("signing needs a private key".into()))?;
-        let identity = fepdf_model::cms::SigningIdentity::from_der(certificate, key)?;
+        let identity = if let Some((pfx, password)) = &sign_options.pkcs12 {
+            fepdf_model::cms::SigningIdentity::from_pkcs12(pfx, password)?
+        } else {
+            let certificate = sign_options
+                .certificate
+                .as_deref()
+                .ok_or(PdfError::Crypto("signing needs a certificate".into()))?;
+            let key = sign_options
+                .private_key
+                .as_deref()
+                .ok_or(PdfError::Crypto("signing needs a private key".into()))?;
+            fepdf_model::cms::SigningIdentity::from_der(certificate, key)?
+        };
         self.write_out(output_path, version, options, Some((&identity, sign_options)), false)
     }
 }

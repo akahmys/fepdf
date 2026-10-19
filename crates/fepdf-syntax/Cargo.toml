@@ -20,6 +20,11 @@ spki.workspace = true
 rsa.workspace = true
 signature.workspace = true
 sha1.workspace = true
+hmac.workspace = true
+pbkdf2.workspace = true
+cbc.workspace = true
+des.workspace = true
+rc2.workspace = true
 rand.workspace = true
 cms = { version = "0.2.3", default-features = false, features = ["builder", "std"] }
 const-oid = { version = "0.9", features = ["db"] }

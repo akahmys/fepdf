@@ -41,8 +41,16 @@ async fn main() -> Result<()> {
                 password,
                 certificate,
                 private_key,
+                pkcs12,
             } => {
-                inspect::handle_encryption(&input, &format, &password, certificate, private_key)?;
+                inspect::handle_encryption(
+                    &input,
+                    &format,
+                    &password,
+                    certificate,
+                    private_key,
+                    pkcs12,
+                )?;
             }
             InspectSubcommands::Interactive { input, format } => {
                 inspect::handle_interactive(&input, &format)?;

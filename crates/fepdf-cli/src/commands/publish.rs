@@ -88,26 +88,14 @@ pub fn handle_render(
 }
 
 pub fn handle_sign(sign: SignArgs, ingest: IngestArgs, save: SaveArgs) -> Result<()> {
-    let SignArgs { input, output, certificate, private_key, reason, location, name, page } = sign;
-    println!("fepdf sign: {} -> {}", input.display(), output.display());
-    let data = std::fs::read(&input).with_context(|| "Failed to read input")?;
+    println!("fepdf sign: {} -> {}", sign.input.display(), sign.output.display());
+    let data = std::fs::read(&sign.input).with_context(|| "Failed to read input")?;
+    let fallback_pw = ingest.password.clone();
     let ingest_options: fepdf::IngestionOptions = ingest.try_into()?;
     let doc = PdfDocument::open_with_options(data.into(), &ingest_options)
         .map_err(|e| anyhow::anyhow!("{e:?}"))?;
-
-    let sign_options = fepdf::SignOptions {
-        reason,
-        location,
-        name,
-        page_index: page.saturating_sub(1),
-        certificate: Some(
-            std::fs::read(&certificate).with_context(|| "Failed to read the certificate")?,
-        ),
-        private_key: Some(
-            std::fs::read(&private_key).with_context(|| "Failed to read the private key")?,
-        ),
-        ..Default::default()
-    };
+    let output = sign.output.clone();
+    let sign_options = build_sign_options(sign, fallback_pw)?;
 
     save.check()?;
     let save_options: fepdf::SaveOptions = save.try_into()?;
@@ -120,6 +108,46 @@ pub fn handle_sign(sign: SignArgs, ingest: IngestArgs, save: SaveArgs) -> Result
     // signed. A caller has to see that before trusting the file.
     report_write_decisions(&decisions);
     Ok(())
+}
+
+fn build_sign_options(sign: SignArgs, fallback_pw: Option<String>) -> Result<fepdf::SignOptions> {
+    let SignArgs {
+        certificate,
+        private_key,
+        pkcs12,
+        pkcs12_password,
+        reason,
+        location,
+        name,
+        page,
+        ..
+    } = sign;
+    let certificate = match certificate {
+        Some(p) => Some(std::fs::read(&p).with_context(|| "Failed to read the certificate")?),
+        None => None,
+    };
+    let private_key = match private_key {
+        Some(p) => Some(std::fs::read(&p).with_context(|| "Failed to read the private key")?),
+        None => None,
+    };
+    let pkcs12 = match pkcs12 {
+        Some(p) => {
+            let bytes = std::fs::read(&p).with_context(|| "Failed to read the PKCS#12 file")?;
+            let pw = pkcs12_password.or(fallback_pw).unwrap_or_default();
+            Some((bytes, pw))
+        }
+        None => None,
+    };
+    Ok(fepdf::SignOptions {
+        reason,
+        location,
+        name,
+        page_index: page.saturating_sub(1),
+        certificate,
+        private_key,
+        pkcs12,
+        ..Default::default()
+    })
 }
 
 pub fn handle_verify_signature(input: PathBuf, ingest: IngestArgs) -> Result<()> {

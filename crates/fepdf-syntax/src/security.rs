@@ -216,6 +216,10 @@ pub(crate) fn aes_cbc_decrypt_padded(key: &[u8], iv: &[u8], data: &[u8]) -> Opti
             let c = Aes128::new_from_slice(key).ok()?;
             Box::new(move |b| c.decrypt_block(Block::from_mut_slice(b)))
         }
+        24 => {
+            let c = aes::Aes192::new_from_slice(key).ok()?;
+            Box::new(move |b| c.decrypt_block(Block::from_mut_slice(b)))
+        }
         32 => {
             let c = Aes256::new_from_slice(key).ok()?;
             Box::new(move |b| c.decrypt_block(Block::from_mut_slice(b)))

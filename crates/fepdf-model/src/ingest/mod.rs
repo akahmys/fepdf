@@ -54,6 +54,9 @@ pub struct IngestionOptions {
     /// (7.6.5) was addressed to. A password will not open one of those, and this will
     /// not open a password-protected one; a document takes exactly one kind.
     pub recipient: Option<(Vec<u8>, Vec<u8>)>,
+    /// A PKCS#12 (`.p12` / `.pfx`) identity and its password for a public-key encrypted
+    /// document (7.6.5, ROADMAP AD-3).
+    pub recipient_pkcs12: Option<(Vec<u8>, String)>,
     /// Invoked with progress messages during a long ingestion.
     pub progress_callback: Option<std::sync::Arc<dyn Fn(String) + Send + Sync>>,
 }
@@ -67,6 +70,7 @@ impl std::fmt::Debug for IngestionOptions {
             .field("force_fallback", &self.force_fallback)
             .field("password", &self.password)
             .field("recipient", &self.recipient.is_some())
+            .field("recipient_pkcs12", &self.recipient_pkcs12.is_some())
             .field("progress_callback", &self.progress_callback.is_some())
             .finish()
     }
@@ -81,6 +85,7 @@ impl Default for IngestionOptions {
             force_fallback: false,
             password: None,
             recipient: None,
+            recipient_pkcs12: None,
             progress_callback: None,
         }
     }
@@ -343,6 +348,9 @@ fn refuse_if_locked_shut(
 fn recipient_identity(
     options: &IngestionOptions,
 ) -> crate::PdfResult<Option<crate::cms::RecipientIdentity>> {
+    if let Some((pfx, password)) = &options.recipient_pkcs12 {
+        return Ok(Some(crate::cms::RecipientIdentity::from_pkcs12(pfx, password)?));
+    }
     options
         .recipient
         .as_ref()

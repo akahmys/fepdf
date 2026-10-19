@@ -484,8 +484,13 @@ inert=""
 options_src=""
 anchored "ingestion options nothing reads (expect 0)" 'pub struct IngestionOptions' \
     crates/fepdf-model/src '/pub struct IngestionOptions/,/^}/p' && options_src="$ANCHORED"
-for field in $(printf '%s' "$options_src" | grep -oE '^    pub [a-z_]+' | awk '{print $2}'); do
-    uses=$(grep -rhn "\.$field\b" crates/*/src --include="*.rs" 2>/dev/null \
+# Digits too: `[a-z_]+` read `pkcs12` as `pkcs`, a name nothing reads, and failed the
+# row on a field that is read.
+for field in $(printf '%s' "$options_src" | grep -oE '^    pub [a-z_0-9]+' | awk '{print $2}'); do
+    # The engine's crates only: a frontend reading its own argument of the same name is
+    # not the engine keeping the option, and counting it hid a field nothing read.
+    # shellcheck disable=SC2086
+    uses=$(grep -rhn "\.$field\b" $engine_dirs --include="*.rs" 2>/dev/null \
         | grep -vE '^\s*[0-9]+:\s*//' | grep -v '\.field("' | grep -vc 'assert' | tr -d ' ')
     [ "$uses" -eq 0 ] && inert="$inert $field"
 done

@@ -132,10 +132,18 @@ pub fn handle_encryption(
     password: &str,
     certificate: Option<PathBuf>,
     private_key: Option<PathBuf>,
+    pkcs12: Option<PathBuf>,
 ) -> Result<()> {
     let data = std::fs::read(input).with_context(|| "Failed to read input")?;
-    let identity = match (certificate, private_key) {
-        (Some(certificate), Some(key)) => Some(
+    let identity = match (pkcs12, certificate, private_key) {
+        (Some(p12), _, _) => Some(
+            fepdf::RecipientIdentity::from_pkcs12(
+                &std::fs::read(&p12).with_context(|| "Failed to read the PKCS#12 file")?,
+                password,
+            )
+            .map_err(|e| anyhow::anyhow!("{e:?}"))?,
+        ),
+        (None, Some(certificate), Some(key)) => Some(
             fepdf::RecipientIdentity::from_der(
                 &std::fs::read(&certificate).with_context(|| "Failed to read the certificate")?,
                 &std::fs::read(&key).with_context(|| "Failed to read the private key")?,
