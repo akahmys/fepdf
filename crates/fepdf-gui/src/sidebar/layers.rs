@@ -52,7 +52,10 @@ pub fn show_rows(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a panel entry point takes the application state it shows, once per frame"
+)]
 fn show_group(
     ui: &mut egui::Ui,
     id: fepdf::LayerId,

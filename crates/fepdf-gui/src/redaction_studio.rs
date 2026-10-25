@@ -40,8 +40,11 @@ impl RedactionStudioPanel {
         }
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "gui: Sequential egui declarations for Redaction Studio window layout"
+    )]
     pub fn show(
-        // RR-15 Limit: GUI - Sequential egui declarations for Redaction Studio window layout
         &mut self,
         ui: &mut egui::Ui,
         tx: &Sender<WorkerRequest>,

@@ -220,6 +220,10 @@ fn hex_stream(extra: &str, hex: &str) -> String {
 /// | 31-029 | the same map, mapping another to U+FEFF |
 /// | 31-022 | a non-symbolic TrueType font whose `/Differences` names `/notaname` |
 /// | 31-027 | a Type 1 font with no `/ToUnicode` showing a glyph named `/madeup` |
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn breaks_the_fonts() -> Vec<u8> {
     let descriptor = |flags: u8, program: u8| {
         format!("<< /Type /FontDescriptor /FontName /F /Flags {flags} /FontFile2 {program} 0 R >>")
@@ -1449,6 +1453,10 @@ fn index_rows<'a>(text: &'a str, number: &str) -> Vec<&'a str> {
 /// something untrue.
 #[test]
 #[ignore = "needs docs/specs/, which the repository does not hold"]
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn every_number_reported_means_in_the_protocol_what_it_is_used_for() {
     let text = protocol_text();
 
@@ -1671,6 +1679,10 @@ fn every_failure_condition_in_the_protocol_is_counted() {
 /// named configurations, described annotations on a page with `/Tabs /S` — so none of them
 /// fires on the mere presence of what it is about.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn the_second_pass_comes_out_sound_where_it_is_met() {
     let doc = opened(
         fepdf_fixtures::assemble(&[
@@ -1898,6 +1910,10 @@ fn a_type_1_font_is_judged_by_the_glyphs_its_text_shows() {
 /// drawn once, and text rendered only in fonts that are embedded — Helvetica is shown too,
 /// in mode 3, which 7.21.4.1 NOTE 2 exempts.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn the_files_come_out_sound_where_they_are_met() {
     let stream = |extra: &str, content: &str| {
         format!("<< {extra} /Length {} >>\nstream\n{content}\nendstream", content.len())

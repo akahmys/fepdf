@@ -9,19 +9,24 @@
 // narrowings are clamped at the call site and are what rasterisation *is* — they
 // occur at roughly forty places, so they are suppressed here rather than annotated
 // individually.
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::cast_precision_loss,
-    clippy::cast_lossless
+    reason = "narrowing from f64 page space to the f32 and u32 the GPU takes, at about forty places"
 )]
 // Glyph and colour maths name components after the standard that defines them
 // (c/m/y/k, x/y, r/g/b); expanding those hurts rather than helps.
-#![allow(clippy::many_single_char_names)]
+#![expect(
+    clippy::many_single_char_names,
+    reason = "glyph and colour maths name components after the standard that defines them (c/m/y/k, x/y, r/g/b)"
+)]
 // Glyph helpers take `&mut SkrifaBridge` alongside the cache-writing paths they
 // sit with; narrowing the ones that happen not to write today would flip back
 // as soon as caching is added to them.
-#![allow(clippy::needless_pass_by_ref_mut)]
+#![expect(
+    clippy::needless_pass_by_ref_mut,
+    reason = "glyph helpers take &mut SkrifaBridge beside the cache-writing paths they sit with"
+)]
 
 pub mod budget;
 pub mod headless;
@@ -222,7 +227,6 @@ impl VelloBackend {
     ///
     /// Handles both horizontal and vertical writing modes, correctly interpreting
     /// signed vertical advances (where negative moves characters DOWN).
-    #[allow(clippy::collapsible_if)]
     fn render_single_glyph(
         scene: &mut Scene,
         skrifa_bridge: &mut crate::text::SkrifaBridge,
@@ -829,7 +833,6 @@ impl RenderBackend for VelloBackend {
         self.end_blend(blended);
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn define_font(
         &mut self,
         name: &str,

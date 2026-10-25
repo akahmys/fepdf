@@ -31,6 +31,10 @@ const MARKERS: [&str; 15] = [
 ];
 
 /// The fixture: everything inside x 0–300, y 0–500, and KEEPME outside it.
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn everywhere() -> PdfDocument {
     let content = "/P <</MCID 0 /ActualText (MARKERACTUAL)>> BDC BT /F1 12 Tf 50 100 Td (MARKERTEXT) Tj ET EMC \
                    q 1 0 0 1 50 150 cm /Fm0 Do Q \

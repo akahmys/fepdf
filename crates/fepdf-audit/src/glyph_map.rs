@@ -212,7 +212,7 @@ fn true_type(doc: &Document, font: &Object, descriptor: &Object) -> Option<Glyph
         g => (Glyph::Present, Some(Target::Gid(g))),
     };
     let flags = entry(arena, descriptor, "Flags").and_then(|f| f.as_f64()).unwrap_or(0.0);
-    #[allow(clippy::cast_possible_truncation)] // a flag word, written as an integer
+    #[expect(clippy::cast_possible_truncation, reason = "a flag word, written as an integer")]
     let symbolic = (flags as i64) & 4 != 0;
     if !symbolic {
         let names = true_type_names(arena, font)?;

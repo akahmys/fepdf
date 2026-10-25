@@ -29,6 +29,10 @@ fn round_trip(doc: &PdfDocument) -> PdfDocument {
 /// **A flattened page renders as it did, carries no annotation, and its text still
 /// extracts** — including a widget's field value and a free-text annotation's words.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn a_flattened_page_renders_as_it_did_carries_no_annotation_and_its_text_extracts() {
     let mut doc =
         PdfDocument::from_text("契約書本文", fepdf::TextSetting::default()).expect("a text page");

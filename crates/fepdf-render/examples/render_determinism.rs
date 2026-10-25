@@ -92,6 +92,7 @@ fn tally<T: Ord + Copy>(values: &[T]) -> BTreeMap<T, usize> {
     counts
 }
 
+#[expect(clippy::too_many_lines, reason = "an example reads top to bottom as one walkthrough")]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let path = args.first().map_or("samples/constitution.pdf", String::as_str);
@@ -128,7 +129,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (width, height) = {
         let r = doc.get_page_box(index)?;
         let scale = 4.0 / 3.0;
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "a page's size in pixels at 4/3, positive and far below u32::MAX"
+        )]
         (
             (((r.x2 - r.x1).abs()) * scale).round() as u32,
             (((r.y2 - r.y1).abs()) * scale).round() as u32,

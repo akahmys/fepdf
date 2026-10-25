@@ -39,13 +39,17 @@ fn darker_than(pixels: &image::GrayImage, page_height: f64, rect: [f32; 4], belo
 }
 
 /// A position in pixels, as an index. Bounded: nothing here is wider than a page.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "clamped to 0..=100000 before the cast"
+)]
 fn pixel(value: f64) -> u32 {
     value.round().clamp(0.0, 100_000.0) as u32
 }
 
 /// A position in points, as the annotation spec holds one. A page's coordinates fit.
-#[allow(clippy::cast_possible_truncation)]
+#[expect(clippy::cast_possible_truncation, reason = "a page's coordinates fit f32")]
 fn point(value: f64) -> f32 {
     value as f32
 }
@@ -93,6 +97,10 @@ fn a_highlight_leaves_the_text_it_marks_visible() {
 /// **Every kind that draws, draws inside its rectangle**, on a page that is otherwise
 /// white — the text kinds in Japanese, set in a face this engine embeds.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn every_kind_draws_on_the_page() {
     let rect = [100.0, 500.0, 300.0, 560.0];
     let kinds = [

@@ -10,7 +10,7 @@
 
 /// 紙・鋼・錆 — the whole palette, and the only place a colour is written down.
 ///
-/// **No `#[allow(dead_code)]`, and no two names for one value.** A colour nobody paints
+/// **No `#[expect(dead_code)]`, and no two names for one value.** A colour nobody paints
 /// with is a leftover, and a second name for a colour that already has one is how
 /// `CARD_BG` came to exist. The pair this replaced held one: `SURFACE_ACTIVE` and
 /// `STEEL_BORDER_SUBTLE` were both `(226, 232, 240)`, and rustc was happy because each
@@ -138,7 +138,10 @@ pub mod colors {
     }
 
     /// One premultiplied channel, divided back out. `alpha` is never zero here.
-    #[allow(clippy::cast_possible_truncation)]
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "a premultiplied channel never exceeds its alpha, so channel * 255 / alpha fits u8"
+    )]
     const fn straighten(channel: u8, alpha: u8) -> u8 {
         (channel as u16 * 255 / alpha as u16) as u8
     }
@@ -215,7 +218,11 @@ pub mod canvas {
     /// covers the whole viewport a step later, so anything egui puts under it is painted
     /// and hidden — which is what happened to this grid for as long as it existed. Vello
     /// draws it now, from these same lines.
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "grid line counts and positions within the viewport are non-negative and small"
+    )]
     pub fn grid_lines(viewport: egui::Vec2, pan: egui::Vec2, zoom: f32) -> Vec<[egui::Pos2; 2]> {
         let step = size::GRID * zoom;
         if step <= 0.1 {

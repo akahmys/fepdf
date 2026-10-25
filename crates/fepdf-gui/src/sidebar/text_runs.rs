@@ -43,8 +43,11 @@ pub struct TextRunsPanel {
 
 impl TextRunsPanel {
     /// Draws the drawer, and answers what the reader asked for.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "gui: Sequential egui declarations for the text runs drawer"
+    )]
     pub fn show(
-        // RR-15 Limit: GUI - Sequential egui declarations for the text runs drawer
         &mut self,
         ui: &mut egui::Ui,
         runs: &[RunBox],

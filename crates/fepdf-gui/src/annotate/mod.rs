@@ -663,7 +663,10 @@ fn callout_box(
 /// words stay inside it.
 fn words_size(words: &str, size: f32) -> egui::Vec2 {
     let lines: Vec<&str> = words.lines().collect();
-    #[allow(clippy::cast_precision_loss)] // a line of text is nowhere near 2^24 characters
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "a line of text is nowhere near 2^24 characters"
+    )]
     let (longest, count) = (
         lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f32,
         lines.len().max(1) as f32,
@@ -676,7 +679,10 @@ fn words_size(words: &str, size: f32) -> egui::Vec2 {
 /// The coordinates compared exactly are copied from the gesture or offset by whole
 /// points, which `f32` holds exactly — nothing here is the result of a rounding.
 #[cfg(test)]
-#[allow(clippy::float_cmp)]
+#[expect(
+    clippy::float_cmp,
+    reason = "the coordinates compared are copied from the gesture or offset by whole points, which f32 holds exactly"
+)]
 mod placed {
     use super::{AnnotateTool, Pen};
     use fepdf::{AnnotationKind, ShapeForm};

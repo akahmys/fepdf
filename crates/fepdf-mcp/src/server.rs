@@ -1,7 +1,5 @@
 //! MCP Server implementation and tool routing for fepdf.
 
-#![allow(missing_docs)]
-
 use crate::McpError;
 use crate::tools::operations::vocabulary::{
     AddLtvInfoArgs, DeclareConformanceArgs, DuplicatePagesArgs, InsertFromArgs, ReorderBatchArgs,
@@ -48,8 +46,10 @@ use rmcp::{
 pub struct FepdfServer;
 
 #[tool_handler(router = Self::all_tools())]
-#[allow(unknown_lints)]
-#[allow(clippy::unused_async_trait_impl)]
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "rmcp's ServerHandler declares these methods async"
+)]
 impl ServerHandler for FepdfServer {
     /// What this server tells a client it has, at `initialize`.
     ///
@@ -132,7 +132,6 @@ impl ServerHandler for FepdfServer {
 impl FepdfServer {
     /// Every tool this build registers.
     pub fn all_tools() -> rmcp::handler::server::router::tool::ToolRouter<Self> {
-        #[allow(unused_mut)]
         let mut router = Self::tool_router();
         router.merge(Self::review_tool_router());
         router.merge(Self::making_tool_router());

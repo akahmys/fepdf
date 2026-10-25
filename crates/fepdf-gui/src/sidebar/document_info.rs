@@ -3,9 +3,12 @@ use crate::locale::LocaleManager;
 use crate::worker::WorkerRequest;
 use std::sync::mpsc::Sender;
 
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a panel entry point takes the application state it shows, once per frame"
+)]
+#[expect(clippy::too_many_lines, reason = "gui: document info properties rendering")]
 pub fn show_document_info(
-    // RR-15 Limit: GUI - document info properties rendering
     ui: &mut egui::Ui,
     tx_worker: &Sender<WorkerRequest>,
     pdf_name: &Option<String>,

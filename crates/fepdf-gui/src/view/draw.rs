@@ -36,8 +36,11 @@ pub struct Words<'a> {
 }
 
 impl PDFView {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "dispatcher: Renders a virtualized grid layout of PDF pages and overlays highlights/signals"
+    )]
     pub fn show_virtual(
-        // RR-15 Limit: Dispatcher - Renders a virtualized grid layout of PDF pages and overlays highlights/signals
         &mut self,
         ui: &mut egui::Ui,
         layouts: &[PageLayout],
@@ -333,7 +336,6 @@ impl PDFView {
     /// **Both marks are the grid's.** A page view shows the page the reader is on and
     /// nothing else, so there is nothing there for either mark to tell apart: the number
     /// under a page being read is a label like any other.
-    #[allow(clippy::fn_params_excessive_bools)]
     fn draw_page_number_badge(
         ui: &mut egui::Ui,
         page_rect: egui::Rect,

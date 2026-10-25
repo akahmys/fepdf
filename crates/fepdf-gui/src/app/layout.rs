@@ -83,8 +83,11 @@ impl FepdfApp {
     /// most of the margins inside the pages it separated.
     pub const PAGE_GAP: f32 = 72.0;
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "gui: the one place a change of arrangement is noticed, carrying the anchor across it"
+    )]
     pub fn compute_layouts(&mut self) {
-        // RR-15 Limit: GUI
         // **The one place a change of arrangement can be noticed.** Sixteen call sites
         // change the zoom and any of them can carry it over `TILE_ZOOM`; a guard at each
         // is a guard that the seventeenth forgets. The anchor is read from the layout

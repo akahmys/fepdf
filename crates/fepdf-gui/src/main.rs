@@ -12,26 +12,28 @@
 
 // PDF user space is `f64` (ISO 32000-2) while egui and Vello work in `f32` screen
 // space. Narrowing at that boundary is intentional and occurs at ~45 call sites.
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::cast_lossless
+    reason = "PDF user space is f64 and egui and Vello work in f32 screen space; narrowing at that boundary is intended"
 )]
 // egui convention: widget helpers take `&mut egui::Ui` even when the current body only
 // paints, so that adding an `ui.add(..)` call later is not a breaking signature change.
-#![allow(clippy::needless_pass_by_ref_mut)]
+#![expect(
+    clippy::needless_pass_by_ref_mut,
+    reason = "egui convention: widget helpers take &mut Ui even when the body only paints, so adding a widget later is not a signature change"
+)]
 // Panel and dispatcher entry points thread whole-application state through a single
 // call per frame. Grouping the arguments into structs would only move the same field
 // list one frame down the stack without reducing coupling.
-#![allow(
+#![expect(
     clippy::too_many_arguments,
-    clippy::fn_params_excessive_bools,
     clippy::struct_excessive_bools,
-    clippy::ref_option
+    clippy::ref_option,
+    reason = "panel and dispatcher entry points thread the application state through one call per frame"
 )]
 // `eframe::Error` is large and owned by the framework; `main` must return it as-is.
-#![allow(clippy::result_large_err)]
 
 mod annotate;
 mod app;

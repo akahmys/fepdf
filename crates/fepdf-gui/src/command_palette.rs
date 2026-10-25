@@ -1,4 +1,3 @@
-// RR-15 Limit: GUI - Command Palette window declaration and dispatch
 pub struct CommandPalette;
 
 /// What the palette can do, and what each one is called.
@@ -190,8 +189,11 @@ impl Command {
 }
 
 impl CommandPalette {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "gui: Command Palette window declaration and dispatch"
+    )]
     pub fn show(app: &mut crate::app::FepdfApp, ctx: &egui::Context) {
-        // RR-15 Limit: GUI - Command Palette window declaration and dispatch
         let mut show_palette = app.show_command_palette;
         if !show_palette {
             return;

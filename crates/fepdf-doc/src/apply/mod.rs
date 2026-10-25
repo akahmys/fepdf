@@ -63,8 +63,11 @@ pub fn apply_operation(doc: &mut Document, op: Operation) -> PdfResult<()> {
 }
 
 /// Routes `op` to the module that carries it out.
+#[expect(
+    clippy::too_many_lines,
+    reason = "dispatcher: the vocabulary's one routing table, exhaustive by Rule 5"
+)]
 fn dispatch(doc: &mut Document, op: Operation) -> PdfResult<()> {
-    // RR-15 Limit: Dispatcher - the vocabulary's one routing table, exhaustive by Rule 5
     //
     // Thirty-two arms, each a name and where it goes. It passed fifty when `ResizePages`
     // was added, and the fix is not to split it: half a table is half an answer to "what

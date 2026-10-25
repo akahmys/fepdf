@@ -1,0 +1,12 @@
+# Thresholds and bans for the lints `[workspace.lints]` enables (CODING.md).
+
+# Rule 1.
+too-many-lines-threshold = 50
+
+# Rule 10: iteration order must not depend on a hash seed. A path that resolves to nothing
+# is a warning clippy does not promote even under `-D warnings`, so the ban would do
+# nothing; the audit fails on that warning.
+disallowed-types = [
+    { path = "std::collections::HashMap", reason = "iteration order is not deterministic (CODING.md Rule 10); use BTreeMap" },
+    { path = "std::collections::HashSet", reason = "iteration order is not deterministic (CODING.md Rule 10); use BTreeSet" },
+]

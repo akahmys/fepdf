@@ -439,7 +439,11 @@ fn zigzag(width: f64, amplitude: f64) -> String {
 }
 
 /// How many whole steps fit, rounded up, as a count the loop can use.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "clamped to 0..=1e6 before the cast"
+)]
 pub fn whole(steps: f64) -> u32 {
     // Bounded well inside `u32`: the widest page is 14,400 units and a step is at least 1.
     steps.ceil().clamp(0.0, 1.0e6) as u32

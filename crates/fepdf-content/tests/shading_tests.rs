@@ -1,6 +1,6 @@
 //! Shading and Pattern integration tests for content-stream interpreter.
 
-#![allow(clippy::float_cmp)]
+#![expect(clippy::float_cmp, reason = "the values compared are assigned constants, not computed")]
 
 use fepdf_model::{AxialShading, Color, ColorStop, RadialShading, ShadingSpec};
 

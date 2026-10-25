@@ -413,7 +413,7 @@ fn sheet_named(name: Option<&str>) -> Result<Option<[f32; 2]>> {
     let (w, h) = fepdf::PageResize::sheet(name).ok_or_else(|| {
         anyhow::anyhow!("no sheet is called {name:?}; the sheets are {}", known.join(", "))
     })?;
-    #[allow(clippy::cast_possible_truncation)] // whole points, well inside f32
+    #[expect(clippy::cast_possible_truncation, reason = "whole points, well inside f32")]
     let sheet = [w as f32, h as f32];
     Ok(Some(sheet))
 }

@@ -16,8 +16,11 @@ use crate::args::{
 use crate::commands::{apply, credits, debug, edit, inspect, pages, publish};
 
 #[tokio::main]
+#[expect(
+    clippy::too_many_lines,
+    reason = "dispatcher: CLIs top level command dispatcher routing to handlers"
+)]
 async fn main() -> Result<()> {
-    // RR-15 Limit: Dispatcher - CLIs top level command dispatcher routing to handlers
     env_logger::init();
     let cli = Cli::parse();
 

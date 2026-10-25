@@ -27,6 +27,7 @@ struct Survey {
     objects: usize,
 }
 
+#[expect(clippy::too_many_lines, reason = "an example reads top to bottom as one walkthrough")]
 fn survey(path: &str) -> Result<Survey, Box<dyn std::error::Error>> {
     let data = std::fs::read(path)?;
     let name = std::path::Path::new(path)

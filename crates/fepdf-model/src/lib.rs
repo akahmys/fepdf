@@ -5,6 +5,114 @@
 //! This crate provides the high-performance Arena-based object model
 //! and the Ingestion Gateway for the fepdf toolkit.
 
+#![expect(
+    clippy::cast_possible_truncation,
+    reason = "AE-1b: 64 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::cast_possible_wrap,
+    reason = "AE-1b: 4 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::cast_precision_loss,
+    reason = "AE-1b: 12 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::cast_sign_loss,
+    reason = "AE-1b: 15 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::elidable_lifetime_names,
+    reason = "AE-1b: 5 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::float_cmp,
+    reason = "AE-1b: 3 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::format_collect,
+    reason = "AE-1b: 2 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::format_push_string,
+    reason = "AE-1b: 15 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::implicit_clone,
+    reason = "AE-1b: 4 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::manual_midpoint,
+    reason = "AE-1b: 2 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::many_single_char_names,
+    reason = "AE-1b: 7 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::map_unwrap_or,
+    reason = "AE-1b: 10 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::match_bool,
+    reason = "AE-1b: 1 site predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::match_wildcard_for_single_variants,
+    reason = "AE-1b: 1 site predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::needless_continue,
+    reason = "AE-1b: 1 site predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::needless_pass_by_ref_mut,
+    reason = "AE-1b: 10 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::redundant_clone,
+    reason = "AE-1b: 1 site predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::redundant_pub_crate,
+    reason = "AE-1b: 4 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::ref_option,
+    reason = "AE-1b: 3 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::return_self_not_must_use,
+    reason = "AE-1b: 4 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::significant_drop_tightening,
+    reason = "AE-1b: 5 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::struct_excessive_bools,
+    reason = "AE-1b: 3 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::suboptimal_flops,
+    reason = "AE-1b: 17 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::too_long_first_doc_paragraph,
+    reason = "AE-1b: 6 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::tuple_array_conversions,
+    reason = "AE-1b: 2 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::uninlined_format_args,
+    reason = "AE-1b: 6 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::useless_let_if_seq,
+    reason = "AE-1b: 8 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
 extern crate self as fepdf_model;
 
 pub mod access;

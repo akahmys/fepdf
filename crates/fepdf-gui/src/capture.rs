@@ -346,8 +346,8 @@ impl Plan {
     }
 }
 
+#[expect(clippy::too_many_lines, reason = "dispatcher: one arm per verb the plan vocabulary has")]
 fn parse(line: &str) -> Option<Step> {
-    // RR-15 Limit: Dispatcher - one arm per verb the plan vocabulary has
     //
     // It passed fifty when `resize` was added. Splitting it would put half the verbs in
     // one function and half in another, and a reader asking what a plan can say would
@@ -505,8 +505,8 @@ impl crate::app::FepdfApp {
     /// Performs one step of the plan, if the window has settled enough to take it.
     ///
     /// Called last in the frame, so a `shot` captures what the frame drew.
+    #[expect(clippy::too_many_lines, reason = "gui: one arm per step of a capture plan")]
     pub(crate) fn drive_capture(&mut self, ctx: &egui::Context) {
-        // RR-15 Limit: GUI - one arm per step of a capture plan
         if self.capture.is_none() {
             return;
         }
@@ -659,7 +659,10 @@ impl crate::app::FepdfApp {
                 self.view.zoom_at(step, viewport.center(), viewport, &self.page_layouts);
             }
             Step::Zoom(percent) => {
-                #[allow(clippy::cast_precision_loss)]
+                #[expect(
+                    clippy::cast_precision_loss,
+                    reason = "a zoom percentage from a capture plan is a small integer f32 holds exactly"
+                )]
                 self.view.set_zoom(percent as f32 / 100.0);
                 self.compute_layouts();
             }
@@ -699,7 +702,10 @@ impl crate::app::FepdfApp {
                 }
                 ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::UserData::default()));
             }
-            #[allow(clippy::cast_precision_loss)]
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "screen points from a capture plan are small integers f32 holds exactly"
+            )]
             Step::ClickAt(x, y) => {
                 self.queue_input(crate::control::click_events(egui::pos2(x as f32, y as f32)));
             }
@@ -755,7 +761,10 @@ impl crate::app::FepdfApp {
 
 impl crate::app::FepdfApp {
     /// The same call `handle_zoom_gestures` makes for a `⌘`-scroll, `steps` times.
-    #[allow(clippy::cast_precision_loss)]
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "screen points from a capture plan are small integers f32 holds exactly"
+    )]
     fn wheel_zoom(&mut self, x: u32, y: u32, steps: i32) {
         let Some(viewport) = self.last_viewport_rect else { return };
         let at = viewport.min + egui::vec2(x as f32, y as f32);
@@ -798,7 +807,7 @@ fn drag_events(from: egui::Pos2, to: egui::Pos2) -> VecDeque<Vec<egui::Event>> {
 impl crate::app::FepdfApp {
     /// Puts events in the plan's input, one batch a frame.
     /// Two clicks at a point, one frame apart, as a double-click is.
-    #[allow(clippy::cast_precision_loss)] // a window is nowhere near 2^24 points across
+    #[expect(clippy::cast_precision_loss, reason = "a window is nowhere near 2^24 points across")]
     fn double_click_at(&mut self, x: u32, y: u32) {
         let at = egui::pos2(x as f32, y as f32);
         let mut twice = crate::control::click_events(at);
@@ -844,7 +853,10 @@ impl crate::app::FepdfApp {
     }
 
     /// Puts a drag in the plan's input, in screen points.
-    #[allow(clippy::cast_precision_loss)]
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "screen points from a capture plan are small integers f32 holds exactly"
+    )]
     fn queue_drag(&mut self, [x0, y0, x1, y1]: [u32; 4]) {
         let viewport = self.last_viewport_rect.unwrap_or(egui::Rect::NOTHING);
         let at = |x: u32, y: u32| viewport.min + egui::vec2(x as f32, y as f32);

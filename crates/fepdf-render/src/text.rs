@@ -115,7 +115,10 @@ impl SkrifaBridge {
 /// Everything needed to resolve one glyph to an outline.
 // Each flag selects a distinct lookup path; folding them into an enum would
 // need one variant per combination.
-#[allow(clippy::struct_excessive_bools)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each flag selects a distinct lookup path; an enum would need a variant per combination"
+)]
 pub struct GlyphExtractionContext<'a> {
     /// Cache key identifying the font program.
     pub font_id: u64,
@@ -254,7 +257,10 @@ impl SkrifaBridge {
         Some(pen.finish())
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the extraction takes each fact the caller resolved about the glyph; a struct would only rename the same list"
+    )]
     fn try_extract_from_data(
         &mut self,
         data: &[u8],

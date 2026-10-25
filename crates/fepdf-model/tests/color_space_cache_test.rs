@@ -10,6 +10,10 @@
 //! name, because a name is unique only within one resource dictionary and the lookup
 //! walks a stack of them.
 
+#![expect(
+    clippy::cast_possible_wrap,
+    reason = "AE-1b: 1 site predate the crate inheriting the workspace lints"
+)]
 use fepdf_model::color::{SpacePool, space_key};
 use fepdf_model::object::{Object, PdfName};
 use fepdf_model::{Document, PdfArena};

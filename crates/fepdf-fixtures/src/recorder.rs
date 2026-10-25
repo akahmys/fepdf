@@ -403,7 +403,6 @@ impl RenderBackend for Recorder {
         self.events.push(Event::Image { samples: image.to_vec(), width, height, format, smask });
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn define_font(
         &mut self,
         name: &str,

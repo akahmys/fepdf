@@ -12,7 +12,6 @@ impl FepdfApp {
     /// second one that painted a background only on hover, so the same column held two
     /// kinds of object.
     pub(crate) fn render_left_icon_bar(&mut self, ui: &mut egui::Ui) {
-        // RR-15 Limit: GUI - Left vertical icon bar for file ops, view modes, and drawer toggles
         let ctx = ui.ctx().clone();
         let has_doc = self.total_pages > 0;
 
@@ -141,8 +140,11 @@ impl FepdfApp {
     }
 
     /// The utility drawer, when one is open.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "gui: Render active utility drawer on the left side of the main pane"
+    )]
     pub(crate) fn render_side_drawer(&mut self, ui: &mut egui::Ui) {
-        // RR-15 Limit: GUI - Render active utility drawer on the left side of the main pane
         if self.active_drawer == ActiveDrawer::None {
             return;
         }

@@ -117,7 +117,10 @@ pub fn recover_name(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-#[allow(clippy::collapsible_if)]
+#[expect(
+    clippy::collapsible_if,
+    reason = "the encoding check and the attempt to encode are separate decisions"
+)]
 /// Encodes text into PDF string bytes using the named encoding.
 pub fn encode_string(s: &str, encoding: &str) -> Vec<u8> {
     if encoding == "pdfdoc" || encoding == "auto" {
@@ -140,7 +143,10 @@ pub fn encode_string(s: &str, encoding: &str) -> Vec<u8> {
     }
 }
 
-#[allow(clippy::cast_possible_truncation)]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "only code points checked to be in PDFDocEncoding's range reach the cast"
+)]
 fn try_encode_pdfdoc(s: &str) -> Option<Vec<u8>> {
     let mut result = Vec::with_capacity(s.len());
     for c in s.chars() {

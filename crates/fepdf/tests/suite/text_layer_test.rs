@@ -123,7 +123,7 @@ fn what_is_not_a_word_in_a_box_is_refused() {
 /// **A box read off the picture lands where the picture showed it**, on a page turned by
 /// `/Rotate` as well as an upright one.
 #[test]
-#[allow(clippy::float_cmp)] // halves and whole numbers, which f64 holds exactly
+#[expect(clippy::float_cmp, reason = "halves and whole numbers, which f64 holds exactly")]
 fn a_pixel_box_is_turned_back_into_points() {
     let upright = scan();
     let (to_pixels, width, height) = upright.page_to_pixels(0, 144.0).expect("a transform");
@@ -167,7 +167,7 @@ fn a_pixel_box_is_turned_back_into_points() {
 /// top left is the picture's top right. `/Rotate 90` and `270` drew the page mirrored
 /// until 2026-09-29, and the box's origin was taken to be `(0, 0)` whatever it was.
 #[test]
-#[allow(clippy::cast_possible_truncation)] // pixels of a 300-point page, rounded
+#[expect(clippy::cast_possible_truncation, reason = "pixels of a 300-point page, rounded")]
 fn each_corner_of_a_turned_page_lands_where_turning_puts_it() {
     let page = |entries: &str| {
         let bodies = [

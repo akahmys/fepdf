@@ -21,6 +21,10 @@
 //! ./scripts/test/crosscheck_image.sh
 //! ```
 
+#![expect(
+    clippy::suboptimal_flops,
+    reason = "AE-1b: 8 sites predate the crate inheriting the workspace lints"
+)]
 /// The quadrant the mesh covers: x in [0,100], y in [100,200] on a 200×200 page.
 const X0: f64 = 0.0;
 const X1: f64 = 100.0;
@@ -59,13 +63,21 @@ fn main() -> std::io::Result<()> {
 /// A 16-bit coordinate, as `/Decode [0 200 …]` encodes it.
 fn coord(v: f64, out: &mut Vec<u8>) {
     let raw = ((v / RANGE) * f64::from(u16::MAX)).round().clamp(0.0, f64::from(u16::MAX));
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "clamped to the range of u16 before the cast"
+    )]
     out.extend_from_slice(&(raw as u16).to_be_bytes());
 }
 
 /// A grey level as three 8-bit components: 0.0 is black, 1.0 is white.
 fn grey(level: f64, out: &mut Vec<u8>) {
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "clamped to [0, 1] and scaled to 0..=255 before the cast"
+    )]
     let byte = (level.clamp(0.0, 1.0) * 255.0).round() as u8;
     out.extend_from_slice(&[byte, byte, byte]);
 }

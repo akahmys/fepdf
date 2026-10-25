@@ -365,7 +365,7 @@ impl FepdfApp {
         let frame = self.page_layouts.iter().find(|l| l.index == beside)?.frame;
         let (w, h) = (frame.rect.x2 - frame.rect.x1, frame.rect.y2 - frame.rect.y1);
         let (w, h) = if frame.rotation.rem_euclid(180) == 90 { (h, w) } else { (w, h) };
-        #[allow(clippy::cast_possible_truncation)] // a page's size, well inside f32
+        #[expect(clippy::cast_possible_truncation, reason = "a page's size, well inside f32")]
         let sheet = [w.abs() as f32, h.abs() as f32];
         Some(sheet)
     }

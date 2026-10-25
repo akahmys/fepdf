@@ -194,8 +194,11 @@ impl FontReconstructor {
         (upem, num_glyphs)
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "dispatcher: surgical patching of SFNT binary structures"
+    )]
     fn patch_sfnt_data(
-        // RR-15 Limit: Dispatcher - surgical patching of SFNT binary structures
         resource: &impl FontInfo,
         raw_data: &[u8],
         normalized: ReconstructedFont,
@@ -457,7 +460,6 @@ impl FontReconstructor {
 
     /// Reads a CFF program's indices without fully decoding its charstrings.
     pub fn inspect_cff(data: &[u8]) -> FontResult<CffInfo> {
-        // RR-15 Limit: Dispatcher - parses and inspects raw CFF index tables and structures
         let cff_data = Self::extract_cff_stream(data)?;
         if cff_data.len() < 10 {
             return Ok(CffInfo::empty());
@@ -591,7 +593,10 @@ impl FontReconstructor {
         }
     }
 
-    #[allow(clippy::collapsible_if)]
+    #[expect(
+        clippy::collapsible_if,
+        reason = "the nested conditions keep the charset's two cases apart"
+    )]
     fn derive_name_map(
         data: &[u8],
         sid_map: &BTreeMap<u32, u32>,
@@ -761,7 +766,6 @@ impl FontReconstructor {
     }
 
     fn parse_cff_top_dict(
-        // RR-15 Limit: Dispatcher - parses operators and offsets in CFF top dictionary
         data: &[u8],
         start: usize,
         count: u16,
@@ -1056,6 +1060,10 @@ mod tests {
     }
 
     pub(super) struct TestFontInfo;
+    #[expect(
+        clippy::unnecessary_literal_bound,
+        reason = "the trait returns a borrowed str; this test stand-in happens to hold literals"
+    )]
     impl FontInfo for TestFontInfo {
         fn base_font(&self) -> &str {
             "Test"
@@ -1449,6 +1457,10 @@ mod type1_program_tests {
     /// found no glyphs at all (ROADMAP Z-2a). The rest are what Type 1 does that Type 2
     /// has no operator for: the sidebearing `hsbw` starts the outline at, `seac`, and flex.
     #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "a test reads as one scenario, from its setup to its assertions"
+    )]
     fn an_embedded_type1_program_converts_to_glyphs_that_draw() {
         const RMOVETO: &[u8] = &[21];
         const RLINETO: &[u8] = &[5];

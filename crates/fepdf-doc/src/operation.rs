@@ -46,7 +46,10 @@ impl Quarter {
 
     /// Adds another Quarter to this one, wrapping at 360 degrees.
     #[must_use]
-    #[allow(clippy::should_implement_trait)]
+    #[expect(
+        clippy::should_implement_trait,
+        reason = "named add for a rotation that wraps at 360 degrees; implementing Add would promise arithmetic it does not do"
+    )]
     pub fn add(self, rhs: Quarter) -> Quarter {
         let sum = (self.to_degrees() + rhs.to_degrees()).rem_euclid(360);
         Self::from_degrees(sum).unwrap_or(Quarter::Q0)
@@ -737,8 +740,11 @@ impl Operation {
     /// No wildcard arm, so a new variant does not compile until someone has decided
     /// (Rule 5) — which is the point, since what it prevents fails silently.
     #[must_use]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "dispatcher: one arm per variant, which is what exhaustive means"
+    )]
     pub const fn moves_content(&self) -> bool {
-        // RR-15 Limit: Dispatcher - one arm per variant, which is what exhaustive means
         match self {
             Self::Rotate { .. }
             | Self::EditXObject { .. }

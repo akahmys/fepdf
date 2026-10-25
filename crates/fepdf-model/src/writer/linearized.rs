@@ -1,7 +1,12 @@
 //! A file laid out for a reader that shows the first page first (Annex F): the parts,
 //! and what they share.
 
-#![allow(clippy::too_many_arguments, clippy::collapsible_if, clippy::type_complexity)]
+#![expect(
+    clippy::too_many_arguments,
+    clippy::collapsible_if,
+    clippy::type_complexity,
+    reason = "the writer threads the layout state it shares through its building blocks, and its conditions follow the file's structure"
+)]
 
 use super::{LinState, PdfWriter};
 use crate::{Handle, Object, PdfError, PdfResult};
@@ -99,9 +104,15 @@ impl<'a, W: Write> PdfWriter<'a, W> {
         }
     }
 
-    #[allow(clippy::cast_possible_truncation)]
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "offsets and counts are written into fields of the widths Annex F gives"
+    )]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "dispatcher: Sequential PDF linearization generator routing and sorting object tables, hint table, and headers"
+    )]
     pub(super) fn finish_linearized(
-        // RR-15 Limit: Dispatcher - Sequential PDF linearization generator routing and sorting object tables, hint table, and headers
         &mut self,
         root: Handle<Object>,
         info: Option<Handle<Object>>,
@@ -475,8 +486,11 @@ impl<'a, W: Write> PdfWriter<'a, W> {
             == Some("UseOutlines")
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "dispatcher: Sequential PDF linearization generator routing and sorting object tables, hint table, and headers"
+    )]
     pub(super) fn collect_lin_objects(
-        // RR-15 Limit: Dispatcher - Sequential PDF linearization generator routing and sorting object tables, hint table, and headers
         &self,
         root: Handle<Object>,
         info: Option<Handle<Object>>,

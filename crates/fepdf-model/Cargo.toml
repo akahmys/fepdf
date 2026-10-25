@@ -47,12 +47,11 @@ fax.workspace = true
 rsa = { workspace = true, features = ["sha2"] }
 sha2.workspace = true
 rand.workspace = true
-x509-cert = { version = "0.2", default-features = false, features = ["builder"] }
-der = { version = "0.7", features = ["derive"] }
+x509-cert = { workspace = true, features = ["builder"] }
+der.workspace = true
 
 [features]
 debug-tools = []
 
-[lints.rust]
-unsafe_code = "forbid"
-missing_docs = "warn"
+[lints]
+workspace = true

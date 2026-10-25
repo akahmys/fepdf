@@ -197,8 +197,11 @@ impl CaliperTool {
         self.page = None;
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "gui: signature UI layout section declaration for Caliper interaction"
+    )]
     pub fn handle_interaction(
-        // RR-15 Limit: GUI - signature UI layout section declaration for Caliper interaction
         &mut self,
         ui: &mut egui::Ui,
         page_index: usize,
@@ -272,8 +275,11 @@ impl CaliperTool {
         }
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "gui: Renders CAD snap lines and ticks directly onto the page drawing layout overlay"
+    )]
     pub fn draw_overlay(
-        // RR-15 Limit: GUI - Renders CAD snap lines and ticks directly onto the page drawing layout overlay
         &self,
         ui: &mut egui::Ui,
         (page_index, page_screen_rect): (usize, egui::Rect),

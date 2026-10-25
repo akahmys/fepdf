@@ -30,6 +30,10 @@ fn calls(drawn: &Recorder) -> Vec<String> {
     drawn.events.iter().map(describe).collect()
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn describe(event: &Event) -> String {
     let shade = |color: &Color| match *color {
         Color::Rgb(r, g, b) => format!("rgb {r:.1},{g:.1},{b:.1}"),

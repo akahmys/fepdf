@@ -446,6 +446,10 @@ mod tests {
     use std::process::Command;
 
     #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "a test reads as one scenario, from its setup to its assertions"
+    )]
     fn modern_and_legacy_pkcs12_sign_and_decrypt_and_refuse_wrong_password_by_name() {
         let dir = std::env::temp_dir().join(format!("fepdf_p12_{}", std::process::id()));
         if dir.exists() {

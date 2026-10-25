@@ -329,6 +329,10 @@ impl<'a> Interpreter<'a> {
         self.push_real(p.y);
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per content-stream operator (Table 50), dispatched by name; splitting it would scatter the dispatch"
+    )]
     fn execute_single_command(&mut self, cmd: &Command) -> PdfResult<()> {
         match cmd {
             // --- Graphics State ---

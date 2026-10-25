@@ -385,6 +385,10 @@ mod tests {
     /// revision 2; object 3 starts there and is freed. A classic `xref` table cannot
     /// express this, which is why the first version of these tests passed with the
     /// ADR-0006 defect injected: `in_object_stream` was 0 either way.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "a test reads as one scenario, from its setup to its assertions"
+    )]
     fn updated_with_xref_streams() -> Vec<u8> {
         fn entry(kind: u8, field2: u32, field3: u16) -> Vec<u8> {
             let mut e = vec![kind];

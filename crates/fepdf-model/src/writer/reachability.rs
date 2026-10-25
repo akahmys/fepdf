@@ -1,6 +1,9 @@
 //! Which objects a page, an outline or the document reaches, for the linearised layout.
 
-#![allow(clippy::too_many_arguments, clippy::collapsible_if, clippy::type_complexity)]
+#![expect(
+    clippy::collapsible_if,
+    reason = "the nested conditions keep each check of the walk separate"
+)]
 
 use super::{BEAD_CHAIN_KEYS, PdfWriter};
 use crate::{Handle, Object, PdfError, PdfName, PdfResult};
@@ -215,7 +218,6 @@ impl<'a, W: Write> PdfWriter<'a, W> {
     }
 
     pub(super) fn trace_reachable_selective(
-        // RR-15 Limit: Dispatcher - trace reachable object tree selectively
         &self,
         h: Handle<Object>,
         reachable: &mut BTreeSet<Handle<Object>>,
@@ -274,7 +276,6 @@ impl<'a, W: Write> PdfWriter<'a, W> {
     }
 
     pub(super) fn trace_reachable_inline(
-        // RR-15 Limit: Dispatcher - trace reachable inline objects recursively
         &self,
         obj: &Object,
         reachable: &mut BTreeSet<Handle<Object>>,

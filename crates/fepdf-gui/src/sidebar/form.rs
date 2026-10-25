@@ -45,7 +45,6 @@ pub struct FormPanel {
 impl FormPanel {
     /// Draws the drawer, and answers what the reader asked to write.
     pub fn show(
-        // RR-15 Limit: GUI - Sequential egui declarations for the form drawer
         &mut self,
         ui: &mut egui::Ui,
         form: &fepdf::FormFields,

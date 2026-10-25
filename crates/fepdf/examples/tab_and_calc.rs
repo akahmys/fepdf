@@ -23,6 +23,7 @@ fn pdfs(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+#[expect(clippy::too_many_lines, reason = "an example reads top to bottom as one walkthrough")]
 fn main() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut files = Vec::new();

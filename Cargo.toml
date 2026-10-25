@@ -132,6 +132,10 @@ hex = "0.4"
 # Cryptography & Certificates
 x509-parser = "0.16"
 der = { version = "0.7", features = ["derive"] }
+cms = { version = "0.2.3", default-features = false, features = ["builder", "std"] }
+const-oid = { version = "0.9", features = ["db"] }
+x509-cert = { version = "0.2", default-features = false }
+getrandom = "0.2"
 spki = "0.7"
 rsa = { version = "0.9", features = ["sha2"] }
 ecdsa = "0.16"
@@ -196,7 +200,10 @@ missing_docs = "warn"
 pedantic = { level = "warn", priority = -1 }
 nursery = { level = "warn", priority = -1 }
 all = { level = "warn", priority = -1 }
-too_many_lines = "allow"
+too_many_lines = "deny"           # Rule 1, at clippy.toml's threshold
+disallowed_types = "deny"         # Rule 10, the types clippy.toml names
+allow_attributes = "deny"         # an exception is #[expect], which fails once nothing needs it
+allow_attributes_without_reason = "deny"  # and says why
 cast_precision_loss = "warn"
 cast_possible_truncation = "warn"
 cast_sign_loss = "warn"

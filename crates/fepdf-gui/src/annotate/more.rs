@@ -429,7 +429,10 @@ impl AnnotateTool {
             // The words fill the box dragged: as tall as its lines allow, and the engine
             // narrows them to its width.
             (Kind::Watermark, Some(text)) => {
-                #[allow(clippy::cast_precision_loss)] // a watermark has a handful of lines
+                #[expect(
+                    clippy::cast_precision_loss,
+                    reason = "a watermark has a handful of lines"
+                )]
                 let lines = text.lines().count().max(1) as f32;
                 let font_size = dragged.height() / (lines * 1.2);
                 AnnotationKind::Watermark { text, font_size, opacity: self.more.opacity }

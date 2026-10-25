@@ -124,7 +124,11 @@ fn room(setting: &TextSetting) -> Result<(f64, usize), String> {
     if across < size || down < size {
         return Err(format!("a sheet {w} by {h} with margins of {margin} has no room for a line"));
     }
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // a page holds few lines
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a page holds few lines"
+    )]
     let count = ((down - size) / leading).floor() as usize + 1;
     Ok((across, count))
 }
@@ -208,7 +212,7 @@ fn baseline(setting: &TextSetting, nth: usize) -> f64 {
     let size = f64::from(setting.font_size);
     let [_, high] = setting.sheet;
     let top = size.mul_add(-0.88, f64::from(high) - f64::from(setting.margin));
-    #[allow(clippy::cast_precision_loss)] // a page holds few lines
+    #[expect(clippy::cast_precision_loss, reason = "a page holds few lines")]
     let down = nth as f64 * size * f64::from(setting.leading);
     top - down
 }

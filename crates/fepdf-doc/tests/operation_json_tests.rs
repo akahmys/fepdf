@@ -19,6 +19,10 @@ use fepdf_doc::operation::{Operation, PageSelection, PdfStandard};
 /// variant added to `Operation` breaks the build here until someone decides what its JSON
 /// should look like. Rule D added six variants in one change; without this the tests
 /// below would have gone on passing while covering 80% of the vocabulary.
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn variant_name(op: &Operation) -> &'static str {
     match op {
         Operation::Rotate { .. } => "Rotate",

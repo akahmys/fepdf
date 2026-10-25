@@ -318,7 +318,10 @@ impl Lexer {
                 break;
             }
         }
-        #[allow(clippy::cast_possible_truncation)]
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "7.3.4.2: a ddd escape above 255 has its high-order overflow ignored, so truncating is what the standard asks"
+        )]
         // ISO 32000-2 7.3.4.2: a \\ddd escape above 255 has its high-order
         // overflow ignored, so truncating here is what the standard asks for.
         let byte = octal as u8;

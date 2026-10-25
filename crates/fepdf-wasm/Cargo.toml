@@ -37,7 +37,7 @@ thiserror.workspace = true
 # The cfg is narrower than `target_family = "wasm"` on purpose: WASI has its own backend
 # and `js` would be the wrong answer there.
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
-getrandom = { version = "0.2", features = ["js"] }
+getrandom = { workspace = true, features = ["js"] }
 
 [dev-dependencies]
 # ADR-0083: the shared assembler. A dev-dependency, so Rule A's "frontends declare only

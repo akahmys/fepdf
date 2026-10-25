@@ -20,6 +20,7 @@ use std::collections::BTreeMap;
 
 type Dict = BTreeMap<fepdf_model::Handle<fepdf_model::PdfName>, Object>;
 
+#[expect(clippy::too_many_lines, reason = "an example reads top to bottom as one walkthrough")]
 fn main() {
     let paths: Vec<String> = std::env::args().skip(1).collect();
     // subtype -> key -> how many annotations of that subtype carry it.

@@ -363,7 +363,11 @@ fn number_format(arena: &PdfArena, dict: &Dict) -> Option<NumberFormat> {
 }
 
 /// A number already known to be a whole number in `u32`'s range.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // checked by the caller
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "checked by the caller"
+)]
 fn whole_u32(value: f64) -> u32 {
     value.round() as u32
 }

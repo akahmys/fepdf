@@ -1,4 +1,7 @@
-#![allow(clippy::suboptimal_flops)]
+#![expect(
+    clippy::suboptimal_flops,
+    reason = "text placement keeps the multiply-then-add order of the text-space formulas (9.4.4), so a fused rounding does not move glyphs"
+)]
 use crate::RenderBackend;
 use crate::interpreter::{Interpreter, Type3Advance};
 use crate::{TextGlyph, TextState};
@@ -10,8 +13,11 @@ use fepdf_model::object::sublimation::Command;
 
 impl Interpreter<'_> {
     /// Dispatches a normalized text command to the appropriate operator handler.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "dispatcher: one arm per `Command` a text object can carry, each"
+    )]
     pub(crate) fn handle_text_command(&mut self, cmd: &Command) -> PdfResult<()> {
-        // RR-15 Limit: Dispatcher - one arm per `Command` a text object can carry, each
         // pushing that command's operands and calling the handler for that operator.
         // Bytes reach here the same way, by being sublimated first, so this is the only
         // place a text operator is acted on.
@@ -168,7 +174,10 @@ impl Interpreter<'_> {
     }
 
     /// Handles operators that position the text (Td, TD, Tm, T*).
-    #[allow(clippy::many_single_char_names)]
+    #[expect(
+        clippy::many_single_char_names,
+        reason = "the operands keep the names 9.4.2 gives them (tx, ty, a to f)"
+    )]
     pub(crate) fn handle_text_positioning_operator(&mut self, op: &str) -> PdfResult<()> {
         match op {
             "Td" => {
@@ -323,7 +332,6 @@ impl Interpreter<'_> {
         })
     }
 
-    #[allow(clippy::useless_let_if_seq)]
     pub(crate) fn show_text(&mut self, text: &[u8]) -> PdfResult<()> {
         let res = self.current_font()?;
         let glyphs: Vec<TextGlyph> = self.map_text_to_glyphs(text, &res)?;
@@ -521,7 +529,6 @@ impl Interpreter<'_> {
         (dx, dy)
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn render_single_type3_glyph(
         &mut self,
         res: &FontResource,

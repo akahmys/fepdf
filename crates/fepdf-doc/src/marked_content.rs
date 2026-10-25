@@ -69,7 +69,6 @@ impl RenderBackend for MarkBoundsBackend {
         _smask: Option<SMaskData>,
     ) {
     }
-    #[allow(clippy::too_many_arguments)]
     fn define_font(
         &mut self,
         _name: &str,
@@ -133,7 +132,10 @@ pub fn fill_boxes(
 }
 
 /// A rectangle in the `[llx, lly, urx, ury]` shape `/BBox` is written in.
-#[allow(clippy::cast_possible_truncation)]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "a /BBox in page units fits the f32 the field holds"
+)]
 fn as_array(rect: kurbo::Rect) -> [f32; 4] {
     [rect.x0 as f32, rect.y0 as f32, rect.x1 as f32, rect.y1 as f32]
 }

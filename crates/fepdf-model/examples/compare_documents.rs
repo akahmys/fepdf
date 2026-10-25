@@ -5,6 +5,14 @@
 //! catalogue, numbering objects by the order they are first reached and sorting keys by
 //! name, so two files that say the same thing produce the same text.
 
+#![expect(
+    clippy::default_trait_access,
+    reason = "AE-1b: 1 site predate the crate inheriting the workspace lints"
+)]
+#![expect(
+    clippy::format_collect,
+    reason = "AE-1b: 1 site predate the crate inheriting the workspace lints"
+)]
 use fepdf_model::arena::PdfArena;
 use fepdf_model::handle::Handle;
 use fepdf_model::object::{Object, SublimatedData};
@@ -75,6 +83,7 @@ fn canonical(path: &str) -> Result<String, Box<dyn std::error::Error>> {
 }
 
 /// Writes one value, assigning reached references their position in the walk.
+#[expect(clippy::too_many_lines, reason = "an example reads top to bottom as one walkthrough")]
 fn write_object(
     out: &mut String,
     arena: &PdfArena,

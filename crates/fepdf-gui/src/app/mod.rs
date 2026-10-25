@@ -293,8 +293,8 @@ fn window_title(document: Option<&str>) -> String {
 }
 
 impl FepdfApp {
+    #[expect(clippy::too_many_lines, reason = "gui: App state creation and initialization")]
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        // RR-15 Limit: GUI - App state creation and initialization
         let vello_renderer =
             cc.wgpu_render_state.as_ref().and_then(|rs| VelloRenderer::new(&rs.device));
         let (tx_req, rx_req) = channel();
@@ -440,8 +440,8 @@ impl FepdfApp {
         ctx.request_repaint();
     }
 
+    #[expect(clippy::too_many_lines, reason = "gui: Handle asynchronous background messages")]
     fn process_worker_messages(&mut self, ctx: &egui::Context) {
-        // RR-15 Limit: GUI - Handle asynchronous background messages
         while let Ok(msg) = self.rx_worker.try_recv() {
             match msg {
                 WorkerResponse::NeedsPassword { data, name, method, retried } => {
@@ -661,7 +661,6 @@ impl FepdfApp {
     }
 
     fn update_vello(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
-        // RR-15 Limit: Dispatcher
         let ctx = ui.ctx().clone();
         self.process_worker_messages(&ctx);
 
@@ -1059,7 +1058,6 @@ impl eframe::App for FepdfApp {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
-        // RR-15 Limit: Dispatcher - Main application UI shell layout routing layout panels and windows
         let ctx = ui.ctx().clone();
         theme::apply_global_styles(&ctx);
 

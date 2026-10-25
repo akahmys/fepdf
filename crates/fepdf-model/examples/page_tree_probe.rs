@@ -4,6 +4,10 @@
 //! disagrees with another reader's page count, the two are resolving different
 //! revisions of the file. That is how the incremental-update ordering bug was found.
 
+#![expect(
+    clippy::cast_possible_wrap,
+    reason = "AE-1b: 1 site predate the crate inheriting the workspace lints"
+)]
 use fepdf_model::arena::PdfArena;
 use fepdf_model::handle::Handle;
 use fepdf_model::object::Object;

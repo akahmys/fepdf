@@ -72,7 +72,10 @@ impl ScaleForm {
     #[must_use]
     pub fn scale(&self, page: usize, user_unit: f64) -> Option<MeasurementScale> {
         let (label, metres) = UNITS.get(self.unit)?;
-        #[allow(clippy::cast_possible_truncation)] // a ratio, carried as `f32` by the vocabulary
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "a ratio, carried as `f32` by the vocabulary"
+        )]
         let scale_ratio = (per_point(self.denominator, *metres) * user_unit) as f32;
         Some(MeasurementScale { page, scale_ratio, unit_label: (*label).to_owned() })
     }
@@ -151,7 +154,10 @@ fn readout(tool: &CaliperTool, ui: &mut egui::Ui, tr: &dyn Fn(&str) -> String) {
         ui.label(egui::RichText::new(tr("caliper_none")).weak());
         return;
     };
-    #[allow(clippy::cast_possible_truncation)] // a point on the page, which came in as `f32`
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "a point on the page, which came in as `f32`"
+    )]
     let scale = scale_for(tool, page, egui::pos2(first.0 as f32, first.1 as f32));
     let mm = 25.4 / 72.0;
     // Points on the sheet: a unit of this page's user space is `unit` of them.

@@ -96,7 +96,10 @@ impl Document {
         Ok(())
     }
 
-    #[allow(clippy::needless_pass_by_ref_mut)]
+    #[expect(
+        clippy::needless_pass_by_ref_mut,
+        reason = "the inherited map is the walk's shared state, passed down mutably across its levels"
+    )]
     pub(super) fn push_down_attributes_recursive(
         &self,
         node_h: Handle<Object>,

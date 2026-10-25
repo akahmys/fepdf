@@ -4,6 +4,7 @@ use fepdf::PdfDocument;
 use fepdf_model::font::FontResource;
 
 /// Main function for running the page 2 decoding inspection example.
+#[expect(clippy::too_many_lines, reason = "an example reads top to bottom as one walkthrough")]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Initialize logger to capture resolve_gid candidate scores
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();

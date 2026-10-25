@@ -12,6 +12,10 @@
 //! question that caught it was "what calls this", which no test asks — and the type it
 //! caught is gone, so this one runs against what rendering resolves.
 
+#![expect(
+    clippy::cast_possible_wrap,
+    reason = "AE-1b: 1 site predate the crate inheriting the workspace lints"
+)]
 use fepdf_model::PdfArena;
 use fepdf_model::color::ResolvedColorSpace;
 use fepdf_model::graphics::Color;

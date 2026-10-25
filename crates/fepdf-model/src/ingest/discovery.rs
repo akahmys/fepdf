@@ -7,7 +7,10 @@ use crate::object::Object;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "ingestion threads the arena, the document and the object's context through one call"
+)]
 fn process_font_object(
     arena: &PdfArena,
     doc: &Document,
@@ -302,7 +305,10 @@ fn extract_context_fonts(
     context_fonts
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "ingestion threads the arena, the document and the object's context through one call"
+)]
 fn process_stream_context(
     arena: &PdfArena,
     fonts: &BTreeMap<u32, Arc<FontResource>>,

@@ -43,8 +43,8 @@ impl FepdfApp {
         crate::export_wizard::ExportWizard::show(self, ctx);
     }
 
+    #[expect(clippy::too_many_lines, reason = "gui: Displays the application metadata/about modal")]
     pub(crate) fn show_about_modal_window(&mut self, ctx: &egui::Context) {
-        // RR-15 Limit: GUI - Displays the application metadata/about modal
         if self.show_about_modal {
             let mut show_about = true;
             let about_title = self.locale_mgr.tr(&self.active_language, "about_title");

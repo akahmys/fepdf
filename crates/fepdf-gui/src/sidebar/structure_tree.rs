@@ -42,8 +42,8 @@ pub fn show_structure_tree(
     });
 }
 
+#[expect(clippy::too_many_lines, reason = "gui: Render properties grid for selected UST node")]
 pub fn show_element_properties(
-    // RR-15 Limit: GUI - Render properties grid for selected UST node
     ui: &mut egui::Ui,
     registry: &mut USTRegistry,
     tx_worker: &Sender<WorkerRequest>,
@@ -276,8 +276,8 @@ fn render_node_buttons(
 /// shape of the document rather than its contents.
 const OPEN_TO_DEPTH: usize = 2;
 
+#[expect(clippy::too_many_lines, reason = "gui: Renders accessibility tag node tree recursively")]
 pub fn render_node_recursive(
-    // RR-15 Limit: GUI - Renders accessibility tag node tree recursively
     ui: &mut egui::Ui,
     node: &mut USTNode,
     selected_node_id: &mut Option<usize>,

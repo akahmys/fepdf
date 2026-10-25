@@ -4,7 +4,54 @@
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
-
+#![expect(
+    clippy::cast_possible_truncation,
+    reason = "AE-1b: 46 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::cast_possible_wrap,
+    reason = "AE-1b: 3 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::cast_precision_loss,
+    reason = "AE-1b: 3 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::cast_sign_loss,
+    reason = "AE-1b: 18 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::collection_is_never_read,
+    reason = "AE-1b: 1 site predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::float_cmp,
+    reason = "AE-1b: 3 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::many_single_char_names,
+    reason = "AE-1b: 2 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::map_unwrap_or,
+    reason = "AE-1b: 2 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::redundant_pub_crate,
+    reason = "AE-1b: 7 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::suboptimal_flops,
+    reason = "AE-1b: 2 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::too_long_first_doc_paragraph,
+    reason = "AE-1b: 5 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
+#![expect(
+    clippy::useless_let_if_seq,
+    reason = "AE-1b: 2 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
+)]
 pub mod agl;
 /// The simple-font base encodings of Annex D.
 pub mod annex_d;

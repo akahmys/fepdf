@@ -501,7 +501,10 @@ fn build_page_handle_map(doc: &Document) -> BTreeMap<Handle<Object>, usize> {
     map
 }
 
-#[allow(clippy::cast_possible_truncation)]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "a /BBox in page units fits the f32 the field holds"
+)]
 fn parse_bbox_helper(arena: &PdfArena, bbox_obj: &Object) -> Option<[f32; 4]> {
     let array_h = bbox_obj.resolve(arena).as_array()?;
     let arr = arena.get_array(array_h)?;

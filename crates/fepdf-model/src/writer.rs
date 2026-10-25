@@ -2,7 +2,12 @@
 //!
 //! This module serializes the refined PdfArena back into a physical PDF byte stream.
 
-#![allow(clippy::too_many_arguments, clippy::collapsible_if, clippy::type_complexity)]
+#![expect(
+    clippy::too_many_arguments,
+    clippy::collapsible_if,
+    clippy::type_complexity,
+    reason = "the writer threads the layout state it shares through its building blocks, and its conditions follow the file's structure"
+)]
 
 // `PdfWriter`'s methods are in five files (ROADMAP Y-7): building blocks and `finish`
 // here, and one file each for the file written straight through, the linearised layout,
@@ -724,9 +729,15 @@ struct LinState {
 }
 
 impl<W: std::io::Write> PdfWriter<'_, W> {
-    #[allow(clippy::cast_possible_truncation)]
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "hint-table fields are written at the bit widths Annex F gives, from counts the file bounds"
+    )]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "dispatcher: Sequentially synthesizes and formats linearization hint tables"
+    )]
     fn generate_hint_tables(
-        // RR-15 Limit: Dispatcher - Sequentially synthesizes and formats linearization hint tables
         &self,
         page_handles: &[Handle<Object>],
         shared_ids: &[u32],

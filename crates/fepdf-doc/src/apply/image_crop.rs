@@ -595,7 +595,11 @@ fn real(count: usize) -> f64 {
 }
 
 /// A rounded-down index from a non-negative position.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "floored and clamped at zero first, and a position on a page is far below usize::MAX"
+)]
 fn index(value: f64) -> usize {
     value.floor().max(0.0) as usize
 }

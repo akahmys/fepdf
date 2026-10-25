@@ -1,7 +1,10 @@
 //! Text matrix bookkeeping tests.
 
 // The matrix is assigned, not computed, so exact comparison is the right check.
-#![allow(clippy::float_cmp)]
+#![expect(
+    clippy::float_cmp,
+    reason = "the matrix is assigned, not computed, so exact comparison is the check"
+)]
 
 use fepdf_model::graphics::{Matrix, TextMatrices};
 

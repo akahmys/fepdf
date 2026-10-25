@@ -61,7 +61,7 @@ impl PageTree {
         let pages_key = target.name("Pages");
         let mut pages = BTreeMap::new();
         pages.insert(type_key, Object::Name(pages_key));
-        #[allow(clippy::cast_possible_wrap)] // a page count is nowhere near i64::MAX
+        #[expect(clippy::cast_possible_wrap, reason = "a page count is nowhere near i64::MAX")]
         pages.insert(target.name("Count"), Object::Integer(self.kids.len() as i64));
         pages.insert(target.name("Kids"), Object::Array(target.alloc_array(self.kids)));
         target.set_dict(self.root_dict, pages);
@@ -176,7 +176,7 @@ fn linked_outlines(target: &PdfArena, items: &[Handle<Object>]) -> Object {
         root.insert(target.name("First"), Object::Reference(first));
         root.insert(target.name("Last"), Object::Reference(last));
     }
-    #[allow(clippy::cast_possible_wrap)] // one item a source
+    #[expect(clippy::cast_possible_wrap, reason = "one item a source")]
     root.insert(target.name("Count"), Object::Integer(items.len() as i64));
     Object::Reference(target.alloc_object(Object::Dictionary(target.alloc_dict(root))))
 }

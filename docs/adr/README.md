@@ -196,3 +196,5 @@ quietly wrong — which is the failure this log exists to make visible.
 | 0129 | [The subsystem notes are deleted](0129-the-subsystem-notes-are-deleted.md) | rests on 0038 |
 | 0130 | [The secret scan had no rules](0130-the-secret-scan-had-no-rules.md) | Rule 18 |
 | 0131 | [A version is a release, and a release closes a phase](0131-a-version-is-a-release-and-a-release-closes-a-phase.md) | amends 0057 |
+| 0132 | [A dependency is declared once, and a new one is approved](0132-a-dependency-is-declared-once-and-a-new-one-is-approved.md) | Rule 21; AE-3 |
+| 0133 | [The compiler holds the lints it can, every crate inherits them, and an exception says why](0133-the-compiler-holds-the-lints-and-an-exception-says-why.md) | Rules 1, 10, 22; AE-1, AE-2 |

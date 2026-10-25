@@ -26,7 +26,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let page = document.get_page(0)?;
 
     let media = page.media_box();
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a page's size in pixels, positive and far below u32::MAX"
+    )]
     let (width, height) = (media.width() as u32, media.height() as u32);
     if width == 0 || height == 0 {
         return Err("the page has no area".into());
@@ -72,7 +76,11 @@ fn quadrant_means(rgba: &[u8], width: u32, height: u32) -> [u8; 4] {
             let over_white = alpha.mul_add(luma, (1.0 - alpha) * 255.0);
 
             let q = usize::from(x >= width / 2) + 2 * usize::from(y >= height / 2);
-            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "a count of pixels over white, non-negative and far below u64::MAX"
+            )]
             {
                 totals[q] += over_white as u64;
             }

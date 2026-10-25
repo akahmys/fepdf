@@ -116,7 +116,10 @@ impl egui::Plugin for WidgetTree {
                 (!name.is_empty()).then(|| Widget {
                     role: format!("{:?}", node.role()),
                     name: name.to_owned(),
-                    #[allow(clippy::cast_possible_truncation)]
+                    #[expect(
+                        clippy::cast_possible_truncation,
+                        reason = "AccessKit's f64 bounds are screen coordinates, well inside f32"
+                    )]
                     rect: egui::Rect::from_min_max(
                         egui::pos2(bounds.x0 as f32, bounds.y0 as f32),
                         egui::pos2(bounds.x1 as f32, bounds.y1 as f32),

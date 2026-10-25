@@ -1,4 +1,9 @@
-#![allow(clippy::cast_sign_loss, clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
+#![expect(
+    clippy::cast_sign_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    reason = "remediation converts page coordinates and counts to pixels and indices, each well inside the target type"
+)]
 
 use fepdf_content::Interpreter;
 use fepdf_content::{FallbackFontType, RenderBackend, TextGlyph, TextState};

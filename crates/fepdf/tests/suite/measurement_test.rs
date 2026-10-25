@@ -32,7 +32,7 @@ fn saved_and_reopened(doc: &PdfDocument) -> PdfDocument {
 fn a_scale_set_is_read_back() {
     let mut doc = page("", &[]);
     let per_point = 1.0 / 72.0;
-    #[allow(clippy::cast_possible_truncation)] // the operation carries an `f32`
+    #[expect(clippy::cast_possible_truncation, reason = "the operation carries an `f32`")]
     let scale = MeasurementScale { page: 0, scale_ratio: per_point as f32, unit_label: "m".into() };
     doc.apply(Operation::SetMeasurementScale(scale)).expect("the scale is set");
     let doc = saved_and_reopened(&doc);
@@ -155,7 +155,7 @@ fn a_geospatial_anchor_keeps_the_scale() {
 #[test]
 fn the_stated_ratio_is_per_inch_of_the_sheet_on_a_page_with_a_user_unit() {
     let mut doc = page("/UserUnit 10", &[]);
-    #[allow(clippy::cast_possible_truncation)] // the operation carries an `f32`
+    #[expect(clippy::cast_possible_truncation, reason = "the operation carries an `f32`")]
     let per_unit = (10.0 / 72.0) as f32;
     let scale = MeasurementScale { page: 0, scale_ratio: per_unit, unit_label: "m".into() };
     doc.apply(Operation::SetMeasurementScale(scale)).expect("the scale is set");

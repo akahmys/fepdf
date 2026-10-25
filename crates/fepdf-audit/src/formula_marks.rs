@@ -16,7 +16,7 @@ const ANCESTORS: usize = 256;
 
 /// What a sequence's content is.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-#[allow(clippy::struct_excessive_bools)] // four independent facts: none excludes another
+#[expect(clippy::struct_excessive_bools, reason = "four independent facts: none excludes another")]
 pub(crate) struct Facts {
     /// In a `<Formula>`.
     pub(crate) formula: bool,

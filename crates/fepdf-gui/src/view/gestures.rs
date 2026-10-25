@@ -21,7 +21,10 @@ impl PDFView {
                 .unwrap_or_else(|| viewport_rect.center());
 
             let zoom_delta = i.zoom_delta();
-            #[allow(clippy::float_cmp)]
+            #[expect(
+                clippy::float_cmp,
+                reason = "egui reports exactly 1.0 when no zoom gesture is under way"
+            )]
             if zoom_delta != 1.0 {
                 // From the unsnapped value, so the gesture can travel through a step's
                 // snap band rather than being pulled back onto it every frame.
@@ -242,7 +245,6 @@ impl PDFView {
     }
 
     pub fn clamp_pan(&mut self, viewport_rect: egui::Rect, layouts: &[PageLayout]) {
-        // RR-15 Limit: GUI
         if layouts.is_empty() {
             return;
         }

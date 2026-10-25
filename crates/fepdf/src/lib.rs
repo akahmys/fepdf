@@ -1,13 +1,8 @@
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::redundant_field_names,
-    clippy::collapsible_if,
-    clippy::match_like_matches_macro,
-    clippy::cast_possible_wrap,
-    clippy::assign_op_pattern,
-    clippy::too_many_arguments
+    reason = "the facade converts between f64 page space and pixel and index types at its boundary"
 )]
 //! fepdf SDK: High-level PDF processing library.
 //!
@@ -198,7 +193,10 @@ pub mod writer;
 pub use fepdf_model::StringEncoding;
 
 /// Options for saving a PDF document.
-#[allow(clippy::struct_excessive_bools)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each bool is an independent save option a caller sets"
+)]
 #[derive(Debug, Clone)]
 pub struct SaveOptions {
     /// Whether to compress streams using FlateDecode.
@@ -872,7 +870,6 @@ impl PdfDocument {
     pub fn get_page_rotation(&self, index: usize) -> PdfResult<i32> {
         let page = self.inner.get_page(index)?;
         if let Some(Object::Integer(angle)) = page.resolve_attribute("Rotate") {
-            #[allow(clippy::cast_possible_truncation)]
             let normalized = (angle % 360) as i32;
             return Ok(normalized.rem_euclid(360));
         }
@@ -971,7 +968,11 @@ impl PdfDocument {
             let (major, minor) = v.split_once('.')?;
             Some((major.trim().parse::<u32>().ok()?, minor.trim().parse::<u32>().ok()?))
         });
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "a PDF version such as 1.7 times ten, rounded, is a small positive integer"
+        )]
         let from_header = parsed.unwrap_or_else(|| {
             let tenths = (self.inner.arena().version() * 10.0).round() as u32;
             (tenths / 10, tenths % 10)

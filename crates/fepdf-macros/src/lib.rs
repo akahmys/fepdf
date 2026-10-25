@@ -19,6 +19,10 @@ pub fn derive_from_pdf_object(input: TokenStream) -> TokenStream {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one quote! template generating one impl; splitting it would separate the halves of the generated code"
+)]
 fn derive_from_pdf_object_impl(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     let name = &input.ident;
 

@@ -242,7 +242,10 @@ pub trait RenderBackend {
         smask: Option<SMaskData>,
     );
     /// Registers a font under `name` for subsequent [`RenderBackend::set_font`] calls.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "a backend's font registration takes each piece the interpreter resolved; a struct would only rename the same list"
+    )]
     fn define_font(
         &mut self,
         name: &str,

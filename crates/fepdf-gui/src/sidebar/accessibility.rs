@@ -4,8 +4,8 @@ use crate::locale::LocaleManager;
 use crate::worker::WorkerRequest;
 use std::sync::mpsc::Sender;
 
+#[expect(clippy::too_many_lines, reason = "gui: Render accessibility audit findings panel")]
 pub fn show_accessibility_audit(
-    // RR-15 Limit: GUI - Render accessibility audit findings panel
     ui: &mut egui::Ui,
     registry: &mut USTRegistry,
     locale_mgr: &LocaleManager,
@@ -145,8 +145,11 @@ pub fn show_accessibility_audit(
     });
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "gui: Renders a carousel list of figure elements and their Alt text cards"
+)]
 pub fn show_alt_text_gallery(
-    // RR-15 Limit: GUI - Renders a carousel list of figure elements and their Alt text cards
     ui: &mut egui::Ui,
     registry: &mut USTRegistry,
     tx_worker: &Sender<WorkerRequest>,

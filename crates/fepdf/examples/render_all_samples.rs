@@ -35,9 +35,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
                 // Get media box
                 let media_box = page.media_box();
-                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                #[expect(
+                    clippy::cast_possible_truncation,
+                    clippy::cast_sign_loss,
+                    reason = "a page's size in pixels, positive and far below u32::MAX"
+                )]
                 let width = media_box.width() as u32;
-                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                #[expect(
+                    clippy::cast_possible_truncation,
+                    clippy::cast_sign_loss,
+                    reason = "a page's size in pixels, positive and far below u32::MAX"
+                )]
                 let height = media_box.height() as u32;
 
                 if width == 0 || height == 0 {

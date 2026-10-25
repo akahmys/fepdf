@@ -93,8 +93,11 @@ impl VelloRenderer {
     }
 
     /// Renders all visible pages directly onto the single viewport render target texture.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "gui: Performs sequential scene assembly and rendering to the single viewport target"
+    )]
     pub fn render_viewport(
-        // RR-15 Limit: GUI - Performs sequential scene assembly and rendering to the single viewport target
         &mut self,
         render_state: &RenderState,
         visible_pages: &[(usize, Arc<Scene>, egui::Rect, egui::Vec2)], // (page_index, scene, page_screen_rect, page_unscaled_size)
@@ -110,7 +113,10 @@ impl VelloRenderer {
 
         // Exact equality is intended: `last_zoom` is a cache key, so any change in the
         // bit pattern must invalidate the retained viewport texture.
-        #[allow(clippy::float_cmp)]
+        #[expect(
+            clippy::float_cmp,
+            reason = "last_zoom is a cache key: any change in its bit pattern must invalidate the retained texture"
+        )]
         if self.last_visible_pages == current_visible_pages
             && self.last_viewport_rect == viewport_rect
             && self.last_zoom == zoom
@@ -275,8 +281,11 @@ impl VelloRenderer {
             Some(ViewportTexture { _texture: texture, view, egui_texture: tid, width, height });
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "gui: Performs rendering of page scenes to thumbnail textures"
+    )]
     pub fn render_thumbnail(
-        // RR-15 Limit: GUI - Performs rendering of page scenes to thumbnail textures
         &mut self,
         render_state: &RenderState,
         page_index: usize,

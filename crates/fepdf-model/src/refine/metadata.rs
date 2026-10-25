@@ -170,14 +170,16 @@ fn write_basic_fields(info: &BTreeMap<PdfName, RefinedObject>, writer: &mut XmpW
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "dispatcher: hashes the metadata elements into the document and instance UUIDs"
+)]
 fn generate_and_write_uuids(
     info: &BTreeMap<PdfName, RefinedObject>,
     source_id: Option<&str>,
     stamped_at: u64,
     writer: &mut XmpWriter,
 ) {
-    // RR-15 Limit: Dispatcher - hashes metadata elements to generate unique Document and Instance UUIDs in XMP format
-    //
     // **The document is this save's** (ADR-0012), so its ID is drawn from what makes it
     // one: the document it was derived from, everything its metadata says, and the moment
     // it was stamped. It was the title's hash alone, so every untitled document shared one

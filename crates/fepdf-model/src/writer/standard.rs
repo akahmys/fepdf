@@ -1,7 +1,10 @@
 //! A file written straight through: the signature patched in, the objects, object
 //! streams, the cross-reference and the encryption dictionary.
 
-#![allow(clippy::too_many_arguments, clippy::collapsible_if, clippy::type_complexity)]
+#![expect(
+    clippy::collapsible_if,
+    reason = "the nested conditions keep each check of the walk separate"
+)]
 
 use super::{BYTE_RANGE_WIDTH, Location, OBJECTS_PER_STREAM, PdfWriter, SignatureHole};
 use crate::{Handle, Object, PdfError, PdfResult};

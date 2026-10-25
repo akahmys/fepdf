@@ -149,7 +149,6 @@ impl Interpreter<'_> {
     }
 
     /// Concatenates a form's `/Matrix` onto the CTM, and tells the backend.
-    #[allow(clippy::many_single_char_names)]
     fn apply_form_matrix(&mut self, dict: &BTreeMap<Handle<PdfName>, Object>) {
         let matrix_key = self.doc.arena().intern_name(PdfName::new("Matrix"));
         if let Some(Object::Array(h)) = dict.get(&matrix_key).map(|o| o.resolve(self.doc.arena()))
@@ -949,11 +948,23 @@ fn expand_indexed_image(
                 let magenta = f64::from(m) / 255.0;
                 let yellow = f64::from(y) / 255.0;
                 let black = f64::from(k) / 255.0;
-                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                #[expect(
+                    clippy::cast_possible_truncation,
+                    clippy::cast_sign_loss,
+                    reason = "a product of factors in [0, 1] times 255, rounded, lies in 0..=255"
+                )]
                 let red_val = ((1.0 - cyan) * (1.0 - black) * 255.0).round() as u8;
-                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                #[expect(
+                    clippy::cast_possible_truncation,
+                    clippy::cast_sign_loss,
+                    reason = "a product of factors in [0, 1] times 255, rounded, lies in 0..=255"
+                )]
                 let green_val = ((1.0 - magenta) * (1.0 - black) * 255.0).round() as u8;
-                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                #[expect(
+                    clippy::cast_possible_truncation,
+                    clippy::cast_sign_loss,
+                    reason = "a product of factors in [0, 1] times 255, rounded, lies in 0..=255"
+                )]
                 let blue_val = ((1.0 - yellow) * (1.0 - black) * 255.0).round() as u8;
                 rgb.extend_from_slice(&[red_val, green_val, blue_val]);
             }

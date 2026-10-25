@@ -934,6 +934,10 @@ fn an_unknown_annotation_kind_is_refused() {
 
 /// Each kind the schema names reaches the page as the subtype it is.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn every_kind_the_tool_names_reaches_the_page() {
     let attached = written("annot_attached_file", b"Hello");
     let points = || Some(vec![[110.0, 110.0], [190.0, 110.0], [150.0, 140.0]]);

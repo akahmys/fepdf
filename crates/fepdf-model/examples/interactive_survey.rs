@@ -10,6 +10,7 @@ use fepdf_model::object::Object;
 use fepdf_model::reader;
 use std::collections::BTreeMap;
 
+#[expect(clippy::too_many_lines, reason = "an example reads top to bottom as one walkthrough")]
 fn main() {
     let paths: Vec<String> = std::env::args().skip(1).collect();
     let mut subtypes: BTreeMap<String, usize> = BTreeMap::new();

@@ -276,7 +276,6 @@ impl ParallelRefinery {
     }
 
     fn refine_stream(
-        // RR-15 Limit: Dispatcher - refines streams by decompressing, sublimating contents, and mapping fonts
         context: &RefineContext<'_>,
         number: u32,
         handle: Handle<BTreeMap<Handle<PdfName>, Object>>,

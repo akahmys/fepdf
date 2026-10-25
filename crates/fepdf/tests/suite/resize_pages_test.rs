@@ -220,6 +220,10 @@ fn an_offset_moves_the_content_and_not_the_sheet() {
 /// 100 points up and right — off the sheet at its edges. What sat 10 points in from the
 /// corner sits 10 points in from the corner.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn a_box_that_does_not_start_at_the_origin_keeps_its_drawing_on_the_sheet() {
     let content = "BT /F1 12 Tf 110 110 Td (corner) Tj ET";
     let bodies = [

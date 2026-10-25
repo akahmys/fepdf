@@ -243,7 +243,7 @@ impl Font<'_> {
             return;
         };
         // Bit 3 of /Flags is Symbolic (Table 121).
-        #[allow(clippy::cast_possible_truncation)] // a flag word, written as an integer
+        #[expect(clippy::cast_possible_truncation, reason = "a flag word, written as an integer")]
         let symbolic = (flags as i64) & 4 != 0;
         let tables = Self::embedded_cmaps(descendant_program(self, &descriptor).as_ref());
         let encoding = entry(self.arena, font, "Encoding");
@@ -820,7 +820,7 @@ impl Font<'_> {
         }
         let descriptor = entry(self.arena, &font, "FontDescriptor")?;
         let flags = entry(self.arena, &descriptor, "Flags").and_then(|f| f.as_f64());
-        #[allow(clippy::cast_possible_truncation)] // a flag word, written as an integer
+        #[expect(clippy::cast_possible_truncation, reason = "a flag word, written as an integer")]
         flags.is_some_and(|f| (f as i64) & 4 == 0).then_some(descriptor)
     }
 
@@ -915,7 +915,10 @@ impl Font<'_> {
                 let flags = entry(self.arena, &font, "FontDescriptor")
                     .and_then(|d| entry(self.arena, &d, "Flags"))
                     .and_then(|f| f.as_f64());
-                #[allow(clippy::cast_possible_truncation)] // a flag word, written as an integer
+                #[expect(
+                    clippy::cast_possible_truncation,
+                    reason = "a flag word, written as an integer"
+                )]
                 if flags.is_some_and(|f| (f as i64) & 4 != 0) {
                     findings.push(say("is a symbolic TrueType font".into()));
                 }

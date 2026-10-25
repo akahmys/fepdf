@@ -60,7 +60,6 @@ enum Protect {
     Certificates,
 }
 
-// RR-15 Limit: GUI - Export Wizard window declaration and layout tree
 pub struct ExportWizard;
 
 impl ExportWizard {
@@ -263,8 +262,8 @@ impl ExportWizard {
         );
     }
 
+    #[expect(clippy::too_many_lines, reason = "gui: signature UI layout section declaration")]
     fn render_signature_section(app: &mut crate::app::FepdfApp, ui: &mut egui::Ui) {
-        // RR-15 Limit: GUI - signature UI layout section declaration
         ui.separator();
         ui.heading(app.locale_mgr.tr(&app.active_language, "export_signature_heading"));
         ui.add_space(crate::app::theme::space::ITEM);

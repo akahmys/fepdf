@@ -244,9 +244,11 @@ impl<'a> Sublimator<'a> {
         }
     }
 
-    #[allow(clippy::collapsible_if)]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "dispatcher: Flat non-nested PDF graphics instruction parsing dispatcher routing ops to Commands"
+    )]
     fn handle_graphics_op(&mut self, op: &str, prev_commands: &[Command]) -> Vec<Command> {
-        // RR-15 Limit: Dispatcher - Flat non-nested PDF graphics instruction parsing dispatcher routing ops to Commands
         match op {
             "q" => vec![Command::PushState],
             "Q" => vec![Command::PopState],
@@ -466,7 +468,10 @@ impl<'a> Sublimator<'a> {
         }
     }
 
-    #[allow(clippy::collapsible_if)]
+    #[expect(
+        clippy::collapsible_if,
+        reason = "one arm per colour operator; the nested conditions keep each operator's operand check apart"
+    )]
     fn handle_color_op(&mut self, op: &str) -> Vec<Command> {
         match op {
             "rg" => self.pop_rgb().map(Command::SetFillColor).into_iter().collect(),

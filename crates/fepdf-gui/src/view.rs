@@ -749,7 +749,10 @@ mod arrangement_crossing {
 
     /// The grid a continuous document is laid out as below `TILE_ZOOM`: ten columns
     /// hanging from `x = 0`, which is wider than the window at any useful zoom.
-    #[allow(clippy::cast_precision_loss)]
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "a page index is far below the range f32 holds exactly"
+    )]
     fn grid(pages: usize) -> Vec<PageLayout> {
         (0..pages)
             .map(|i| PageLayout {

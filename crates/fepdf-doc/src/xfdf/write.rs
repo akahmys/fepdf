@@ -350,7 +350,7 @@ fn hex_colour(components: &[f64]) -> Option<String> {
 }
 
 /// A component from 0 to 1 as a byte from 0 to 255.
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "clamped to 0..=1 and scaled to 0..=255 before the cast"

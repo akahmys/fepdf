@@ -879,7 +879,6 @@ impl SecurityHandler {
         }
     }
 
-    #[allow(clippy::manual_is_multiple_of)]
     fn decrypt_with_key(&self, data: &[u8], key: &[u8]) -> SyntaxResult<Vec<u8>> {
         // RC4 is a stream cipher: no IV, no block alignment, no padding, and the
         // ciphertext is the same length as the plaintext. Falling through to the AES
@@ -949,7 +948,7 @@ impl SecurityHandler {
         // PKCS#7 Padding
         let pad_len = 16 - (data.len() % 16);
         let mut padded_data = data.to_vec();
-        #[allow(clippy::cast_possible_truncation)]
+        #[expect(clippy::cast_possible_truncation, reason = "pad_len is between 1 and 16")]
         padded_data.extend(vec![pad_len as u8; pad_len]);
 
         let (cipher128, cipher256) = Self::aes_ciphers(key)?;

@@ -49,7 +49,7 @@ impl PageFrame {
     /// A point of the page, in the page's shown space: unscaled, origin top left.
     pub fn shown(self, pdf: egui::Pos2) -> egui::Pos2 {
         let p = self.transform() * kurbo::Point::new(f64::from(pdf.x), f64::from(pdf.y));
-        #[allow(clippy::cast_possible_truncation)] // a point on a page, drawn in f32
+        #[expect(clippy::cast_possible_truncation, reason = "a point on a page, drawn in f32")]
         egui::pos2(p.x as f32, p.y as f32)
     }
 
@@ -57,7 +57,7 @@ impl PageFrame {
     pub fn unshown(self, local: egui::Pos2) -> egui::Pos2 {
         let p =
             self.transform().inverse() * kurbo::Point::new(f64::from(local.x), f64::from(local.y));
-        #[allow(clippy::cast_possible_truncation)] // a point on a page, drawn in f32
+        #[expect(clippy::cast_possible_truncation, reason = "a point on a page, drawn in f32")]
         egui::pos2(p.x as f32, p.y as f32)
     }
 }
@@ -508,7 +508,10 @@ mod selecting_real_text {
             .expect("the page interprets")
             .into_iter()
             .map(|s| TextSpan {
-                #[allow(clippy::cast_possible_truncation)]
+                #[expect(
+                    clippy::cast_possible_truncation,
+                    reason = "page coordinates in points, well inside f32"
+                )]
                 rect: egui::Rect::from_two_pos(
                     egui::pos2(s.x as f32, s.y as f32),
                     egui::pos2((s.x + s.width) as f32, (s.y + s.font_size) as f32),

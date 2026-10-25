@@ -235,7 +235,7 @@ fn subject_to_7_18_1(belonging: &Belonging<'_>, page: &Object, annotation: &Obje
     if name_in(arena, annotation, "Subtype").as_deref() == Some("Popup") {
         return false;
     }
-    #[allow(clippy::cast_possible_truncation)] // a flag word, written as an integer
+    #[expect(clippy::cast_possible_truncation, reason = "a flag word, written as an integer")]
     let hidden =
         entry(arena, annotation, "F").and_then(|f| f.as_f64()).is_some_and(|f| (f as i64) & 2 != 0);
     let view = page

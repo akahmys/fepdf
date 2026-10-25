@@ -1,7 +1,8 @@
-#![allow(missing_docs)]
+#![expect(missing_docs, reason = "an example binary documents itself by its source")]
 use fepdf::PdfDocument;
 use fepdf_model::Object;
 
+#[expect(clippy::too_many_lines, reason = "an example reads top to bottom as one walkthrough")]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
     let path_str = args.get(1).map_or("samples/bokutokitan.pdf", |s| s.as_str());

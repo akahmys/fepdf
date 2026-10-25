@@ -29,7 +29,7 @@ The differences are by design:
 - Inherited attributes are resolved onto the pages
   ([ADR-0013](docs/adr/0013-a-document-is-one-normalised-state.md)).
 
-Phases Y and Z are closed (2026-10-10), Phases AB and AC on 2026-10-12, and Phases AA and AD are open. Two items Phase Y found wait on Windows and
+Phases Y and Z are closed (2026-10-10), Phases AB and AC on 2026-10-12, and Phases AA, AD and AE are open. Two items Phase Y found wait on Windows and
 Linux, under [Held for another platform](#held-for-another-platform).
 `./scripts/dev/status.sh` re-derives the figures this file leans on, so a stale one reads
 as a disagreement rather than as current.
@@ -1292,6 +1292,80 @@ what the later items reach the CLI through.
       preview of the sheets before they go to the spooler. The sheets are made by
       operations, so the CLI and MCP reach them too. *Done when* the spooler is handed
       the imposed sheets the preview showed.
+
+
+### Phase AE — The harness, set against the template
+
+The owner had the harness compared with `project_template_rust` on 2026-10-25, a later
+distillation of these same rules, and took the points where fepdf measured worse; then
+fuzzing, the personal-data rules, and Anthropic's attack-surface-reduction method
+(2026-10-20) against this project. Each item that changes a rule lands whole, with its
+enforcement and the ADR on its topic.
+
+- [x] **AE-1** — **lints the compiler holds, inherited by every crate.** Function length
+      (Rule 1) by clippy's `too_many_lines` at 50, and Rule 10 by `disallowed_types`, in
+      `[workspace.lints]` with `clippy.toml`, replacing an awk count and a grep. Measured
+      2026-10-25: 72 functions past 50 lines by clippy's count, 46 of them in production
+      code, each an `#[expect]` with its reason; no `HashMap` or `HashSet` anywhere. Every
+      member inherits the workspace lints (`fepdf-model` and `fepdf-font` inherited none);
+      the audit fails one that does not, and runs with `RUSTFLAGS` empty. Rules 2 and 5
+      stay command-line steps: they govern production code and name exemptions.
+      *Done when* each moved check fails on a planted breach.
+      **Done, 2026-10-25** ([ADR-0133](docs/adr/0133-the-compiler-holds-the-lints-and-an-exception-says-why.md)):
+      the awk count and the grep are gone; a planted `HashMap`, a 57-line function, a
+      member with its own `[lints.rust]`, and an unresolvable path in `clippy.toml` each
+      fail the audit. Inheriting brought out 350 findings in `fepdf-model` and
+      `fepdf-font`; what was cheap and output-neutral was fixed, and the rest is AE-1b.
+  - [ ] **AE-1b** — **the lint debt the two crates gathered while they inherited nothing**:
+        309 sites under 39 lints, excepted lint by lint at the root of `fepdf-model` (27
+        lints, 215 sites) and `fepdf-font` (12 lints, 94 sites), and in six of
+        `fepdf-model`'s tests and examples. Each exception fails once its last site is
+        fixed. The casts are read site by site for their range; `suboptimal_flops` changes
+        rounding and is taken with a save's bytes compared before and after.
+- [x] **AE-2** — **an exception is `#[expect]`, with a reason.** 106 `#[allow]`s, most for
+      pedantic lints the audit never enables and so suppressing nothing; each becomes an
+      `#[expect(…, reason = …)]` or goes. *Done when* the tree has no `#[allow(` and a
+      planted one fails clippy.
+      **Done, 2026-10-25** (ADR-0133): 36 lint names that suppressed nothing went; every
+      remaining exception carries a reason, taken from a comment on its own line where one
+      said why and otherwise written from the code it covers; a planted `#[allow]`, and
+      one without a reason, fail clippy.
+- [x] **AE-3** — **a dependency is declared once, and a new one is approved.** Seven were
+      declared in a member's manifest; the audit fails one that is. A new external
+      dependency is approved by the owner first, which nothing checks. *Done when* a
+      planted version in a member fails the audit.
+      **Done, 2026-10-25** ([ADR-0132](docs/adr/0132-a-dependency-is-declared-once-and-a-new-one-is-approved.md)):
+      `scripts/audit/manifests.py`; a version written back into `fepdf-syntax` fails it.
+      `des` and `rc2`, added by AD-3 before this rule, await the owner's approval.
+- [ ] **AE-4** — **a rule change names its record.** The `commit-msg` hook refuses a commit
+      that changes a rule file or a lint level unless the message names an ADR and one is
+      staged. *Done when* such a commit is refused without one and accepted with one.
+- [ ] **AE-5** — **where the work stands is written down.** ROADMAP.md's status, overwritten
+      at the end of each unit of work, and PLANNING.md's stop after three attempts that do
+      not explain a failure. Nothing checks either.
+- [ ] **AE-6** — **a fuzz finding is a finding.** The nightly run failed every night from
+      2026-10-17 on four `slow-unit` files, inputs over libFuzzer's 10 s report threshold
+      under instrumentation; each opens, renders and saves in about a second in a debug
+      build. Only a crash, a timeout past 60 s, a memory limit or a leak fails the run, and
+      slow units are reported. Targets are added for the inputs with none: FDF, XFDF,
+      PKCS#12, the image formats and plain text. *Done when* a planted panic in each new
+      target's path is found, and a slow unit alone does not fail the run.
+- [ ] **AE-7** — **personal data fails closed, and the history is scanned.** Without the
+      personal rules a commit is refused and the audit fails, where both skipped them; the
+      audit scans the history and every commit message; a committed path that leads outside
+      the repository is refused. Rewriting the history already public stays the owner's.
+      *Done when* each refuses a planted case.
+- [ ] **AE-8** — **the attack surface, reduced where a default does not need it.**
+  - [ ] **AE-8a** — the MCP server reads and writes only under the roots it is given, and
+        overwrites an existing file only when asked; its tools took any path the process
+        could reach, so text in a document addressed to the client could have it overwrite
+        a file or embed a private one in a PDF. *Done when* a path outside the roots, and
+        an existing output, are refused by a test.
+  - [ ] **AE-8b** — an inventory, per frontend, of what parses on opening a file and what
+        only after a reader's act, each marked needed by default or gateable, in
+        ARCHITECTURE.md; what can be gated is gated.
+  - [ ] **AE-8c** — option combinations that silently weaken each other are measured, and
+        each found is refused when the options are read.
 
 ---
 

@@ -1,7 +1,12 @@
 //! The linearised file's numbering, its cross-reference, and the hint stream that
 //! indexes it.
 
-#![allow(clippy::too_many_arguments, clippy::collapsible_if, clippy::type_complexity)]
+#![expect(
+    clippy::too_many_arguments,
+    clippy::collapsible_if,
+    clippy::type_complexity,
+    reason = "the writer threads the layout state it shares through its building blocks, and its conditions follow the file's structure"
+)]
 
 use super::{LinState, PdfWriter, SharedGroup};
 use crate::{Handle, Object, PdfError, PdfName, PdfResult};
@@ -9,8 +14,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 
 impl<'a, W: Write> PdfWriter<'a, W> {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "dispatcher: Assigns physical IDs to linearized PDF components"
+    )]
     pub(super) fn assign_lin_ids(
-        // RR-15 Limit: Dispatcher - Assigns physical IDs to linearized PDF components
         &mut self,
         root: Handle<Object>,
         info: Option<Handle<Object>>,
@@ -475,11 +483,11 @@ impl<'a, W: Write> PdfWriter<'a, W> {
         Ok(actual_off)
     }
 
-    pub(super) fn finalize_lin_headers(
-        // RR-15 Limit: Dispatcher - Sequentially finalizes and writes linearized PDF headers, trailers, and file IDs
-        &mut self,
-        s: LinState,
-    ) -> PdfResult<()> {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "dispatcher: Sequentially finalizes and writes linearized PDF headers, trailers, and file IDs"
+    )]
+    pub(super) fn finalize_lin_headers(&mut self, s: LinState) -> PdfResult<()> {
         // `println!`, so `publish upgrade --linearize` printed linearisation internals
         // to the stdout its own output shares. `log::debug!` like the sibling below.
         log::debug!(
@@ -651,8 +659,11 @@ impl<'a, W: Write> PdfWriter<'a, W> {
         Ok(())
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "dispatcher: Assembles and structures physical state maps for PDF linearization"
+    )]
     pub(super) fn build_lin_structures(
-        // RR-15 Limit: Dispatcher - Assembles and structures physical state maps for PDF linearization
         &self,
         _root: Handle<Object>,
         _info: Option<Handle<Object>>,

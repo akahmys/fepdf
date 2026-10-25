@@ -135,7 +135,11 @@ impl PdfDocument {
         // it is a matter of the scale and nothing else — the content is drawn unchanged.
         let scale = dpi / 72.0 * self.get_page_user_unit(index)?;
         let (transform, display_w, display_h) = page_display_transform(r, rot, scale);
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "a page's displayed size in pixels at the chosen resolution, positive and far below u32::MAX"
+        )]
         let (width, height) =
             ((display_w * scale).round() as u32, (display_h * scale).round() as u32);
         Ok((transform, width, height))

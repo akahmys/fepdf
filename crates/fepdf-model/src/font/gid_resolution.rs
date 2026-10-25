@@ -43,7 +43,10 @@ impl FontResource {
         score
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the scoring takes each signal the glyph lookup has; a struct would only rename the same list"
+    )]
     pub(super) fn score_candidate(
         &self,
         gid: u32,
@@ -186,7 +189,10 @@ impl FontResource {
         None
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the scoring takes each signal the glyph lookup has; a struct would only rename the same list"
+    )]
     pub(super) fn apply_threshold_and_fallback(
         &self,
         best_gid: Option<u32>,

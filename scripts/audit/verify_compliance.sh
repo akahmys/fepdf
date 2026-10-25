@@ -4,6 +4,10 @@
 set -e
 
 ERROR=0
+
+# Empty, which takes precedence over `rustflags` in any cargo configuration, so no setting
+# outside the repository can switch a lint off for this run (ADR-0133).
+export RUSTFLAGS=
 # Every crate in the workspace, derived rather than listed.
 #
 # It named eleven, and `fepdf-script` was added as a twelfth without being added here —
@@ -64,55 +68,9 @@ is_test_line() {
     return 1
 }
 
-# Rule 1: Function Line Limit (50 lines, exceptions for verified Dispatchers/GUI up to 200/500)
-echo "[Rule 1] Checking function length..."
-while read -r file; do
-    if [[ $file == *"test"* ]]; then continue; fi
-    awk '
-    /^[[:space:]]*(pub(\([^)]*\))? )?(async )?fn / { 
-        if ($0 ~ /mod tests/) { in_test=1; }
-        if (!in_test) { 
-            in_fn=1; 
-            fn_name=$0; 
-            fn_start=FNR; 
-            effective_lines=0;
-            match($0, /^[[:space:]]*/);
-            fn_indent = RLENGTH;
-            
-            limit = 50;
-        }
-    }
-    in_fn {
-        # The RR-15 Limit marker annotates the function, not a specific line. rustfmt
-        # relocates a trailing comment off the "fn" line onto the next one, so scan the
-        # signature region rather than requiring the marker to sit on the "fn" line.
-        if (FNR - fn_start < 15) {
-            if ($0 ~ /\/\/ RR-15 Limit: Dispatcher/) {
-                limit = 500;
-            } else if ($0 ~ /\/\/ RR-15 Limit: GUI/ && limit < 200) {
-                limit = 200;
-            }
-        }
-        if ($0 !~ /^[[:space:]]*$/ && $0 !~ /^[[:space:]]*\/\// && $0 !~ /^[[:space:]]*\/\*/) {
-            effective_lines++;
-        }
-    }
-    in_fn && /^[[:space:]]*\}/ {
-        match($0, /^[[:space:]]*/);
-        if (RLENGTH == fn_indent) {
-            if (effective_lines > limit) {
-                print "  FAIL: " FILENAME ":" fn_start " (" effective_lines " effective lines, limit was " limit ") " fn_name;
-                # Record and keep going: exiting here reported only the first
-                # over-long function per file, so fixing one revealed the next.
-                failed=1;
-            }
-            in_fn=0;
-        }
-    }
-    /^mod tests/ { in_test=1; }
-    END { exit failed }
-    ' "$file" || ERROR=1
-done < <(find $TARGET_DIRS -name "*.rs" | grep -vE "(tests|examples|src/bin)")
+# Rule 1, function length, is clippy's `too_many_lines` at `clippy.toml`'s threshold, held by
+# the clippy step below with every other lint `[workspace.lints]` sets (ADR-0133). An awk
+# count stood here; it skipped tests and read `// RR-15 Limit` comments as exemptions.
 
 # Rule 1's second limit: no impl block in production code past 800 lines (ADR-0106).
 echo "[Rule 1] Checking impl block length..."
@@ -222,25 +180,8 @@ else
     ERROR=1
 fi
 
-# Rule 7 is rustc's too: a `static mut` cannot be read without an `unsafe` block.
-#
-# fepdf owns the facade and writer delegation, so iteration order there reaches
-# the produced PDF just as directly as it does in model/doc.
-RULE10_DIRS="crates/fepdf-syntax crates/fepdf-model crates/fepdf-content crates/fepdf-doc crates/fepdf-audit crates/fepdf-render crates/fepdf"
-echo "[Rule 10] Checking for non-deterministic collections..."
-rule10_failed=0
-while read -r file; do
-    ranges=$(cfg_test_ranges "$file")
-    while read -r line; do
-        lnum=${line%%:*}
-        if ! is_test_line "$file" "$lnum" "$ranges"; then
-            echo "  FAIL: $file:$line"
-            ERROR=1
-            rule10_failed=1
-        fi
-    done < <(grep -nE "HashMap|HashSet" "$file")
-done < <(find $RULE10_DIRS -name "*.rs" | grep -vE "(tests|examples|src/bin)")
-[ "$rule10_failed" -eq 0 ] && echo "  PASS"
+# Rule 10 is clippy's `disallowed_types` over the types `clippy.toml` names, everywhere and
+# not only in the core crates the grep that stood here read (ADR-0133).
 
 # Rule 11: Explicit Error Transparency
 echo "[Rule 11] Checking for String/anyhow errors in Result..."
@@ -335,7 +276,15 @@ cargo check --quiet || ERROR=1
 # --all-targets so that tests, examples and benches are linted too. Without it
 # those targets were never checked, and lint debt accumulated there unseen.
 echo "[Clippy] Running clippy audit..."
-cargo clippy --workspace --all-targets -- -D warnings || ERROR=1
+# A banned path in `clippy.toml` that names nothing is a warning `-D warnings` does not
+# promote, and clippy exits 0 with the ban doing nothing; so the output is read for it
+# (ADR-0133). Shown 2026-10-25 with `HashSetX`: one warning, exit 0.
+clippy_out=$(cargo clippy --workspace --all-targets -- -D warnings 2>&1) || { echo "$clippy_out" | grep -E "^(error|warning)" -A6 | head -60; ERROR=1; }
+if grep -q "does not refer to a reachable" <<<"$clippy_out"; then
+    grep "does not refer to a reachable" <<<"$clippy_out" | sort -u
+    echo "  FAIL: clippy.toml names a path that resolves to nothing, so its ban does nothing"
+    ERROR=1
+fi
 
 # Rule 9: Pure Rust
 #
@@ -517,6 +466,11 @@ else
     echo "$fmt_files" | sed 's/^/    /'
     ERROR=1
 fi
+
+# Rules 21 and 22: a dependency is declared once, in [workspace.dependencies] (ADR-0132), and
+# every member inherits [workspace.lints] (ADR-0133).
+echo "[Rules 21, 22] Checking that every member inherits the workspace lints and dependencies..."
+python3 scripts/audit/manifests.py || { echo "  FAIL: manifests.py said so above"; ERROR=1; }
 
 # Rule 16: License Compliance via cargo-deny
 echo "[Rule 16] Checking for license compliance (cargo-deny)..."

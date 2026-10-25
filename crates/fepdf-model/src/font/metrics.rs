@@ -452,16 +452,16 @@ mod tests {
     fn test_font_category_advance_width_estimation() {
         let sans = FontCategory::SansSerif;
         assert_eq!(sans.estimate_char_width(0x20), 250.0);
-        assert_eq!(sans.estimate_char_width(b'i' as u32), 222.0);
-        assert_eq!(sans.estimate_char_width(b'm' as u32), 833.0);
-        assert_eq!(sans.estimate_char_width(b'a' as u32), 520.0);
+        assert_eq!(sans.estimate_char_width(u32::from(b'i')), 222.0);
+        assert_eq!(sans.estimate_char_width(u32::from(b'm')), 833.0);
+        assert_eq!(sans.estimate_char_width(u32::from(b'a')), 520.0);
 
         let mono = FontCategory::Monospace;
-        assert_eq!(mono.estimate_char_width(b'i' as u32), 600.0);
-        assert_eq!(mono.estimate_char_width(b'w' as u32), 600.0);
+        assert_eq!(mono.estimate_char_width(u32::from(b'i')), 600.0);
+        assert_eq!(mono.estimate_char_width(u32::from(b'w')), 600.0);
 
         let cjk = FontCategory::Cjk;
-        assert_eq!(cjk.estimate_char_width(b'A' as u32), 500.0);
+        assert_eq!(cjk.estimate_char_width(u32::from(b'A')), 500.0);
         assert_eq!(cjk.estimate_char_width(0x4E00), 1000.0);
     }
 

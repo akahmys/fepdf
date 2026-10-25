@@ -74,6 +74,10 @@ fn fepdf_refused(args: &[&str]) -> String {
 
 /// Pulls the signed byte ranges and the DER CMS signature out of `signed.pdf` and asks
 /// `openssl cms -verify` whether the signature verifies against `cert.pem`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn verify_with_openssl_cms(dir: &Path, signed_pdf: &Path, cert_pem: &Path, tag: &str) {
     let pdf = std::fs::read(signed_pdf).expect("signed pdf read");
     let text = String::from_utf8_lossy(&pdf);
@@ -136,6 +140,10 @@ fn verify_with_openssl_cms(dir: &Path, signed_pdf: &Path, cert_pem: &Path, tag: 
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn modern_and_legacy_pkcs12_sign_for_openssl_cms_verify_and_decrypt_and_refuse_wrong_password() {
     let dir = Scratch::new("pkcs12_cli");
     let input = dir.file("in.pdf", &one_page_saying("SEALED BY PKCS12"));

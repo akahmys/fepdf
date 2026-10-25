@@ -6,7 +6,10 @@ use std::path::PathBuf;
 // Each bool is one `--flag` that clap parses for us. Grouping them into a
 // sub-struct would only move the same flags one level down and break the
 // flattened command line.
-#[allow(clippy::struct_excessive_bools)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each bool is a command-line flag; a sub-struct would only move them a level down and break the flattened command line"
+)]
 #[derive(clap::Args, Debug, Clone)]
 pub struct IngestArgs {
     /// Disable active 2-pass refinement: metadata is not normalised, and content streams
@@ -100,7 +103,10 @@ impl TryFrom<IngestArgs> for fepdf::IngestionOptions {
 // Each bool is one `--flag` that clap parses for us. Grouping them into a
 // sub-struct would only move the same flags one level down and break the
 // flattened command line.
-#[allow(clippy::struct_excessive_bools)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each bool is a command-line flag; a sub-struct would only move them a level down and break the flattened command line"
+)]
 #[derive(clap::Args, Debug, Clone)]
 pub struct SaveArgs {
     // Was `--compress`, opting *in*. The GUI has always defaulted to compressing, so

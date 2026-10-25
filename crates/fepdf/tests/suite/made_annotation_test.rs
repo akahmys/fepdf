@@ -24,6 +24,10 @@ fn add(doc: &mut PdfDocument, rect: [f32; 4], kind: AnnotationKind) -> Result<()
 }
 
 /// Each kind, and the subtype it is made as.
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn kinds() -> Vec<(&'static str, AnnotationKind)> {
     let points = vec![[20.0, 20.0], [180.0, 20.0], [100.0, 180.0]];
     vec![

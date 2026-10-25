@@ -215,7 +215,6 @@ fn is_operator(token: Option<&PsToken>, name: &str) -> bool {
 }
 
 /// Dispatches one operator name against Table 42.
-// RR-15 Limit: Dispatcher
 fn apply(op: &str, stack: &mut Vec<PsValue>) -> Option<()> {
     match op {
         "true" => {
@@ -465,7 +464,10 @@ fn pop_bool(stack: &mut Vec<PsValue>) -> Option<bool> {
 /// approximated. Within the bound the `as` cast is exact, and Rust's float-to-int cast
 /// saturates rather than being undefined — the lint is allowed here because the guard
 /// above is what makes the *value* right, not what makes the cast safe.
-#[allow(clippy::cast_possible_truncation)]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the guard above bounds the value to 2^53, and the cast saturates rather than being undefined"
+)]
 fn to_int(value: f64) -> Option<i64> {
     let truncated = value.trunc();
     if !truncated.is_finite() || truncated.abs() > 9_007_199_254_740_992.0_f64 {
@@ -475,7 +477,10 @@ fn to_int(value: f64) -> Option<i64> {
 }
 
 /// The inverse of `to_int`, exact for every value `to_int` accepts.
-#[allow(clippy::cast_precision_loss)]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "exact for every value to_int accepts, whose magnitude is at most 2^53"
+)]
 fn int_to_f64(value: i64) -> f64 {
     value as f64
 }

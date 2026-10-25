@@ -117,7 +117,7 @@ pub fn outline(
     let painter = ui.ctx().layer_painter(layer).with_clip_rect(page_rect);
     let stroke = egui::Stroke::new(2.0_f32, crate::app::theme::colors::rust::ACCENT);
     let to = |x: f64, y: f64| {
-        #[allow(clippy::cast_possible_truncation)] // a point on a page, drawn in f32
+        #[expect(clippy::cast_possible_truncation, reason = "a point on a page, drawn in f32")]
         let point = egui::pos2(x as f32, y as f32);
         crate::interaction::SelectionManager::pdf_to_screen(page_rect, zoom, frame, point)
     };

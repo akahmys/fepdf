@@ -558,13 +558,16 @@ pub enum WorkerResponse {
 
 /// `recovery` is where this window's session journals what it does (ADR-0114), or
 /// `None` where the platform names no place for it.
+#[expect(
+    clippy::too_many_lines,
+    reason = "the worker thread's message loop, one arm per request; splitting it would scatter the dispatch"
+)]
 pub fn run_worker(
     rx: Receiver<WorkerRequest>,
     tx: Sender<WorkerResponse>,
     ctx: egui::Context,
     recovery: Option<std::path::PathBuf>,
 ) {
-    // RR-15 Limit: GUI - main routing message loop dispatcher for background worker thread
     let mut current_doc: Option<PdfDocument> = None;
     // The bytes the open read. `Bytes` is refcounted and the arena already points into
     // this buffer, so holding it costs a pointer rather than the file.
@@ -1097,8 +1100,11 @@ fn still_locked(doc: &PdfDocument) -> Option<String> {
 /// **One function rather than an open and a separate announce**, because the packaging
 /// below describes the document *after* the replay — a page count taken before it would
 /// describe the file rather than the state the reader is looking at.
+#[expect(
+    clippy::too_many_lines,
+    reason = "dispatcher: handles open document worker requests and packages file properties"
+)]
 fn handle_open(
-    // RR-15 Limit: Dispatcher - handles open document worker requests and packages file properties
     data: Bytes,
     name: Option<String>,
     password: Option<String>,
@@ -1496,7 +1502,10 @@ fn handle_redaction_preview(
     let redaction = fepdf::Redaction { page, regions, fill: None };
     match doc.what_redaction_removes(&redaction) {
         Ok(removal) => {
-            #[allow(clippy::cast_possible_truncation)]
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "redaction boxes in page points, well inside f32"
+            )]
             let going = [removal.glyphs, removal.images, removal.paths, removal.annotations]
                 .concat()
                 .into_iter()
@@ -1951,8 +1960,11 @@ fn redact_before_saving(
     history.applied.len() > recorded
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "dispatcher: Thread pool worker saving request routing dispatcher handling signatures, redactions and compression saving options"
+)]
 fn handle_save(
-    // RR-15 Limit: Dispatcher - Thread pool worker saving request routing dispatcher handling signatures, redactions and compression saving options
     doc_opt: Option<&PdfDocument>,
     path: std::path::PathBuf,
     protection: Protection,

@@ -1050,7 +1050,10 @@ fn place(state: &mut TextState, ctm: &mut Affine, op: &str, numbers: &[f64]) {
 /// ISO 32000-2:2020 Annex C.1 puts an integer's range at ±2³¹−1, which every `f64` holds
 /// exactly, so the cast this lint warns about cannot lose anything a conforming file
 /// wrote. A file outside that range has already left the range the format defines.
-#[allow(clippy::cast_precision_loss)]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "the integers a conforming file writes are within the range f64 holds exactly"
+)]
 fn as_f64(n: i64) -> f64 {
     n as f64
 }

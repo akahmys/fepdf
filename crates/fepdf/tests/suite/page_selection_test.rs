@@ -25,6 +25,10 @@ fn two_pages() -> PdfDocument {
 }
 
 /// Every selection-taking operation, naming page 0 and a page 9 that is not there.
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn asking_for_a_missing_page() -> Vec<(&'static str, Operation)> {
     let pages = || PageSelection::Indices(vec![0, 9]);
     vec![

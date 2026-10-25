@@ -395,6 +395,10 @@ fn an_unencrypted_wrapper_is_refused_what_7_6_7_rules_out() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn test_tier1_operations_execution() {
     use fepdf::PdfDocument;
 

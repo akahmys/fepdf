@@ -73,6 +73,10 @@ fn a_face_is_inspected_as_a_cff_exactly_when_it_carries_one() {
 /// one that matters on this platform, where the Japanese face is a CID-keyed CFF of 20,327
 /// glyphs with an `FDArray` — a shape the samples do not carry.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn a_face_with_a_cff_subsets_and_keeps_its_charstrings() {
     let mut exercised = 0;
     for (kind, data) in &fepdf_model::document::fallback_fonts() {

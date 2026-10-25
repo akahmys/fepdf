@@ -1,4 +1,7 @@
-#![allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
+#![expect(
+    clippy::cast_possible_wrap,
+    reason = "lengths and indices written as PDF integers are far below i64::MAX"
+)]
 use crate::operation::{
     ContentScale, PageArrangement, PageDivision, PageLabelSpec, PageLabelStyle, PageResize,
     PageSelection, PdfStandard, RotateMode, WhatFallsOutside,

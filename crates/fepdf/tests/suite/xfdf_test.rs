@@ -78,6 +78,10 @@ fn an_xfdf_export_imported_elsewhere_reproduces_the_comments() {
 /// **A file written by hand, as 6.4's examples are, comes in as Table 34 says**, with an
 /// appearance for every annotation, and a reply that names a comment already on the page.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "a test reads as one scenario, from its setup to its assertions"
+)]
 fn a_hand_written_file_is_read_by_table_34() {
     let mut doc = page_with(
         "4 0 R",

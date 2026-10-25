@@ -619,7 +619,6 @@ impl FontResource {
         Ok(res)
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn load_physical_glyph_widths(
         face: &ttf_parser::Face,
         physical_widths: &mut BTreeMap<u32, f32>,
@@ -650,10 +649,16 @@ impl FontResource {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "builds the resource from each table read out of the font dictionary; a struct would only rename the same list"
+    )]
     /// Builds the initial resource for a font dictionary, before refinement.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "dispatcher: constructs initial state of a PDF Font resource mapping tables and cmap configurations"
+    )]
     pub fn new_initial(
-        // RR-15 Limit: Dispatcher - constructs initial state of a PDF Font resource mapping tables and cmap configurations
         subtype: PdfName,
         base_font: PdfName,
         metrics: FontMetrics,

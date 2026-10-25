@@ -199,8 +199,11 @@ impl FepdfApp {
         Some((sig_idx, egui::Rect::from_min_max(screen_min, screen_max)))
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "gui: Paints selection, redaction, and structural highlights onto canvas"
+    )]
     fn draw_view_with_highlights(
-        // RR-15 Limit: GUI - Paints selection, redaction, and structural highlights onto canvas
         &mut self,
         ui: &mut egui::Ui,
         viewport_rect: egui::Rect,
@@ -362,7 +365,6 @@ impl FepdfApp {
     }
 
     pub(crate) fn render_document_panel(
-        // RR-15 Limit: GUI - Renders document panel, handles centering, page layouts, and vello texture projection
         &mut self,
         ui: &mut egui::Ui,
         rs: &egui_wgpu::RenderState,

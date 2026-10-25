@@ -6,6 +6,10 @@
 //! ```text
 //! cargo run --release -p fepdf-model --example font_program_census
 //! ```
+#![expect(
+    clippy::manual_is_variant_and,
+    reason = "AE-1b: 1 site predate the crate inheriting the workspace lints"
+)]
 use fepdf_model::{Handle, Object, document::Document, ingest::IngestionOptions};
 
 fn main() {

@@ -312,7 +312,6 @@ impl RenderBackend for Canvas<'_> {
         self.inner.set_blend_mode(mode);
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn define_font(
         &mut self,
         name: &str,

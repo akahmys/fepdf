@@ -2,7 +2,10 @@
 //!
 //! Placed under `tests/` per RR-15 Rule 14 (Test Code Separation).
 
-#![allow(clippy::float_cmp)]
+#![expect(
+    clippy::float_cmp,
+    reason = "the values compared are assigned or read back unchanged, not computed"
+)]
 use bytes::Bytes;
 use fepdf::{Operation, PageSelection, PdfDocument, PdfStandard, Quarter, RotateMode, SaveOptions};
 use std::fmt::Write as _;
@@ -299,7 +302,11 @@ fn get_pdf_with_contents(count: usize) -> Bytes {
 
 /// The widths of every page, in order.
 fn widths(doc: &PdfDocument) -> Vec<u32> {
-    #![allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #![expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "page widths in points, positive and far below u32::MAX"
+    )]
     (0..doc.page_count().unwrap()).map(|i| doc.get_page_size(i).unwrap().0 as u32).collect()
 }
 

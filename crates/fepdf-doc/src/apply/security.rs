@@ -137,7 +137,10 @@ pub fn apply_add_ltv_info(doc: &mut Document, certificates: Vec<Vec<u8>>) -> Pdf
     let mut cert_refs = Vec::new();
     for cert_data in certificates {
         let mut stream_dict = std::collections::BTreeMap::new();
-        #[allow(clippy::cast_possible_wrap)]
+        #[expect(
+            clippy::cast_possible_wrap,
+            reason = "a certificate's length is far below i64::MAX"
+        )]
         stream_dict.insert(arena.name("Length"), Object::Integer(cert_data.len() as i64));
         let stream_h = arena.alloc_dict(stream_dict);
         let stream_ref = arena.alloc_object(Object::Stream(

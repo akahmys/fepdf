@@ -12,8 +12,8 @@ not a count.
 
 | Rule | Area | Requirement | Enforcement |
 | :--- | :--- | :--- | :--- |
-| **Rule 1** | Function Length | Max 50 lines for standard functions.<br>Max 200 lines for `// RR-15 Limit: GUI`.<br>Max 500 lines for `// RR-15 Limit: Dispatcher`.<br>Max 800 lines for an `impl` block, counted from `impl` to its closing brace ([ADR-0106](docs/adr/0106-an-impl-block-is-held-to-800-lines.md)). | `./scripts/audit/verify_compliance.sh`; the `impl` limit by [`scripts/audit/impl_length.py`](scripts/audit/impl_length.py) in it |
-| **Rule 2** | Panic Prevention | `unwrap()`, `expect()`, `panic!`, `unreachable!`, `todo!`, `unimplemented!`, and indexing or slicing (`data[i]`, `&data[a..b]`) are forbidden in production code. Use `?`, `unwrap_or()`, `get()` or a slice pattern. An exemption is `#[allow(clippy::…, reason = "…")]` | `cargo clippy --lib --bins` with those lints denied, via `verify_compliance.sh` |
+| **Rule 1** | Function Length | Max 50 lines for a function, by clippy's count. Max 800 lines for an `impl` block, counted from `impl` to its closing brace ([ADR-0106](docs/adr/0106-an-impl-block-is-held-to-800-lines.md)). | clippy `too_many_lines` at `clippy.toml`'s threshold, denied in `[workspace.lints]` ([ADR-0133](docs/adr/0133-the-compiler-holds-the-lints-and-an-exception-says-why.md)); the `impl` limit by [`scripts/audit/impl_length.py`](scripts/audit/impl_length.py) via `verify_compliance.sh` |
+| **Rule 2** | Panic Prevention | `unwrap()`, `expect()`, `panic!`, `unreachable!`, `todo!`, `unimplemented!`, and indexing or slicing (`data[i]`, `&data[a..b]`) are forbidden in production code. Use `?`, `unwrap_or()`, `get()` or a slice pattern. An exemption is `#[expect(clippy::…, reason = "…")]` | `cargo clippy --lib --bins` with those lints denied, via `verify_compliance.sh` |
 | **Rule 3** | Unsafe Ban | `unsafe` blocks are forbidden. | **rustc** — `unsafe_code = "forbid"`, which cannot be overridden by an `#[allow]` |
 | **Rule 4** | Control Flow | Avoid deep nesting (`if let` / `match`). Prefer early return with `?`. | Code review / Clippy |
 | **Rule 5** | Match Exhaustiveness | Wildcard arms (`_ =>`) are forbidden when matching a **domain enum**. Named exceptions below. | `clippy::wildcard_enum_match_arm` via `verify_compliance.sh` |
@@ -21,12 +21,14 @@ not a count.
 | **Rule 7** | Global State | `static mut` and global mutable state are forbidden. | **rustc** — reading a `static mut` needs an `unsafe` block, which Rule 3 forbids |
 | **Rule 8** | Invalid State | Use type-safe `enum` states instead of boolean flags or nested `Option`s. | Architecture review |
 | **Rule 9** | Pure Rust | No dependency may compile C or C++ source, or bind a third-party native library. Platform API bindings the standard library already needs are not this. | `./scripts/audit/verify_compliance.sh` |
-| **Rule 10** | Determinism | `HashMap` and `HashSet` are forbidden in core pipelines. Use `BTreeMap`, `BTreeSet`, or `PdfArena`. | Automated grep check |
+| **Rule 10** | Determinism | `HashMap` and `HashSet` are forbidden. Use `BTreeMap`, `BTreeSet`, or `PdfArena`. | clippy `disallowed_types` over the paths `clippy.toml` names; the audit fails a path that resolves to nothing ([ADR-0133](docs/adr/0133-the-compiler-holds-the-lints-and-an-exception-says-why.md)) |
 | **Rule 11** | Error Transparency | Return typed `thiserror` enums. String-based errors (`Result<T, String>`) are forbidden in core APIs. | Automated grep check |
 | **Rule 13** | Error Swallowing | `filter_map(Result::ok)`, and any `let _ =` over a call that can fail, are forbidden. | Grep, plus `scripts/audit/discarded_results.py` via `verify_compliance.sh`. Detail below |
 | **Rule 14** | Test Code Separation | Standalone and integration tests are placed in `crates/*/tests/`, never as a dedicated file in `src/`. A test is `#[ignore]`d only as needing a file the repository does not hold ([TESTING.md](TESTING.md) §2). | `verify_compliance.sh`: directory check and `#[ignore]` reasons |
 | **Rule 15** | Clone Optimization | Avoid excessive `.clone()`. Use `Arc` or handle references where appropriate. | Code review / Density warning |
 | **Rule 16** | Licences | Every dependency's licence must be on `deny.toml`'s allow-list. | `cargo deny check licenses` via `verify_compliance.sh` |
+| **Rule 21** | Dependencies | Every dependency is declared once, in `[workspace.dependencies]`, and a member inherits it with `workspace = true`. A new external dependency is approved by the owner before it is added ([ADR-0132](docs/adr/0132-a-dependency-is-declared-once-and-a-new-one-is-approved.md)). | `scripts/audit/manifests.py` via `verify_compliance.sh`; the approval, **nothing** |
+| **Rule 22** | Exceptions | A lint is excepted by `#[expect(lint, reason = "…")]`, never `#[allow]`, so an exception fails once nothing needs it. Every member inherits `[workspace.lints]`, and the audit runs with `RUSTFLAGS` empty so no configuration outside the repository switches a lint off. | clippy `allow_attributes` and `allow_attributes_without_reason`, denied; `scripts/audit/manifests.py` for the inheritance ([ADR-0133](docs/adr/0133-the-compiler-holds-the-lints-and-an-exception-says-why.md)) |
 | **Rule 18** | Secrets and PII | No credential, key or personal datum may be committed. | `betterleaks` via `verify_compliance.sh` and a pre-commit hook |
 | **Rule 19** | Formatting | The tree must satisfy `cargo fmt --all --check`. | `./scripts/audit/verify_compliance.sh` |
 | **Rule 20** | Recorded Interpretation | Where the engine accepts input the standard does not describe, it MUST record a `Decision` naming the clause and what was done. A silent acceptance is a defect even when the output is right. | Code review / ARCHITECTURE.md §4.3. `scripts/audit/silent_branches.py` via `verify_compliance.sh` counts the arms and gates the one verdict it has — a stale exemption. Detail below |
@@ -168,7 +170,7 @@ listed explicitly in the script. A `match self` on a new domain enum anywhere el
 still fails the audit.
 
 Adding a type to the exemption list is a deliberate act: it belongs in this table with
-its reason, not as an inline `#[allow]`.
+its reason, not as an inline `#[expect]`.
 
 ---
 
