@@ -61,6 +61,11 @@ History before that commit holds the owner's name and is public; ADR-0130 says w
 audit starts there and what removing it would take. CI has no personal file, so this pass
 runs only on a machine that has one.
 
+**The commit message** is also checked, by
+[`scripts/hooks/commit_msg_check.py`](scripts/hooks/commit_msg_check.py) from the
+`commit-msg` hook. It must be English, and a commit that changes a rule must name an ADR
+and stage one (`AGENTS.md`, "Changing the rules").
+
 **Commands**
 ```bash
 # Scan working directory for secrets

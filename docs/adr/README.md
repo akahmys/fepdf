@@ -198,3 +198,5 @@ quietly wrong — which is the failure this log exists to make visible.
 | 0131 | [A version is a release, and a release closes a phase](0131-a-version-is-a-release-and-a-release-closes-a-phase.md) | amends 0057 |
 | 0132 | [A dependency is declared once, and a new one is approved](0132-a-dependency-is-declared-once-and-a-new-one-is-approved.md) | Rule 21; AE-3 |
 | 0133 | [The compiler holds the lints it can, every crate inherits them, and an exception says why](0133-the-compiler-holds-the-lints-and-an-exception-says-why.md) | Rules 1, 10, 22; AE-1, AE-2 |
+| 0134 | [A rule change names its record, in the commit that makes it](0134-a-rule-change-names-its-record.md) | AE-4 |
+| 0135 | [Where the work stands is written down, and a unit stops when it is stuck](0135-where-the-work-stands-is-written-down.md) | AE-5 |

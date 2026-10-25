@@ -70,6 +70,24 @@ costs ([ADR-0081](docs/adr/0081-the-writing-rules-had-nothing-behind-them.md)).
    [ADR-0071](docs/adr/0071-three-declarations-that-read-nothing-and-one-that-wrote-nothing.md) carries
    eight and is the shape this rule exists to prevent.
 
+## Changing the rules
+
+A rule is anything that states or enforces one: the phase documents, this file, the lint
+levels in `Cargo.toml`, `clippy.toml`, `rustfmt.toml`, `rust-toolchain.toml`, `deny.toml`,
+`.betterleaks.toml`, `.github/workflows/`, and everything in `scripts/audit/` and
+`scripts/hooks/`, `scripts/dev/status.sh` included.
+
+1. **The owner decides.** An agent proposes a change, tightening or loosening, and makes
+   it once the owner approves it.
+2. **It is recorded** in an ADR, amended or new.
+3. **It lands whole**, in one commit: the rule's text, what enforces it, the `AUDITING.md`
+   table, and the ADR, with the check shown to fire by breaking the rule once.
+4. **A number is never reused.** A retired rule leaves a gap, and its ADR says why.
+
+The `commit-msg` hook holds part of this: a commit that touches any of these files names
+an ADR and stages one ([ADR-0134](docs/adr/0134-a-rule-change-names-its-record.md)).
+Whether the owner approved, **nothing** checks.
+
 ## Before you start
 
 `./scripts/dev/status.sh` re-derives the figures these documents lean on, so a stale one

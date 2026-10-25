@@ -34,6 +34,17 @@ Linux, under [Held for another platform](#held-for-another-platform).
 `./scripts/dev/status.sh` re-derives the figures this file leans on, so a stale one reads
 as a disagreement rather than as current.
 
+## Status
+
+Overwritten at the end of every unit of work (PLANNING.md, "A unit of work"). History is in
+git.
+
+- **Done**: AE-1, AE-2, AE-3 (`fef916f`); AE-4 and AE-5 in the working tree.
+- **Next**: AE-6 (the fuzzer's finding test, and targets for FDF, XFDF, PKCS#12, images and
+  plain text), AE-7 (personal data), AE-8 (attack surface); then AD-4 and AD-5.
+- **Unresolved**: the owner's approval of `des` and `rc2` (AE-3); the commits since
+  `468ad48` are not pushed.
+
 ## Releases
 
 How a version is chosen is [TESTING.md](TESTING.md) §5. The last row is the version
@@ -1337,12 +1348,18 @@ enforcement and the ADR on its topic.
       **Done, 2026-10-25** ([ADR-0132](docs/adr/0132-a-dependency-is-declared-once-and-a-new-one-is-approved.md)):
       `scripts/audit/manifests.py`; a version written back into `fepdf-syntax` fails it.
       `des` and `rc2`, added by AD-3 before this rule, await the owner's approval.
-- [ ] **AE-4** — **a rule change names its record.** The `commit-msg` hook refuses a commit
+- [x] **AE-4** — **a rule change names its record.** The `commit-msg` hook refuses a commit
       that changes a rule file or a lint level unless the message names an ADR and one is
       staged. *Done when* such a commit is refused without one and accepted with one.
-- [ ] **AE-5** — **where the work stands is written down.** ROADMAP.md's status, overwritten
+      **Done, 2026-10-25** ([ADR-0134](docs/adr/0134-a-rule-change-names-its-record.md)):
+      `scripts/hooks/commit_msg_check.py`, and "Changing the rules" in AGENTS.md; a staged
+      rule change with no ADR, with one named but none staged, and a lint level changed in
+      `Cargo.toml` are refused, and one named and staged passes. The message must also be
+      English.
+- [x] **AE-5** — **where the work stands is written down.** ROADMAP.md's status, overwritten
       at the end of each unit of work, and PLANNING.md's stop after three attempts that do
       not explain a failure. Nothing checks either.
+      **Done, 2026-10-25** ([ADR-0135](docs/adr/0135-where-the-work-stands-is-written-down.md)).
 - [ ] **AE-6** — **a fuzz finding is a finding.** The nightly run failed every night from
       2026-10-17 on four `slow-unit` files, inputs over libFuzzer's 10 s report threshold
       under instrumentation; each opens, renders and saves in about a second in a debug

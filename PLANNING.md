@@ -3,6 +3,17 @@
 > **Phase: planning.** What to settle before code is written. The rules for writing it are
 > in [CODING.md](CODING.md).
 
+## A unit of work
+
+1. **Start** by reading [ROADMAP.md](ROADMAP.md)'s Status.
+2. **End** by overwriting it: what was done, the next step, and every unresolved problem,
+   uncommitted work included. It is a snapshot, not a log; history is in git.
+3. **Stop when stuck.** After three attempts that fail to explain a failure or a mismatch,
+   stop, and record in the Status what fails, where, by how much, what was tried, and the
+   hypothesis. Do not loosen the tolerance or the test.
+
+Nothing checks either ([ADR-0135](docs/adr/0135-where-the-work-stands-is-written-down.md)).
+
 ## When to write a plan down
 
 Before a significant structural change. Where it goes depends on what it is: a decision

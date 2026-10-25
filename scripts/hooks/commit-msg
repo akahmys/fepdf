@@ -10,3 +10,6 @@ PERSONAL="${FEPDF_PERSONAL_LEAKS:-$HOME/.config/betterleaks/personal.toml}"
 if [ -f "$PERSONAL" ]; then
     betterleaks stdin --no-banner --redact -c "$PERSONAL" < "$1"
 fi
+
+# Whether the message is English, and whether a rule change names its ADR (ADR-0134).
+python3 scripts/hooks/commit_msg_check.py "$1"
