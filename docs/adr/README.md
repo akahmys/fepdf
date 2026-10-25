@@ -200,3 +200,5 @@ quietly wrong — which is the failure this log exists to make visible.
 | 0133 | [The compiler holds the lints it can, every crate inherits them, and an exception says why](0133-the-compiler-holds-the-lints-and-an-exception-says-why.md) | Rules 1, 10, 22; AE-1, AE-2 |
 | 0134 | [A rule change names its record, in the commit that makes it](0134-a-rule-change-names-its-record.md) | AE-4 |
 | 0135 | [Where the work stands is written down, and a unit stops when it is stuck](0135-where-the-work-stands-is-written-down.md) | AE-5 |
+| 0136 | [Every way in is fuzzed, and a slow input is not a finding](0136-every-way-in-is-fuzzed-and-a-slow-input-is-not-a-finding.md) | TESTING F1–F3; AE-6 |
+| 0137 | [Personal data fails closed, the history is scanned, and no path leaves the project](0137-personal-data-fails-closed-and-the-history-is-scanned.md) | Rule 18; AE-7; amends 0130 |

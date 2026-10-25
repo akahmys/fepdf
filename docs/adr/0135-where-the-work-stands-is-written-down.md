@@ -11,7 +11,7 @@ each phase delivered once it closes. What was half done, what was next and what 
 unresolved lived only in a session's context. On 2026-10-19 a session resumed without that
 context. AD-3's ROADMAP entry already read "Done" while the work was uncommitted and its
 hand-written ciphers had no tests, and the state had to be worked out again from git and
-the tree. `project_template_rust` keeps a Status section, overwritten at the end of each
+the tree. The owner's Rust project template keeps a Status section, overwritten at the end of each
 unit of work, and stops a unit after three attempts that fail to explain a failure.
 
 ## Decision

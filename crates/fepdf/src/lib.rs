@@ -221,7 +221,7 @@ pub struct SaveOptions {
     /// `samples/intel_sdm.pdf` less than half the size, and two independent readers get
     /// the same text out either way ([ADR-0016]).
     ///
-    /// [ADR-0016]: ../../../../docs/adr/0016-objects-are-packed-by-default.md
+    /// [ADR-0016]: ../../../docs/adr/0016-objects-are-packed-by-default.md
     pub obj_stm: bool,
     /// The catalogue's `/Lang` (14.9.2.1) — a BCP 47 tag such as `en-GB` or `ja`.
     pub lang: Option<String>,

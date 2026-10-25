@@ -7,7 +7,7 @@
 ## Context
 
 ROADMAP AE-1 and AE-2. The harness was compared on 2026-10-25 with
-`project_template_rust`, a later distillation of these rules, which holds every rule it
+the owner's Rust project template, a later distillation of these rules, which holds every rule it
 can in rustc and clippy (`[workspace.lints]`, `clippy.toml`), writes an exception as
 `#[expect]` with a reason, fails a crate that does not inherit the workspace lints, and
 runs its audit with `RUSTFLAGS` empty.

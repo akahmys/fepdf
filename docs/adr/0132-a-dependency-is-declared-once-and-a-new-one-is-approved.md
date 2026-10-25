@@ -6,7 +6,7 @@
 
 ## Context
 
-ROADMAP AE-3. The harness was compared on 2026-10-25 with `project_template_rust`, a later
+ROADMAP AE-3. The harness was compared on 2026-10-25 with the owner's Rust project template, a later
 distillation of these rules, whose Rule 20 declares every dependency once in
 `[workspace.dependencies]` and has the owner approve a new one before it is added.
 

@@ -5,6 +5,14 @@ title = "fepdf betterleaks config"
 [extend]
 useDefault = true
 
+# A committed absolute path into a home or temporary directory names a machine and, often,
+# its owner (ADR-0137). A relative path that leaves the project is `scripts/audit/paths.py`'s.
+[[rules]]
+id = "path-outside-project"
+description = "Absolute path into a home or temporary directory"
+regex = '''(?:/Users/|/home/|[A-Za-z]:\\Users\\|/private/tmp/|/private/var/folders/|/var/folders/)[A-Za-z0-9._-]+'''
+keywords = ["/users/", "/home/", ":\\users\\", "/private/", "/var/folders/"]
+
 [[allowlists]]
 description = "Build output, generated artefacts and sample documents"
 paths = [
@@ -25,4 +33,12 @@ regexTarget = "line"
 regexes = [
     '''PASSWORD="open sesame"''',
     '''password="userpw"''',
+]
+
+[[allowlists]]
+description = "Not the project's: per-machine settings git ignores, and the submodules' third-party content"
+targetRules = ["path-outside-project"]
+paths = [
+    '''^\.claude/settings\.local\.json$''',
+    '''^external/''',
 ]

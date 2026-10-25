@@ -9,7 +9,7 @@
 ROADMAP AE-4. `AGENTS.md` said only the phase documents state rules and that an ADR
 records why a rule is the way it is, but it did not say how a rule changes, and nothing
 held a change to that. A commit could change `CODING.md`, an audit script or a lint level
-with no record beside it, and nothing would fail. `project_template_rust` closes this with
+with no record beside it, and nothing would fail. The owner's Rust project template closes this with
 a "Changing the rules" section and a `commit-msg` check.
 
 ## Decision

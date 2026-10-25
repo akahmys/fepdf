@@ -1,7 +1,9 @@
 name: Nightly Fuzz
 
-# ROADMAP Z-1: the fuzzer, every night, twenty minutes a target. What it does and why its
-# flags are what they are is `fuzz/README.md`; the run itself is `scripts/test/fuzz.sh`.
+# ROADMAP Z-1 and AE-6: the fuzzer, every night, twenty minutes a target, one job per
+# target so seven of them fit the time a job is allowed (TESTING.md F3, ADR-0136). What
+# each does and why its flags are what they are is `fuzz/README.md`; the run itself is
+# `scripts/test/fuzz.sh`.
 on:
   schedule:
     - cron: "0 18 * * *" # 03:00 JST
@@ -17,7 +19,18 @@ env:
 jobs:
   fuzz:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - open_draw_save
+          - type1_program
+          - fdf_import
+          - xfdf_import
+          - image_pages
+          - plain_text
+          - pkcs12
     steps:
       - uses: actions/checkout@v4
 
@@ -37,18 +50,21 @@ jobs:
         uses: actions/cache@v4
         with:
           path: target/fuzz/corpus
-          key: fuzz-corpus-${{ github.run_id }}
-          restore-keys: fuzz-corpus-
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: fuzz-corpus-${{ matrix.target }}-
 
       - name: Fetch seed PDFs
+        if: matrix.target == 'open_draw_save'
         run: ./scripts/test/fetch_external_corpus.sh
 
       - name: Fuzz
+        env:
+          FUZZ_TARGETS: ${{ matrix.target }}
         run: ./scripts/test/fuzz.sh "${{ github.event.inputs.seconds || '1200' }}"
 
       - name: Keep what was found
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: fuzz-findings
+          name: fuzz-findings-${{ matrix.target }}
           path: target/fuzz/artifacts

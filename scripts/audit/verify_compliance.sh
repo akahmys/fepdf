@@ -486,6 +486,16 @@ if [ "${rule18_rules:-0}" -lt 100 ]; then
     echo "  FAIL: betterleaks loaded ${rule18_rules:-no} rules from .betterleaks.toml"; ERROR=1
 fi
 betterleaks dir . --no-banner --redact || ERROR=1
+# The history too, with the default rules: a commit made with --no-verify skipped the
+# hooks (ADR-0137). From RULE18_HISTORY_FROM on, because sixteen commits up to it carry
+# absolute paths into the owner's home directory and are already public; rewriting them is
+# the owner's decision, as the personal data before RULE18_PERSONAL_FROM is.
+RULE18_HISTORY_FROM=8d62800
+if git rev-parse --verify -q HEAD >/dev/null; then
+    betterleaks git . --no-banner --redact --log-opts="$RULE18_HISTORY_FROM..HEAD" >/dev/null 2>&1 \
+        || { echo "  FAIL: a secret or a path outside the project in the history"; ERROR=1; }
+fi
+python3 scripts/audit/paths.py || ERROR=1
 # Personal data, by rules kept outside every repository, since a committed rule naming
 # a person leaks the name (ADR-0130). Absent on CI, and said so rather than passed.
 #
@@ -503,8 +513,12 @@ if [ -f "$PERSONAL" ]; then
     git log --format='%an%n%ae%n%cn%n%ce%n%B' \
         | betterleaks stdin --no-banner --redact -c "$PERSONAL" >/dev/null 2>&1 \
         || { echo "  FAIL: personal data in a commit message or author"; ERROR=1; }
+elif [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+    # The rules name the owner, so they are on the owner's machines and not on a runner.
+    echo "  (on CI, which holds no personal rules: personal data is scanned by the hooks and the local audit)"
 else
-    echo "  (no personal rules at $PERSONAL: personal data not scanned)"
+    # Fails closed: a machine without the rules would otherwise pass unscanned (ADR-0137).
+    echo "  FAIL: no personal rules at $PERSONAL (AUDITING.md §2)"; ERROR=1
 fi
 
 if [ $ERROR -eq 1 ]; then

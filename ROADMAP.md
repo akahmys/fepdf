@@ -39,11 +39,13 @@ as a disagreement rather than as current.
 Overwritten at the end of every unit of work (PLANNING.md, "A unit of work"). History is in
 git.
 
-- **Done**: AE-1, AE-2, AE-3 (`fef916f`); AE-4 and AE-5 in the working tree.
-- **Next**: AE-6 (the fuzzer's finding test, and targets for FDF, XFDF, PKCS#12, images and
-  plain text), AE-7 (personal data), AE-8 (attack surface); then AD-4 and AD-5.
-- **Unresolved**: the owner's approval of `des` and `rc2` (AE-3); the commits since
-  `468ad48` are not pushed.
+- **Done**: AE-1 to AE-5 (`fef916f`, `9fa3fe0`); AE-6 and AE-7 in this commit.
+- **Next**: AE-6b (a CPU-rasteriser panic the fuzzer could not reach), AE-8 (attack
+  surface); then AD-4 and AD-5.
+- **Unresolved**: the owner's approval of `des` and `rc2` (AE-3); whether to rewrite the
+  public history that holds the owner's name and home-directory paths (ADR-0130,
+  ADR-0137); `fef916f`'s message names the owner's template project, and nothing since
+  `468ad48` is pushed.
 
 ## Releases
 
@@ -1307,7 +1309,7 @@ what the later items reach the CLI through.
 
 ### Phase AE — The harness, set against the template
 
-The owner had the harness compared with `project_template_rust` on 2026-10-25, a later
+The owner had the harness compared with the owner's Rust project template on 2026-10-25, a later
 distillation of these same rules, and took the points where fepdf measured worse; then
 fuzzing, the personal-data rules, and Anthropic's attack-surface-reduction method
 (2026-10-20) against this project. Each item that changes a rule lands whole, with its
@@ -1360,18 +1362,36 @@ enforcement and the ADR on its topic.
       at the end of each unit of work, and PLANNING.md's stop after three attempts that do
       not explain a failure. Nothing checks either.
       **Done, 2026-10-25** ([ADR-0135](docs/adr/0135-where-the-work-stands-is-written-down.md)).
-- [ ] **AE-6** — **a fuzz finding is a finding.** The nightly run failed every night from
+- [x] **AE-6** — **a fuzz finding is a finding.** The nightly run failed every night from
       2026-10-17 on four `slow-unit` files, inputs over libFuzzer's 10 s report threshold
       under instrumentation; each opens, renders and saves in about a second in a debug
       build. Only a crash, a timeout past 60 s, a memory limit or a leak fails the run, and
       slow units are reported. Targets are added for the inputs with none: FDF, XFDF,
       PKCS#12, the image formats and plain text. *Done when* a planted panic in each new
       target's path is found, and a slow unit alone does not fail the run.
-- [ ] **AE-7** — **personal data fails closed, and the history is scanned.** Without the
+      **Done, 2026-10-25** ([ADR-0136](docs/adr/0136-every-way-in-is-fuzzed-and-a-slow-input-is-not-a-finding.md)):
+      TESTING.md §6 (F1–F3); seven targets, one nightly job each, since seven in one job
+      would have run 140 minutes against the 90 it allowed. A panic planted on each new
+      target's path was found within 60 s; unplanted, each ran 120 s clean.
+  - [ ] **AE-6b** — **what the fuzzer could not reach: the rasteriser.** `open_draw_save`
+        draws into a counting backend, so nothing fuzzes Vello. Replaying the findings
+        left from 2026-10-08, `oom-205d92b3…` panics in `vello_shaders`'s CPU
+        `path_count` (an index of -5 as `usize`) under `publish render --cpu`, which is
+        also the path taken when the GPU will not initialise; the GPU path draws it. The
+        input is fuzzer output grown from other people's PDFs, so it is reduced before it
+        becomes a fixture. *Done when* a hand-built page that panics there is refused or
+        drawn, a test fails without the fix, and a target reaches the CPU rasteriser.
+- [x] **AE-7** — **personal data fails closed, and the history is scanned.** Without the
       personal rules a commit is refused and the audit fails, where both skipped them; the
       audit scans the history and every commit message; a committed path that leads outside
       the repository is refused. Rewriting the history already public stays the owner's.
       *Done when* each refuses a planted case.
+      **Done, 2026-10-25** ([ADR-0137](docs/adr/0137-personal-data-fails-closed-and-the-history-is-scanned.md)):
+      the hooks refuse without the personal rules and the local audit fails, CI saying so;
+      the history is scanned with the default rules from `8d62800` on, 110 absolute paths
+      into the owner's home directory sitting in 16 public commits before it; a path rule
+      and `scripts/audit/paths.py` refuse a planted absolute and a planted `../` path, and
+      found one rustdoc link in `crates/fepdf/src/lib.rs` that climbed out of the docs.
 - [ ] **AE-8** — **the attack surface, reduced where a default does not need it.**
   - [ ] **AE-8a** — the MCP server reads and writes only under the roots it is given, and
         overwrites an existing file only when asked; its tools took any path the process

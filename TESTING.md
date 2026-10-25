@@ -307,3 +307,13 @@ and is not marked as needing one passes only here.
 ./scripts/dev/release.sh --dry-run   # every check, no tag
 ./scripts/dev/release.sh             # tags, pushes the tag, waits for the release
 ```
+
+## 6. Fuzzing
+
+| | Rule | Enforcement |
+| :--- | :--- | :--- |
+| **F1** | Every way the engine reads bytes a caller hands it — a document, a font program, an FDF or XFDF file, a picture, plain text, a PKCS#12 file — has a fuzz target in `fuzz/` | **nothing**; `fuzz/README.md` lists the targets |
+| **F2** | A finding is a crash, a timeout past 60 s, an allocation past 2 GiB or a leak; libFuzzer's `slow-unit` files are reported and fail nothing | `scripts/test/fuzz.sh` |
+| **F3** | Each target runs every night, and a finding becomes a test that fails without its fix before it is fixed | `.github/workflows/fuzz.yml` runs it; the test, **nothing** |
+
+The fuzzer builds on nightly and stays outside the workspace and the gate ([ADR-0136](docs/adr/0136-every-way-in-is-fuzzed-and-a-slow-input-is-not-a-finding.md)).

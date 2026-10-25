@@ -1,11 +1,17 @@
 # The fuzzer
 
-ROADMAP Z-1. Two targets, each taking any bytes the way the engine meets them:
+ROADMAP Z-1 and AE-6. One target for each way the engine reads bytes a caller hands it
+(TESTING.md F1):
 
 | Target | What it does with the bytes |
 | :--- | :--- |
 | `open_draw_save` | Opens them as a document, draws the first page, extracts its text and saves it |
 | `type1_program` | Reconstructs them as an embedded font program, a Type 1 one converted to CFF |
+| `fdf_import` | Imports them as an FDF file into an empty document (12.7.8) |
+| `xfdf_import` | Imports them as an XFDF file (ISO 19444-1) |
+| `image_pages` | Makes a page of them as a picture: JPEG, PNG or TIFF |
+| `plain_text` | Sets them as plain text, read as UTF-8 with replacement |
+| `pkcs12` | Reads them as a `.p12`/`.pfx` file with a password |
 
 A refusal is an answer. A panic, a hang past the per-input timeout, or an allocation past
 the memory limit is a finding, and becomes a test the way Z-2's did

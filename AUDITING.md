@@ -35,21 +35,28 @@ in three places:
 
 | Where | Command | Reads |
 | :--- | :--- | :--- |
-| `scripts/hooks/pre-commit` | `betterleaks git --pre-commit --staged` | the staged change |
+| `scripts/hooks/pre-commit` | `betterleaks git --pre-commit --staged`, and `paths.py` | the staged change |
 | `scripts/hooks/commit-msg` | `betterleaks stdin` | the commit message |
-| the audit, Rule 18 | `betterleaks dir .` | the working tree |
+| the audit, Rule 18 | `betterleaks dir .`, `betterleaks git .` from `8d62800` on, and `paths.py` | the working tree and the history |
 
 The hooks are tracked and installed once per clone with
-`git config core.hooksPath scripts/hooks`. **They fail closed**: when `betterleaks` is
-missing the commit stops, rather than going ahead unscanned.
+`git config core.hooksPath scripts/hooks`. **They fail closed**: when `betterleaks` or the
+personal rules are missing the commit stops, rather than going ahead unscanned.
+
+**Paths that lead outside the project.** A rule of `.betterleaks.toml`'s own,
+`path-outside-project`, finds an absolute path into a home or temporary directory;
+[`scripts/audit/paths.py`](scripts/audit/paths.py) resolves every committed `../` path
+against the file holding it, and a Rust doc link also against the page rustdoc makes of
+it, and fails when it leaves the root ([ADR-0137](docs/adr/0137-personal-data-fails-closed-and-the-history-is-scanned.md)).
 
 **The rules** are betterleaks' defaults, which [`.betterleaks.toml`](.betterleaks.toml)
 extends. That `[extend]` line is load-bearing: without it the file's own rules are the only
 ones, and it has none. The audit fails when fewer than a hundred rules load, so a config
 that drops it reads as a failure ([ADR-0130](docs/adr/0130-the-secret-scan-had-no-rules.md)).
-Three allowlists, each as narrow as it can be: build output and samples; interface labels
-that contain the word *password*; and the two fixed passwords the encryption
-cross-checks encrypt their test files with. A real token in a locale file, or a different
+Four allowlists, each as narrow as it can be: build output and samples; interface labels
+that contain the word *password*; the two fixed passwords the encryption cross-checks
+encrypt their test files with; and, for the path rule only, the per-machine settings git
+ignores and the submodules' third-party content. A real token in a locale file, or a different
 password in those scripts, is still found.
 
 **Personal data** — names, addresses — is matched by rules kept **outside every
@@ -58,8 +65,9 @@ because a committed rule naming a person leaks the name it protects. The hooks a
 audit run a second pass with it when it exists: the staged change, the message, the
 working tree, every commit's message and author, and the history from `49befc1` on.
 History before that commit holds the owner's name and is public; ADR-0130 says why the
-audit starts there and what removing it would take. CI has no personal file, so this pass
-runs only on a machine that has one.
+audit starts there and what removing it would take. Without the file a commit is refused
+and the local audit fails. CI holds no personal file, since it names the owner; there the
+audit says so and goes on.
 
 **The commit message** is also checked, by
 [`scripts/hooks/commit_msg_check.py`](scripts/hooks/commit_msg_check.py) from the
