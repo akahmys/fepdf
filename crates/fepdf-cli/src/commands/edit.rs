@@ -132,16 +132,24 @@ pub fn handle_retag(
         println!("Wizard Mode: Reviewing heuristic structural candidates...");
         let candidates = doc.get_remediation_candidates().map_err(|e| anyhow::anyhow!("{e:?}"))?;
 
-        if candidates.is_empty() {
-            println!("No remediation candidates found.");
-        } else {
-            for candidate in candidates {
-                let prompt =
-                    format!("Page {}: {}?", candidate.page_index + 1, candidate.description);
-                if Confirm::new(&prompt).with_default(true).prompt()? {
-                    println!("Applying fix...");
-                }
+        // Each yes is a position in the list, and all of them go to the engine as one
+        // operation: the structure tree is rebuilt from the set, so applying them one at
+        // a time would keep only the last.
+        let mut confirmed = Vec::new();
+        for (i, candidate) in candidates.iter().enumerate() {
+            let prompt = format!("Page {}: {}?", candidate.page_index + 1, candidate.description);
+            if Confirm::new(&prompt).with_default(true).prompt()? {
+                confirmed.push(i);
             }
+        }
+        if candidates.is_empty() {
+            println!("No remediation candidates found; the document is saved unchanged.");
+        } else if confirmed.is_empty() {
+            println!("No candidate confirmed; the document is saved unchanged.");
+        } else {
+            println!("Applying {} of {} candidates...", confirmed.len(), candidates.len());
+            doc.apply(fepdf::Operation::RetagSelected { candidates: confirmed })
+                .map_err(|e| anyhow::anyhow!("{e:?}"))?;
         }
     } else {
         println!("Running automatic heuristic re-tagging rules...");

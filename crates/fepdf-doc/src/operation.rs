@@ -304,6 +304,19 @@ pub enum Operation {
     },
     /// Rebuild the document's logical structure from heuristics (14.7).
     Retag,
+    /// Rebuild the document's logical structure (14.7) from only the heuristic candidates
+    /// named, each by its position in what `PdfDocument::get_remediation_candidates`
+    /// returns for the same document.
+    ///
+    /// **Positions, not the candidates themselves.** The engine infers the list again when
+    /// it applies and takes the ones named, so a caller chooses among what the engine
+    /// proposes and cannot hand it span indices it never proposed. An empty list, or a
+    /// position past the end, is refused: either would replace the structure tree with
+    /// one the caller did not ask for.
+    RetagSelected {
+        /// Positions in the candidate list, in any order; a repeat counts once.
+        candidates: Vec<usize>,
+    },
     /// Declare conformity with a standard in the XMP metadata, as a PDF Declaration's
     /// `pdfd:conformsTo` — WTPDF 6.1's `…/wtpdf/#reuse1.0` or `#accessibility1.0`, or any
     /// other the PDF Association lists. The caller's statement: nothing is checked.
@@ -752,7 +765,7 @@ impl Operation {
             | Self::AddPageDecoration { .. }
             | Self::ApplyBatesNumbering { .. } => true,
             // Rebuilt from the marks already on the page, which do not move.
-            Self::Retag => false,
+            Self::Retag | Self::RetagSelected { .. } => false,
             Self::Reorder { .. }
             | Self::RemovePages { .. }
             | Self::ReorderBatch { .. }

@@ -119,11 +119,10 @@ fn test_upgrade_to_standard() {
     assert!(packet.contains(r#"pdfaid:rev="2020""#), "{packet}");
 }
 
-#[test]
-fn test_heuristic_retag_execution() {
-    // A page with a large line above a small one, which is the shape the heuristic reads
-    // as a heading over body text.
-    let data = assemble(
+/// A page with a large line above several small ones, which is the shape the heuristic
+/// reads as a heading over body text.
+fn heading_over_body() -> Bytes {
+    assemble(
         &[
             "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
@@ -147,9 +146,25 @@ fn test_heuristic_retag_execution() {
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_string(),
         ],
         1,
-    );
+    )
+}
 
-    let mut doc = PdfDocument::open(data).expect("the fixture opens");
+/// Every tag in the document's structure tree below its root, flattened, so a test says
+/// what was inferred and not merely that something was.
+fn struct_tags(doc: &PdfDocument) -> Vec<String> {
+    let tree = doc.extract_struct_tree().expect("the document is tagged");
+    let mut tags = Vec::new();
+    let mut stack: Vec<_> = tree.children.iter().collect();
+    while let Some(node) = stack.pop() {
+        tags.push(node.tag.clone());
+        stack.extend(node.children.iter());
+    }
+    tags
+}
+
+#[test]
+fn test_heuristic_retag_execution() {
+    let mut doc = PdfDocument::open(heading_over_body()).expect("the fixture opens");
     assert!(
         doc.extract_struct_tree().is_none(),
         "the fixture starts untagged, or this proves nothing"
@@ -157,25 +172,52 @@ fn test_heuristic_retag_execution() {
 
     doc.apply(Operation::Retag).expect("retagging runs");
 
-    let tree = doc.extract_struct_tree().expect("Retag left the document untagged");
-    assert!(
-        !tree.children.is_empty(),
-        "Retag left the document with no structure tree at all: {tree:?}"
-    );
-
-    // The tags it chose, flattened, so this says what was inferred and not merely that
-    // something was.
-    let mut tags = Vec::new();
-    let mut stack = vec![&tree];
-    while let Some(node) = stack.pop() {
-        tags.push(node.tag.clone());
-        stack.extend(node.children.iter());
-    }
+    let tags = struct_tags(&doc);
+    assert!(!tags.is_empty(), "Retag left the document with no structure tree at all");
     assert!(
         tags.iter().any(|t| t.starts_with('H')),
         "the larger line should have become a heading: {tags:?}"
     );
     assert!(tags.iter().any(|t| t == "P"), "and the smaller one a paragraph: {tags:?}");
+}
+
+/// **Retagging with one candidate chosen applies that one and no other.** `fepdf edit tag
+/// --wizard` asked about each candidate, printed "Applying fix..." on a yes, and applied
+/// nothing; this is the operation it now hands the yeses to.
+#[test]
+fn retagging_with_one_candidate_chosen_applies_that_one_alone() {
+    use fepdf::remediation::RemediationActionType;
+
+    let mut doc = PdfDocument::open(heading_over_body()).expect("the fixture opens");
+    let candidates = doc.get_remediation_candidates().expect("candidates are inferred");
+    assert!(candidates.len() > 1, "a choice of one from one proves nothing: {candidates:?}");
+    let (chosen, level) = candidates
+        .iter()
+        .enumerate()
+        .find_map(|(i, c)| match c.action_type {
+            RemediationActionType::SetHeading { level, .. } => Some((i, level)),
+            RemediationActionType::CreateTable { .. }
+            | RemediationActionType::ClusterParagraphs { .. } => None,
+        })
+        .expect("the large line is proposed as a heading");
+
+    doc.apply(Operation::RetagSelected { candidates: vec![chosen] }).expect("retagging runs");
+
+    assert_eq!(struct_tags(&doc), vec![format!("H{level}")], "only the chosen candidate");
+}
+
+/// A choice of nothing, or of a candidate that is not there, is refused and changes
+/// nothing: either would replace the structure tree with one nobody asked for.
+#[test]
+fn retagging_with_no_candidate_or_a_missing_one_is_refused() {
+    let mut doc = PdfDocument::open(heading_over_body()).expect("the fixture opens");
+    let count = doc.get_remediation_candidates().expect("candidates are inferred").len();
+
+    for candidates in [vec![], vec![0, count]] {
+        let refused = doc.apply(Operation::RetagSelected { candidates: candidates.clone() });
+        assert!(refused.is_err(), "{candidates:?} of {count} was applied");
+        assert!(doc.extract_struct_tree().is_none(), "{candidates:?} changed the document");
+    }
 }
 
 #[test]

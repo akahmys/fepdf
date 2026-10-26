@@ -8,9 +8,9 @@
 use fepdf_content::Interpreter;
 use fepdf_content::{FallbackFontType, RenderBackend, TextGlyph, TextState};
 use fepdf_model::graphics::{BlendMode, Color, PixelFormat, StrokeStyle, WindingRule};
-use fepdf_model::{Document, Handle, Object, PdfResult};
+use fepdf_model::{Document, Handle, Object, PdfError, PdfResult};
 use kurbo::{Affine, BezPath};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// A single span of text with its associated styling and positioning.
@@ -1041,6 +1041,38 @@ pub fn retag(doc: &mut Document) -> PdfResult<()> {
     let candidates = engine.infer_structure(doc)?;
     engine.apply_remediations(doc, candidates)?;
     Ok(())
+}
+
+/// Applies only the candidates at `chosen`, positions in what [`HeuristicEngine::infer_structure`]
+/// returns for `doc`.
+///
+/// # Errors
+/// Refused when `chosen` is empty or names a position past the end of the list, before
+/// anything is changed.
+pub fn retag_selected(doc: &mut Document, chosen: &[usize]) -> PdfResult<()> {
+    let engine = HeuristicEngine::new();
+    let candidates = engine.infer_structure(doc)?;
+    if chosen.is_empty() {
+        return Err(PdfError::refused(
+            "RetagSelected",
+            "no candidate is named, and applying none would replace the structure tree with \
+             an empty one",
+        ));
+    }
+    let chosen: BTreeSet<usize> = chosen.iter().copied().collect();
+    if let Some(&past) = chosen.iter().find(|&&i| i >= candidates.len()) {
+        return Err(PdfError::refused(
+            "RetagSelected",
+            format!("candidate {past} is named, and the document has {}", candidates.len()),
+        ));
+    }
+    let selected = candidates
+        .into_iter()
+        .enumerate()
+        .filter(|(i, _)| chosen.contains(i))
+        .map(|(_, c)| c)
+        .collect();
+    engine.apply_remediations(doc, selected)
 }
 
 pub(crate) fn decode_page_contents(doc: &Document, contents: &Object) -> PdfResult<bytes::Bytes> {

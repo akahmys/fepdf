@@ -36,6 +36,7 @@ fn variant_name(op: &Operation) -> &'static str {
         Operation::ResizePages(..) => "ResizePages",
         Operation::AddLtvInfo { .. } => "AddLtvInfo",
         Operation::Retag => "Retag",
+        Operation::RetagSelected { .. } => "RetagSelected",
         Operation::Upgrade { .. } => "Upgrade",
         Operation::DeclareConformance { .. } => "DeclareConformance",
         Operation::UpdateStructElem(_) => "UpdateStructElem",

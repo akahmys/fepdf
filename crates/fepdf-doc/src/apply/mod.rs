@@ -97,6 +97,9 @@ fn dispatch(doc: &mut Document, op: Operation) -> PdfResult<()> {
         }
         Operation::AddLtvInfo { certificates } => security::apply_add_ltv_info(doc, certificates),
         Operation::Retag => crate::remediation::retag(doc),
+        Operation::RetagSelected { candidates } => {
+            crate::remediation::retag_selected(doc, &candidates)
+        }
         Operation::Upgrade { standard } => page::apply_upgrade(doc, standard),
         Operation::DeclareConformance { conforms_to } => {
             fepdf_model::declarations::declare(doc, &conforms_to)
