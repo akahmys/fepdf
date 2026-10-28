@@ -116,6 +116,8 @@ mod text_pages_test;
 mod text_string_encoding_test;
 mod transparency_test;
 mod undecodable_image_test;
+#[cfg(feature = "render")]
+mod unrepresentable_transform_test;
 mod vacuum_test;
 mod wrap_struct_test;
 mod written_annotation_draws_test;

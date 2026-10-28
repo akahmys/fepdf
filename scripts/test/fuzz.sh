@@ -19,7 +19,7 @@ cd "$(dirname "$0")/../.." || exit 1
 
 SECONDS_PER_TARGET="${1:-900}"
 # `FUZZ_TARGETS="type1_program"` runs only the ones named.
-read -r -a TARGETS <<< "${FUZZ_TARGETS:-open_draw_save type1_program fdf_import xfdf_import image_pages plain_text pkcs12}"
+read -r -a TARGETS <<< "${FUZZ_TARGETS:-open_draw_save type1_program fdf_import xfdf_import image_pages plain_text pkcs12 render_cpu}"
 status=0
 
 # The open_draw_save corpus starts from every small PDF there is to hand: the external

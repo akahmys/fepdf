@@ -1,7 +1,7 @@
 name: Nightly Fuzz
 
 # ROADMAP Z-1 and AE-6: the fuzzer, every night, twenty minutes a target, one job per
-# target so seven of them fit the time a job is allowed (TESTING.md F3, ADR-0136). What
+# target so eight of them fit the time a job is allowed (TESTING.md F3, ADR-0136). What
 # each does and why its flags are what they are is `fuzz/README.md`; the run itself is
 # `scripts/test/fuzz.sh`.
 on:
@@ -31,6 +31,7 @@ jobs:
           - image_pages
           - plain_text
           - pkcs12
+          - render_cpu
     steps:
       - uses: actions/checkout@v4
 

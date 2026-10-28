@@ -312,7 +312,7 @@ and is not marked as needing one passes only here.
 
 | | Rule | Enforcement |
 | :--- | :--- | :--- |
-| **F1** | Every way the engine reads bytes a caller hands it — a document, a font program, an FDF or XFDF file, a picture, plain text, a PKCS#12 file — has a fuzz target in `fuzz/` | **nothing**; `fuzz/README.md` lists the targets |
+| **F1** | Every way the engine reads bytes a caller hands it — a document, a font program, an FDF or XFDF file, a picture, plain text, a PKCS#12 file — has a fuzz target in `fuzz/`, and a document is also drawn through the rasteriser, not only into a counting backend | **nothing**; `fuzz/README.md` lists the targets |
 | **F2** | A finding is a crash, a timeout past 60 s, an allocation past 2 GiB or a leak; libFuzzer's `slow-unit` files are reported and fail nothing | `scripts/test/fuzz.sh` |
 | **F3** | Each target runs every night, and a finding becomes a test that fails without its fix before it is fixed | `.github/workflows/fuzz.yml` runs it; the test, **nothing** |
 

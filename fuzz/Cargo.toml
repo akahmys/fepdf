@@ -13,7 +13,8 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-fepdf = { path = "../crates/fepdf" }
+# `render` for `render_cpu`, the one target that draws through Vello (ROADMAP AE-6b).
+fepdf = { path = "../crates/fepdf", features = ["render"] }
 fepdf-content = { path = "../crates/fepdf-content" }
 fepdf-model = { path = "../crates/fepdf-model" }
 fepdf-font = { path = "../crates/fepdf-font" }
@@ -69,6 +70,13 @@ bench = false
 [[bin]]
 name = "pkcs12"
 path = "fuzz_targets/pkcs12.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "render_cpu"
+path = "fuzz_targets/render_cpu.rs"
 test = false
 doc = false
 bench = false

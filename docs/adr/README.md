@@ -202,3 +202,4 @@ quietly wrong — which is the failure this log exists to make visible.
 | 0135 | [Where the work stands is written down, and a unit stops when it is stuck](0135-where-the-work-stands-is-written-down.md) | AE-5 |
 | 0136 | [Every way in is fuzzed, and a slow input is not a finding](0136-every-way-in-is-fuzzed-and-a-slow-input-is-not-a-finding.md) | TESTING F1–F3; AE-6 |
 | 0137 | [Personal data fails closed, the history is scanned, and no path leaves the project](0137-personal-data-fails-closed-and-the-history-is-scanned.md) | Rule 18; AE-7; amends 0130 |
+| 0138 | [A drawing the rasteriser cannot represent is left out, and the page says so](0138-a-drawing-the-rasteriser-cannot-represent-is-left-out-and-said.md) | AE-6b; amends 0136 |

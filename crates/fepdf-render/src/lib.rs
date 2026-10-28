@@ -36,6 +36,7 @@ use fepdf_model::graphics::TextRenderingMode;
 use fepdf_model::{
     BlendMode, Color, LineCap, LineJoin, Paint, PatternSpec, PixelFormat, ShadingSpec, StrokeStyle,
 };
+use kurbo::Shape as _;
 use kurbo::{Affine, BezPath, Cap, Join, Stroke};
 use std::sync::Arc;
 use vello::Scene;
@@ -89,6 +90,40 @@ struct VelloState {
     font_id: u64,
     is_fallback: bool,
     fallback_type: FallbackFontType,
+    /// How many drawings this page left out because Vello cannot represent them
+    /// ([`representable`]). Shared by every saved copy of the state, so a `Q` does not
+    /// lose the count.
+    unrepresentable: Arc<std::sync::atomic::AtomicUsize>,
+}
+
+/// Device coordinates past this are outside anything the window or an export draws: a
+/// 14,400-point page at 64 times its size is under a million pixels.
+const DEVICE_LIMIT: f64 = 1.0e7;
+
+/// Whether `bounds` drawn under `transform` is something Vello can draw (ROADMAP AE-6b).
+///
+/// Vello works in `f32`. A Type 3 glyph that draws itself reaches a scale near 1e-128 64
+/// levels down, or 1e64 with an identity `/FontMatrix`, and narrowed to `f32` that is zero
+/// or infinite: its CPU path panicked computing tiles from such a transform. So every
+/// coefficient must be finite, the determinant a normal `f32`, and the device box inside
+/// [`DEVICE_LIMIT`]. What fails is not drawn, and the page records it.
+fn representable(transform: Affine, bounds: kurbo::Rect) -> bool {
+    let [a, b, c, d, e, f] = transform.as_coeffs();
+    if ![a, b, c, d, e, f].iter().all(|v| v.is_finite()) {
+        return false;
+    }
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "the narrowing to f32 is what is being tested"
+    )]
+    let determinant = a.mul_add(d, -(b * c)) as f32;
+    if !determinant.is_normal() {
+        return false;
+    }
+    let device = transform.transform_rect_bbox(bounds);
+    [device.x0, device.y0, device.x1, device.y1]
+        .iter()
+        .all(|v| v.is_finite() && v.abs() <= DEVICE_LIMIT)
 }
 
 struct FontCacheEntry {
@@ -128,6 +163,7 @@ impl VelloBackend {
                 stroke_alpha: 1.0,
                 blend_mode: BlendMode::Normal,
                 clip_count: 0,
+                unrepresentable: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
                 font_data: None,
                 font_index: None,
                 cid_to_gid_map: None,
@@ -320,6 +356,10 @@ impl VelloBackend {
         t: Affine,
         ctx: &GlyphRenderContext,
     ) {
+        if !representable(t, path.bounding_box()) {
+            state.unrepresentable.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            return;
+        }
         let mode = state.text_render_mode;
         if matches!(mode, 0 | 2 | 4 | 6) {
             scene.fill(vello::peniko::Fill::NonZero, t, ctx.brush, None, path);
@@ -545,6 +585,11 @@ fn has_move_to(path: &BezPath) -> bool {
 }
 
 impl VelloBackend {
+    /// Counts a drawing left out because Vello cannot represent it ([`representable`]).
+    fn left_out(&self) {
+        self.state.unrepresentable.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+
     /// Opens a layer composited in the blend mode in force, when that is not `Normal`,
     /// and says whether it did.
     ///
@@ -625,6 +670,18 @@ impl RenderBackend for VelloBackend {
     }
 
     fn take_decisions(&mut self) -> Vec<fepdf_model::interpretation::Decision> {
+        let left_out = self.state.unrepresentable.swap(0, std::sync::atomic::Ordering::Relaxed);
+        if left_out > 0 {
+            self.decisions.push(fepdf_model::interpretation::Decision::violation(
+                "8.3.4",
+                format!(
+                    "{left_out} drawing(s) under a transformation this renderer cannot \
+                     represent: a scale or position outside what f32 holds"
+                ),
+                "left them undrawn; at such a scale they are smaller than a pixel or larger \
+                 than any page, and Vello cannot compute tiles from them",
+            ));
+        }
         let mut taken = std::mem::take(&mut self.decisions);
         taken.extend(self.skrifa_bridge.take_decisions());
         taken
@@ -649,6 +706,10 @@ impl RenderBackend for VelloBackend {
         if !has_move_to(path) {
             return;
         }
+        if !representable(self.state.transform, path.bounding_box()) {
+            self.left_out();
+            return;
+        }
         let brush = if let Some(ref paint) = self.state.fill_paint {
             to_vello_paint_brush(paint, self.state.fill_alpha as f32)
         } else {
@@ -667,6 +728,11 @@ impl RenderBackend for VelloBackend {
 
     fn stroke_path(&mut self, path: &BezPath, color: &Color, style: &StrokeStyle) {
         if !has_move_to(path) {
+            return;
+        }
+        let reach = (style.width / 2.0).abs();
+        if !representable(self.state.transform, path.bounding_box().inflate(reach, reach)) {
+            self.left_out();
             return;
         }
         let brush = if let Some(ref paint) = self.state.stroke_paint {
@@ -704,6 +770,15 @@ impl RenderBackend for VelloBackend {
 
         let mut closed_path = path.clone();
         closed_path.close_path();
+
+        // A clip Vello cannot represent lets nothing through, which is what one at a scale
+        // of zero means; the empty clip keeps `pop_clip`'s count right.
+        if !representable(self.state.transform, path.bounding_box()) {
+            self.left_out();
+            self.scene.push_clip_layer(vello::peniko::Fill::NonZero, Affine::IDENTITY, &EMPTY);
+            self.state.clip_count += 1;
+            return;
+        }
 
         // `push_clip_layer` and not `push_layer`: a PDF clip is a clip, and vello has an
         // entry point for exactly that. The general one asks for a *blend* layer, which
@@ -828,6 +903,10 @@ impl RenderBackend for VelloBackend {
             * Affine::translate(kurbo::Vec2::new(0.0, 1.0))
             * Affine::scale_non_uniform(1.0 / f64::from(width), -1.0 / f64::from(height));
 
+        if !representable(m, kurbo::Rect::new(0.0, 0.0, f64::from(width), f64::from(height))) {
+            self.left_out();
+            return;
+        }
         let blended = self.begin_blend();
         self.scene.draw_image(&image, m);
         self.end_blend(blended);

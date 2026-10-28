@@ -39,9 +39,11 @@ as a disagreement rather than as current.
 Overwritten at the end of every unit of work (PLANNING.md, "A unit of work"). History is in
 git.
 
-- **Done**: AE-1 to AE-5 (`fef916f`, `9fa3fe0`); AE-6 and AE-7 in this commit.
-- **Next**: AE-6b (a CPU-rasteriser panic the fuzzer could not reach), AE-8 (attack
-  surface); then AD-4 and AD-5.
+- **Done**: AE-1 to AE-7 (`fef916f`, `9fa3fe0`, `9105736`); AE-6b in this commit.
+- **Next**: AE-8 (attack surface), AE-6c; then AD-4 and AD-5.
+- **Unresolved, found 2026-10-26**: the visual regression's `constitution.pdf` page 1
+  differs from its local baseline, with and without AE-6b's change, so it predates it;
+  since when is not yet measured.
 - **Unresolved**: the owner's approval of `des` and `rc2` (AE-3); whether to rewrite the
   public history that holds the owner's name and home-directory paths (ADR-0130,
   ADR-0137); `fef916f`'s message names the owner's template project, and nothing since
@@ -1373,7 +1375,7 @@ enforcement and the ADR on its topic.
       TESTING.md §6 (F1–F3); seven targets, one nightly job each, since seven in one job
       would have run 140 minutes against the 90 it allowed. A panic planted on each new
       target's path was found within 60 s; unplanted, each ran 120 s clean.
-  - [ ] **AE-6b** — **what the fuzzer could not reach: the rasteriser.** `open_draw_save`
+  - [x] **AE-6b** — **what the fuzzer could not reach: the rasteriser.** `open_draw_save`
         draws into a counting backend, so nothing fuzzes Vello. Replaying the findings
         left from 2026-10-08, `oom-205d92b3…` panics in `vello_shaders`'s CPU
         `path_count` (an index of -5 as `usize`) under `publish render --cpu`, which is
@@ -1381,6 +1383,17 @@ enforcement and the ADR on its topic.
         input is fuzzer output grown from other people's PDFs, so it is reduced before it
         becomes a fixture. *Done when* a hand-built page that panics there is refused or
         drawn, a test fails without the fix, and a target reaches the CPU rasteriser.
+        **Done, 2026-10-26** ([ADR-0138](docs/adr/0138-a-drawing-the-rasteriser-cannot-represent-is-left-out-and-said.md)):
+        reduced, the input was a Type 3 glyph that shows text in its own font, drawing
+        itself 64 levels deep at a scale reaching 1e-128 (1e64 with an identity matrix),
+        which `f32` holds as zero (infinity). `fepdf-render` now leaves out a fill, stroke,
+        clip, glyph or image whose transform or device box Vello cannot represent, and the
+        page records how many under 8.3.4. `unrepresentable_transform_test.rs` builds such
+        a glyph by hand and panics without the check; `render_cpu`, seeded with it and the
+        check removed, found it within 60 s, and ran 13,938 inputs clean with it.
+  - [ ] **AE-6c** — **a path that starts without `m` is accepted silently** (8.5.2.1):
+        `PathBuilder` starts a lineto or a curve with no current point at the origin and
+        records nothing, which Rule 20 calls a defect even when the output is right.
 - [x] **AE-7** — **personal data fails closed, and the history is scanned.** Without the
       personal rules a commit is refused and the audit fails, where both skipped them; the
       audit scans the history and every commit message; a committed path that leads outside
@@ -1400,9 +1413,33 @@ enforcement and the ADR on its topic.
         an existing output, are refused by a test.
   - [ ] **AE-8b** — an inventory, per frontend, of what parses on opening a file and what
         only after a reader's act, each marked needed by default or gateable, in
-        ARCHITECTURE.md; what can be gated is gated.
+        ARCHITECTURE.md; what can be gated is gated. Three candidates are known by reading
+        (2026-10-29), none yet measured: `PdfDocument::open` runs
+        `give_missing_appearances` on every open (ADR-0120), so appearance layout runs
+        on any file before a caller asks for anything; `IngestionOptions::default()` runs
+        refinement (`active_refinement: true`); and `fepdf-mcp` builds with `render` by
+        default, 285 crates against 116 (its `Cargo.toml`, 2026-09-08), for a server
+        that may never draw. Each is listed with what would move if it were gated, not
+        gated on that list alone: appearances at open are a translation choice.
   - [ ] **AE-8c** — option combinations that silently weaken each other are measured, and
         each found is refused when the options are read.
+  - [ ] **AE-8d** — **a document's script runs to a bound.** `fepdf apply` and the MCP
+        operations run the form's calculation scripts in boa whenever a field changes
+        (`commands/apply.rs`, `tools/operations/mod.rs`). Read 2026-10-29: boa 0.21.1's
+        `RuntimeLimits` defaults the loop iteration limit to `u64::MAX`, no limit, and
+        nothing under `crates/` sets a limit, so `while (true) {}` in a `/C` action
+        is expected to hold the CLI or an MCP tool call indefinitely. First measure it:
+        a hand-built form whose calculation loops, run under a wall-clock timeout. Then
+        set loop, recursion and stack limits in `fepdf-script`'s context, and a
+        script stopped at one is a `Decision` under 12.6.3, as a calculation that does
+        not complete already is. *Done when* that form finishes with the decision
+        recorded, and the test hangs with the limits removed.
+  - [ ] **AE-8e** — **whether a document's script runs at all without being asked** is the
+        owner's decision, after AE-8d: today a field change in `apply` or over MCP runs
+        whatever JavaScript the file carries. The choice is between keeping that and
+        making it an explicit flag or tool argument; the second changes a default output
+        (computed fields stop updating), so it is weighed against the corpus's forms
+        before it is taken.
 
 ---
 

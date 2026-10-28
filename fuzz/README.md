@@ -12,6 +12,7 @@ ROADMAP Z-1 and AE-6. One target for each way the engine reads bytes a caller ha
 | `image_pages` | Makes a page of them as a picture: JPEG, PNG or TIFF |
 | `plain_text` | Sets them as plain text, read as UTF-8 with replacement |
 | `pkcs12` | Reads them as a `.p12`/`.pfx` file with a password |
+| `render_cpu` | Opens them as a document and draws its first page with Vello's CPU rasteriser, the one target that reaches Vello |
 
 A refusal is an answer. A panic, a hang past the per-input timeout, or an allocation past
 the memory limit is a finding, and becomes a test the way Z-2's did
