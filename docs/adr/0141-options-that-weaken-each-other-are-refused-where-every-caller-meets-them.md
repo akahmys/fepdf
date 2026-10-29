@@ -38,7 +38,9 @@ handler's fields. The library refused neither, so a caller built on the facade, 
 
 - `fepdf/tests/suite/option_combination_test.rs` holds each combination and the `Debug`
   output. Removing the checks fails four of its six tests.
-- Not examined: in `IngestionOptions`, `recipient_pkcs12` silently takes precedence over
-  `recipient`, and `sublime_metadata` does nothing without `active_refinement`. Opening
-  with the wrong credential fails rather than weakening anything, and metadata settling
-  is not a protection. ROADMAP AE-8g carries both.
+- Not examined at first: in `IngestionOptions`, `recipient_pkcs12` silently took
+  precedence over `recipient`, and `sublime_metadata` did nothing without
+  `active_refinement`. ROADMAP AE-8g then refused the first when the document is opened,
+  as `save_signed` refuses two signing identities. It left the second, because
+  `--no-refinement` alone sets that pair, and both the flag and the field already say
+  that metadata is not settled without refinement.

@@ -40,9 +40,8 @@ Overwritten at the end of every unit of work (PLANNING.md, "A unit of work"). Hi
 git.
 
 - **Done**: AE-1 to AE-7 (`fef916f`, `9fa3fe0`, `9105736`, `5521c15`); AE-8a
-  (`8d2f72a`); AE-8d (`a1a9a39`); AE-8c in this commit.
-- **Next**: AE-8b, AE-8e (the owner's decision), AE-8f, AE-8g, AE-6c; then AD-4 and
-  AD-5.
+  (`8d2f72a`); AE-8d (`a1a9a39`); AE-8c (`bd060c2`); AE-8g in this commit.
+- **Next**: AE-8b, AE-8e (the owner's decision), AE-8f, AE-6c; then AD-4 and AD-5.
 - **Unresolved, found 2026-10-26**: the visual regression's `constitution.pdf` page 1
   differs from its local baseline, with and without AE-6b's change, so it predates it;
   since when is not yet measured.
@@ -1434,9 +1433,11 @@ enforcement and the ADR on its topic.
         an owner password beside certificates left a partial file, and two signing
         identities used one silently; `SaveOptions::check` and `save_signed` refuse each
         before writing, and no options type prints a secret in `Debug`.
-  - [ ] **AE-8g** — `IngestionOptions`: `recipient_pkcs12` silently takes precedence over
-        `recipient`, and `sublime_metadata` does nothing without `active_refinement`.
-        Neither weakens a protection; each is refused or recorded once measured.
+  - [x] **AE-8g** — **two recipient identities are refused when opening.** Given both,
+        `recipient_pkcs12` was used and `recipient` ignored; the CLI refused the pair
+        and the facade did not. `sublime_metadata` without `active_refinement` stays:
+        `--no-refinement` alone sets exactly that, the flag says metadata is not
+        normalised, and the field says it requires refinement (ADR-0141).
   - [x] **AE-8d** — **a document's script runs to a bound.** `fepdf apply` and the MCP
         operations run the form's calculation scripts in boa whenever a field changes
         (`commands/apply.rs`, `tools/operations/mod.rs`). Read 2026-10-29: boa 0.21.1's

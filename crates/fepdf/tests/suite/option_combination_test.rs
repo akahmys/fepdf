@@ -106,3 +106,24 @@ fn a_password_is_not_printed_by_debug() {
         SignOptions { pkcs12: Some((Vec::new(), "hunter2".into())), ..SignOptions::default() };
     assert!(!format!("{sign:?}").contains("hunter2"));
 }
+
+#[test]
+fn two_recipient_identities_are_refused_when_opening() {
+    // AE-8g: the archive was used and the certificate and key ignored. Refused before
+    // either is decoded, so neither has to be real.
+    let bytes = fepdf_fixtures::assemble(&[
+        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>".to_string(),
+    ]);
+    let options = fepdf_model::ingest::IngestionOptions {
+        recipient: Some((b"a certificate".to_vec(), b"a key".to_vec())),
+        recipient_pkcs12: Some((b"an archive".to_vec(), "secret".into())),
+        ..Default::default()
+    };
+    let why = PdfDocument::open_with_options(bytes.into(), &options)
+        .err()
+        .expect("two identities are refused")
+        .to_string();
+    assert!(why.contains("not both"), "{why}");
+}

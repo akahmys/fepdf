@@ -348,6 +348,13 @@ fn refuse_if_locked_shut(
 fn recipient_identity(
     options: &IngestionOptions,
 ) -> crate::PdfResult<Option<crate::cms::RecipientIdentity>> {
+    // Both given, the archive was used and the certificate and key ignored (AE-8g).
+    if options.recipient_pkcs12.is_some() && options.recipient.is_some() {
+        return Err(crate::PdfError::Ingestion {
+            context: "Encryption".into(),
+            message: "open with a PKCS#12 archive or with a certificate and key, not both".into(),
+        });
+    }
     if let Some((pfx, password)) = &options.recipient_pkcs12 {
         return Ok(Some(crate::cms::RecipientIdentity::from_pkcs12(pfx, password)?));
     }
