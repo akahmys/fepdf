@@ -204,3 +204,4 @@ quietly wrong — which is the failure this log exists to make visible.
 | 0137 | [Personal data fails closed, the history is scanned, and no path leaves the project](0137-personal-data-fails-closed-and-the-history-is-scanned.md) | Rule 18; AE-7; amends 0130 |
 | 0138 | [A drawing the rasteriser cannot represent is left out, and the page says so](0138-a-drawing-the-rasteriser-cannot-represent-is-left-out-and-said.md) | AE-6b; amends 0136 |
 | 0139 | [The MCP server reaches only the roots it is given](0139-the-mcp-server-reaches-only-the-roots-it-is-given.md) | AE-8a |
+| 0140 | [A document's script runs to a bound](0140-a-documents-script-runs-to-a-bound.md) | AE-8d |

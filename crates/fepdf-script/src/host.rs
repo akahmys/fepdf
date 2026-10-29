@@ -3,7 +3,7 @@
 use boa_engine::context::HostHooks;
 use boa_engine::context::time::FixedClock;
 use boa_engine::property::Attribute;
-use boa_engine::{Context, JsResult, JsValue, NativeFunction, Source, js_string};
+use boa_engine::{Context, JsResult, JsValue, NativeFunction, Script, Source, js_string};
 use boa_gc::{Finalize, Trace};
 use fepdf::PdfDocument;
 use std::cell::{Cell, RefCell};
@@ -112,6 +112,57 @@ pub struct ScriptOutcome {
     pub alerts: Vec<String>,
 }
 
+/// How many iterations one loop in one call may make (AE-8d).
+///
+/// boa's default is `u64::MAX`, no limit. It counts per call frame, so it does not bound
+/// a script on its own — [`SLICES`] does that — but it is what stops a loop inside a
+/// function a builtin calls back, which runs outside the budget.
+const LOOP_LIMIT: u64 = 1_000_000;
+
+/// The cost boa runs between yields, and how many yields a script is given (AE-8d).
+///
+/// A document's script is the document's, and a document can be anyone's. boa counts a
+/// cost for every instruction and yields each time `SLICE` of it has run; after `SLICES`
+/// yields the script is abandoned. The bound is in instructions, not seconds, so the same
+/// script stops at the same place on every machine (RR-15's determinism rules).
+const SLICE: u32 = 10_000;
+const SLICES: u32 = 10_000;
+
+/// `source` as the body of a method of the Doc, called, so `this` is the document.
+///
+/// **A method call and not `Function.prototype.call`.** `.call` is a builtin, and boa
+/// runs whatever a builtin calls outside the budget [`evaluate_bounded`] counts, so the
+/// script ran unbudgeted inside it: measured, a branching recursion ran on past a minute
+/// with the budget in place, and stopped within it once called this way.
+fn as_method_of_the_document(source: &str) -> String {
+    format!(
+        "__fepdf_doc__.__fepdf_run__ = function () {{\n{source}\n}};\n__fepdf_doc__.__fepdf_run__();"
+    )
+}
+
+/// Evaluates `source` in `context`, abandoning it once it has run its budget.
+///
+/// # Errors
+/// [`ScriptError::DidNotComplete`] when the script throws, will not parse, reaches a
+/// runtime limit, or runs past its budget.
+fn evaluate_bounded(context: &mut Context, source: &str) -> Result<JsValue, ScriptError> {
+    use std::future::Future as _;
+    use std::task::Poll;
+    let script = Script::parse(Source::from_bytes(source.as_bytes()), None, context)
+        .map_err(|e| ScriptError::DidNotComplete(e.to_string()))?;
+    let mut run = std::pin::pin!(script.evaluate_async_with_budget(context, SLICE));
+    let mut poll = std::task::Context::from_waker(std::task::Waker::noop());
+    for _ in 0..SLICES {
+        if let Poll::Ready(done) = run.as_mut().poll(&mut poll) {
+            return done.map_err(|e| ScriptError::DidNotComplete(e.to_string()));
+        }
+    }
+    Err(ScriptError::DidNotComplete(format!(
+        "the script ran past its limit of {} instruction costs",
+        u64::from(SLICE) * u64::from(SLICES)
+    )))
+}
+
 /// Runs document scripts against a document.
 pub struct ScriptHost {
     handle: DocumentHandle,
@@ -144,10 +195,8 @@ impl ScriptHost {
         // function-scoped rather than global, so a document-level script cannot define a
         // helper for a *later* script this way. Nothing here runs two scripts yet; when
         // something does, this is the line to revisit.
-        let wrapped = format!("(function () {{\n{source}\n}}).call(__fepdf_doc__);");
-        context
-            .eval(Source::from_bytes(wrapped.as_bytes()))
-            .map_err(|e| ScriptError::DidNotComplete(e.to_string()))?;
+        let wrapped = as_method_of_the_document(source);
+        evaluate_bounded(&mut context, &wrapped)?;
         Ok(self.outcome.borrow().clone())
     }
 
@@ -171,10 +220,8 @@ impl ScriptHost {
         let mut context = self.context()?;
         self.install_event(&mut context, current)?;
         self.install_helpers(&mut context)?;
-        let wrapped = format!("(function () {{\n{source}\n}}).call(__fepdf_doc__);");
-        context
-            .eval(Source::from_bytes(wrapped.as_bytes()))
-            .map_err(|e| ScriptError::DidNotComplete(e.to_string()))?;
+        let wrapped = as_method_of_the_document(source);
+        evaluate_bounded(&mut context, &wrapped)?;
         let produced = context
             .eval(Source::from_bytes(b"String(event.value)"))
             .map_err(|e| ScriptError::DidNotComplete(e.to_string()))?;
@@ -200,6 +247,7 @@ impl ScriptHost {
             .host_hooks(Rc::new(UtcHost))
             .build()
             .map_err(|e| ScriptError::HostUnavailable(e.to_string()))?;
+        context.runtime_limits_mut().set_loop_iteration_limit(LOOP_LIMIT);
         self.install_app(&mut context)?;
         self.install_doc(&mut context)?;
         self.install_random(&mut context)?;

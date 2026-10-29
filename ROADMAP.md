@@ -39,9 +39,10 @@ as a disagreement rather than as current.
 Overwritten at the end of every unit of work (PLANNING.md, "A unit of work"). History is in
 git.
 
-- **Done**: AE-1 to AE-7 (`fef916f`, `9fa3fe0`, `9105736`, `5521c15`); AE-8a in this
-  commit.
-- **Next**: AE-8b to AE-8e, AE-6c; then AD-4 and AD-5.
+- **Done**: AE-1 to AE-7 (`fef916f`, `9fa3fe0`, `9105736`, `5521c15`); AE-8a
+  (`8d2f72a`); AE-8d in this commit.
+- **Next**: AE-8b, AE-8c, AE-8e (the owner's decision), AE-8f, AE-6c; then AD-4 and
+  AD-5.
 - **Unresolved, found 2026-10-26**: the visual regression's `constitution.pdf` page 1
   differs from its local baseline, with and without AE-6b's change, so it predates it;
   since when is not yet measured.
@@ -1428,7 +1429,7 @@ enforcement and the ADR on its topic.
         gated on that list alone: appearances at open are a translation choice.
   - [ ] **AE-8c** — option combinations that silently weaken each other are measured, and
         each found is refused when the options are read.
-  - [ ] **AE-8d** — **a document's script runs to a bound.** `fepdf apply` and the MCP
+  - [x] **AE-8d** — **a document's script runs to a bound.** `fepdf apply` and the MCP
         operations run the form's calculation scripts in boa whenever a field changes
         (`commands/apply.rs`, `tools/operations/mod.rs`). Read 2026-10-29: boa 0.21.1's
         `RuntimeLimits` defaults the loop iteration limit to `u64::MAX`, no limit, and
@@ -1438,7 +1439,17 @@ enforcement and the ADR on its topic.
         set loop, recursion and stack limits in `fepdf-script`'s context, and a
         script stopped at one is a `Decision` under 12.6.3, as a calculation that does
         not complete already is. *Done when* that form finishes with the decision
-        recorded, and the test hangs with the limits removed.
+        recorded, and the test hangs with the limits removed. Done 2026-10-29
+        ([ADR-0140](docs/adr/0140-a-documents-script-runs-to-a-bound.md)): an instruction
+        budget of 10^8 and a loop limit of a million. Three runaway scripts that each ran
+        past a minute now stop within about a second; the script had run inside
+        `Function.prototype.call`, outside any budget, until it was called as a method.
+  - [ ] **AE-8f** — **a recursion through a builtin's callback is not bounded.** boa runs
+        what `forEach`, a getter or `valueOf` calls synchronously, outside AE-8d's budget,
+        and has no interrupt. `g` calling itself twice through `[0, 0].forEach` to a
+        depth of 64 ran past a minute (measured 2026-10-29). It needs an interrupt in boa,
+        or the script run somewhere it can be stopped: a thread cannot be, and the
+        document is not `Send`.
   - [ ] **AE-8e** — **whether a document's script runs at all without being asked** is the
         owner's decision, after AE-8d: today a field change in `apply` or over MCP runs
         whatever JavaScript the file carries. The choice is between keeping that and
