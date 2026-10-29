@@ -25,6 +25,12 @@ impl PathBuilder {
         Self { path: BezPath::new(), current_point: None, subpath_start: None }
     }
 
+    /// Whether a subpath is open, so that a segment or `h` has somewhere to start.
+    #[must_use]
+    pub const fn has_current_point(&self) -> bool {
+        self.current_point.is_some()
+    }
+
     /// PDF `m`: begins a new subpath at (`x`, `y`).
     pub fn move_to(&mut self, x: f64, y: f64) {
         let p = Point::new(x, y);

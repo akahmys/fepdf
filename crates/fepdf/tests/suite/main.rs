@@ -79,6 +79,7 @@ mod outline_tree_test;
 mod page_decoration_test;
 mod page_selection_test;
 mod parser_twin_test;
+mod path_without_a_subpath_test;
 mod pattern_color_test;
 mod procset_test;
 #[cfg(feature = "render")]

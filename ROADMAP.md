@@ -40,8 +40,9 @@ Overwritten at the end of every unit of work (PLANNING.md, "A unit of work"). Hi
 git.
 
 - **Done**: AE-1 to AE-7 (`fef916f`, `9fa3fe0`, `9105736`, `5521c15`); AE-8a
-  (`8d2f72a`); AE-8d (`a1a9a39`); AE-8c (`bd060c2`); AE-8g in this commit.
-- **Next**: AE-8b, AE-8e (the owner's decision), AE-8f, AE-6c; then AD-4 and AD-5.
+  (`8d2f72a`); AE-8d (`a1a9a39`); AE-8c (`bd060c2`); AE-8g (`483a5e8`); AE-6c in this
+  commit.
+- **Next**: AE-8b, AE-8e (the owner's decision), AE-8f; then AD-4 and AD-5.
 - **Unresolved, found 2026-10-26**: the visual regression's `constitution.pdf` page 1
   differs from its local baseline, with and without AE-6b's change, so it predates it;
   since when is not yet measured.
@@ -1392,9 +1393,11 @@ enforcement and the ADR on its topic.
         page records how many under 8.3.4. `unrepresentable_transform_test.rs` builds such
         a glyph by hand and panics without the check; `render_cpu`, seeded with it and the
         check removed, found it within 60 s, and ran 13,938 inputs clean with it.
-  - [ ] **AE-6c** — **a path that starts without `m` is accepted silently** (8.5.2.1):
-        `PathBuilder` starts a lineto or a curve with no current point at the origin and
-        records nothing, which Rule 20 calls a defect even when the output is right.
+  - [x] **AE-6c** — **a path that starts without `m` is recorded** (8.5.2.1): `PathBuilder`
+        started a lineto or a curve with no current point at the origin, and ignored an
+        `h` with no subpath, recording neither. Each is now a violation naming the
+        operator and what was done instead; what is drawn is unchanged
+        (`path_without_a_subpath_test.rs`).
 - [x] **AE-7** — **personal data fails closed, and the history is scanned.** Without the
       personal rules a commit is refused and the audit fails, where both skipped them; the
       audit scans the history and every commit message; a committed path that leads outside
