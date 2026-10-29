@@ -547,15 +547,16 @@ fn calculating_form() -> Vec<u8> {
     )
 }
 
-/// **Setting a field runs the form's calculation order.**
+/// **Setting a field with `run_scripts` runs the form's calculation order.**
 ///
-/// It did not. `fepdf-script` executed ECMAScript and had done since Phase R, and nothing
-/// called `run_calculations` but its own tests, so every write through this server left
-/// the computed fields holding whatever the file had been saved with and recorded a
+/// It did not, before it was wired, and since ADR-0142 it runs only when asked.
+/// `fepdf-script` executed ECMAScript and had done since Phase R, and nothing called
+/// `run_calculations` but its own tests, so every write through this server left the
+/// computed fields holding whatever the file had been saved with and recorded a
 /// `Violation` of 12.6.3 saying so. Here `total` is `a + b`: writing 10 into `a` makes it
 /// 13, and left uncalculated it stays 0.
 #[test]
-fn setting_a_field_recalculates_what_is_computed_from_it() {
+fn setting_a_field_with_run_scripts_recalculates_what_is_computed_from_it() {
     let input = written("calc_in", &calculating_form());
     let output = out("calc_out");
 
@@ -565,6 +566,7 @@ fn setting_a_field_recalculates_what_is_computed_from_it() {
         field_name: "a".into(),
         value_text: Some("10".into()),
         value_bool: None,
+        run_scripts: true,
     })
     .expect("the field is set");
 

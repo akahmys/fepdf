@@ -206,3 +206,4 @@ quietly wrong — which is the failure this log exists to make visible.
 | 0139 | [The MCP server reaches only the roots it is given](0139-the-mcp-server-reaches-only-the-roots-it-is-given.md) | AE-8a |
 | 0140 | [A document's script runs to a bound](0140-a-documents-script-runs-to-a-bound.md) | AE-8d |
 | 0141 | [Options that weaken each other are refused where every caller meets them](0141-options-that-weaken-each-other-are-refused-where-every-caller-meets-them.md) | AE-8c |
+| 0142 | [A document's script runs over MCP only when asked](0142-a-documents-script-runs-over-mcp-only-when-asked.md) | AE-8e |

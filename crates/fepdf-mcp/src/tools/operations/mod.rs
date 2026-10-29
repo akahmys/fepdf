@@ -25,9 +25,20 @@ pub struct ApplyOperationArgs {
     pub output_path: String,
     /// The serialized Operation object in JSON.
     pub operation_json: String,
+    /// Run the form's own ECMAScript calculation order (/CO) after a SetFormFieldValue.
+    /// Off unless given: the document's code runs only when a caller asks for it.
+    #[serde(default)]
+    pub run_scripts: bool,
 }
 
-/// Applies `op`, and runs the form's calculation order when `op` changed a field value.
+/// Applies `op`, and runs the form's calculation order when `op` changed a field value
+/// and the caller asked for the document's scripts to run.
+///
+/// **The scripts are the document's code, and they ran on every field write until
+/// 2026-10-29** (ROADMAP AE-8e). A tool's caller is a model reading documents it did not
+/// write, and AE-8d's bound does not reach a recursion through a builtin's callback
+/// (AE-8f), so running them is now asked for with `run_scripts`. Not asked, nothing is
+/// declared, and the engine records the 12.6.3 violation naming the fields left stale.
 ///
 /// **12.6.3's cascade is the frontend's to run.** Setting a field value in a form that
 /// declares `/CO` is the start of a cascade — 12.6.3 names the example directly — and
@@ -54,12 +65,18 @@ pub struct ApplyOperationArgs {
 /// and then not running one is worse than never declaring it — the engine stops naming a
 /// staleness that is now real — so the failure is recorded where `apply` would have
 /// recorded it.
-fn apply_and_calculate(doc: PdfDocument, op: Operation) -> Result<DocumentHandle, McpError> {
+fn apply_and_calculate(
+    doc: PdfDocument,
+    op: Operation,
+    run_scripts: bool,
+) -> Result<DocumentHandle, McpError> {
     let changes_a_field = matches!(op, Operation::SetFormFieldValue { .. });
-    doc.inner().declare_script_processor();
+    if run_scripts {
+        doc.inner().declare_script_processor();
+    }
     let handle = DocumentHandle::new(doc);
     handle.with_mut(|d| d.apply(op)).map_err(|e| McpError::pdf("Operation failed", e))?;
-    if !changes_a_field {
+    if !changes_a_field || !run_scripts {
         return Ok(handle);
     }
     if let Err(why) = run_calculations(&handle, &ScriptEnvironment::default()) {
@@ -85,7 +102,7 @@ pub fn apply_operation_impl(args: ApplyOperationArgs) -> Result<String, McpError
     let doc =
         PdfDocument::open(Bytes::from(data)).map_err(|e| McpError::pdf("Failed to open PDF", e))?;
 
-    let handle = apply_and_calculate(doc, op)?;
+    let handle = apply_and_calculate(doc, op, args.run_scripts)?;
 
     let out = Path::new(&args.output_path);
     handle.with(|d| d.save_with_options(out, "2.0", &fepdf::SaveOptions::default())).map_err(

@@ -383,9 +383,9 @@ impl FepdfServer {
     #[tool(
         name = "apply_operation",
         description = "Applies any canonical fepdf Operation in JSON format to mutate a PDF \
-                       document. A SetFormFieldValue operation also runs the form's \
-                       calculation order, as set_form_field_value does; no other operation \
-                       runs the document's scripts."
+                       document. With run_scripts, a SetFormFieldValue operation also runs \
+                       the form's calculation order, as set_form_field_value does; no other \
+                       operation runs the document's scripts."
     )]
     pub async fn apply_operation(
         &self,
@@ -1022,9 +1022,10 @@ impl FepdfServer {
     #[tool(
         name = "set_form_field_value",
         description = "Fills or updates values in AcroForm interactive form fields. \
-                       If the form declares a calculation order (/CO), the document's own \
-                       ECMAScript then runs and may change other fields' values; this is \
-                       the only tool that runs it."
+                       If the form declares a calculation order (/CO) and run_scripts is \
+                       true, the document's own ECMAScript then runs and may change other \
+                       fields' values; without it the scripts do not run, and fields \
+                       computed from this one are left stale and recorded as such."
     )]
     pub async fn set_form_field_value(
         &self,

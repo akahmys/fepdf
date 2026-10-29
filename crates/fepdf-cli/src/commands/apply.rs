@@ -19,12 +19,13 @@ pub struct ApplyArgs {
     pub output: PathBuf,
     pub ops: Vec<String>,
     pub ops_file: Option<PathBuf>,
+    pub run_scripts: bool,
     pub ingest: IngestArgs,
     pub save: SaveArgs,
 }
 
 pub fn handle_apply(args: ApplyArgs) -> Result<()> {
-    let ApplyArgs { input, output, ops, ops_file, ingest, save } = args;
+    let ApplyArgs { input, output, ops, ops_file, run_scripts, ingest, save } = args;
     let operations = operations_from(&ops, ops_file.as_ref())?;
     println!("fepdf apply: {} operation(s) to {}", operations.len(), input.display());
 
@@ -34,7 +35,7 @@ pub fn handle_apply(args: ApplyArgs) -> Result<()> {
     let doc = PdfDocument::open_with_options(data.into(), &ingest_options)
         .map_err(|e| anyhow::anyhow!("{e:?}"))?;
 
-    let handle = apply_all(doc, operations)?;
+    let handle = apply_all(doc, operations, run_scripts)?;
 
     save.check()?;
     let save_options: fepdf::SaveOptions = save.try_into()?;
@@ -79,9 +80,19 @@ fn parse_operations(text: &str) -> Result<Vec<Operation>> {
 /// ones before it did — `apply` puts a failed operation back whole (ADR-0110), so nothing
 /// is left half-done. A field's value changing runs the form's calculations once, after
 /// all of them, as `fepdf-mcp` and the window do.
-pub fn apply_all(doc: PdfDocument, operations: Vec<Operation>) -> Result<DocumentHandle> {
-    let changes_a_field =
-        operations.iter().any(|op| matches!(op, Operation::SetFormFieldValue { .. }));
+///
+/// **Unless `run_scripts` is false** (`--no-scripts`, ROADMAP AE-8e): the scripts are the
+/// document's code, and a caller who did not write the file can decline to run it. Then
+/// nothing is declared, and the engine records the 12.6.3 violation naming the fields
+/// left stale. Here they run by default, since the person at the command line chose the
+/// file; `fepdf-mcp`, driven by a model reading documents, runs them only when asked.
+pub fn apply_all(
+    doc: PdfDocument,
+    operations: Vec<Operation>,
+    run_scripts: bool,
+) -> Result<DocumentHandle> {
+    let changes_a_field = run_scripts
+        && operations.iter().any(|op| matches!(op, Operation::SetFormFieldValue { .. }));
     if changes_a_field {
         doc.inner().declare_script_processor();
     }

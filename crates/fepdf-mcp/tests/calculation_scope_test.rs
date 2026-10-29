@@ -83,23 +83,41 @@ fn a_page_rotation_does_not_stamp_the_fixed_clock_into_a_date_field() {
     );
 }
 
-/// Setting a field value *is* 12.6.3's trigger, and the cascade still runs for it.
-#[test]
-fn setting_a_field_value_still_runs_the_cascade() {
+/// Writes `total` through `set_form_field_value`, with `run_scripts` when given.
+fn set_total(name: &str, run_scripts: Option<bool>) -> Vec<u8> {
     let file = form_that_calculates("total", "0", r"event.value = 2;");
-    let after = through_the_server(&file, "set", |input, output| {
-        let args = serde_json::from_value(serde_json::json!({
+    through_the_server(&file, name, |input, output| {
+        let mut args = serde_json::json!({
             "input_path": input,
             "output_path": output,
             "field_name": "total",
-            "value": "1"
-        }))
-        .expect("set args parse");
+            "value_text": "1"
+        });
+        if let Some(run) = run_scripts {
+            args["run_scripts"] = run.into();
+        }
+        let args = serde_json::from_value(args).expect("set args parse");
         fepdf_mcp::tools::set_form_field_value_impl(args).expect("the write succeeds");
-    });
+    })
+}
+
+/// Setting a field value *is* 12.6.3's trigger, and the cascade runs for it when asked.
+#[test]
+fn setting_a_field_value_runs_the_cascade_when_asked() {
     assert_eq!(
-        field_value(&after, "total").as_deref(),
+        field_value(&set_total("set", Some(true)), "total").as_deref(),
         Some("2"),
-        "the calculation order did not run after a field write"
+        "the calculation order did not run after a field write that asked for it"
+    );
+}
+
+/// **Not asked, the document's code does not run** (ROADMAP AE-8e): the value written
+/// stays, where the script would have replaced it with `2`.
+#[test]
+fn setting_a_field_value_leaves_the_scripts_unrun_unless_asked() {
+    assert_eq!(
+        field_value(&set_total("unasked", None), "total").as_deref(),
+        Some("1"),
+        "the document's script ran without being asked"
     );
 }

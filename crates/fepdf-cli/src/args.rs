@@ -410,6 +410,10 @@ pub enum EditSubcommands {
         /// A file holding an operation, or an array of them, as JSON; applied after --op
         #[arg(long, value_name = "FILE")]
         ops_file: Option<PathBuf>,
+        /// Leave the form's own ECMAScript calculation order (/CO) unrun after a field
+        /// changes; fields computed from it are left stale, and the output records it
+        #[arg(long)]
+        no_scripts: bool,
         /// Ingestion control options
         #[command(flatten)]
         ingest: IngestArgs,
@@ -877,6 +881,10 @@ pub enum PageEdit {
         /// A check box to clear, by name
         #[arg(long)]
         uncheck: Vec<String>,
+        /// Leave the form's own ECMAScript calculation order (/CO) unrun after a field
+        /// changes; fields computed from it are left stale, and the output records it
+        #[arg(long)]
+        no_scripts: bool,
     },
     /// Draw each annotation's appearance into the page's content and remove the annotations
     Flatten {

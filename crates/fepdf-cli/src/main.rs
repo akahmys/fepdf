@@ -73,12 +73,13 @@ async fn main() -> Result<()> {
         },
         Commands::Edit { sub } => match sub {
             EditSubcommands::Pages(page_edit) => pages::handle(page_edit)?,
-            EditSubcommands::Apply { input, output, ops, ops_file, ingest, save } => {
+            EditSubcommands::Apply { input, output, ops, ops_file, no_scripts, ingest, save } => {
                 apply::handle_apply(apply::ApplyArgs {
                     input,
                     output,
                     ops,
                     ops_file,
+                    run_scripts: !no_scripts,
                     ingest,
                     save,
                 })?;

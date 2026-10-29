@@ -40,9 +40,9 @@ Overwritten at the end of every unit of work (PLANNING.md, "A unit of work"). Hi
 git.
 
 - **Done**: AE-1 to AE-7 (`fef916f`, `9fa3fe0`, `9105736`, `5521c15`); AE-8a
-  (`8d2f72a`); AE-8d (`a1a9a39`); AE-8c (`bd060c2`); AE-8g (`483a5e8`); AE-6c in this
-  commit.
-- **Next**: AE-8b, AE-8e (the owner's decision), AE-8f; then AD-4 and AD-5.
+  (`8d2f72a`); AE-8d (`a1a9a39`); AE-8c (`bd060c2`); AE-8g (`483a5e8`); AE-6c
+  (`fd055a5`); AE-8e in this commit.
+- **Next**: AE-8b, AE-8f; then AD-4 and AD-5.
 - **Unresolved, found 2026-10-26**: the visual regression's `constitution.pdf` page 1
   differs from its local baseline, with and without AE-6b's change, so it predates it;
   since when is not yet measured.
@@ -1462,12 +1462,13 @@ enforcement and the ADR on its topic.
         depth of 64 ran past a minute (measured 2026-10-29). It needs an interrupt in boa,
         or the script run somewhere it can be stopped: a thread cannot be, and the
         document is not `Send`.
-  - [ ] **AE-8e** — **whether a document's script runs at all without being asked** is the
-        owner's decision, after AE-8d: today a field change in `apply` or over MCP runs
-        whatever JavaScript the file carries. The choice is between keeping that and
-        making it an explicit flag or tool argument; the second changes a default output
-        (computed fields stop updating), so it is weighed against the corpus's forms
-        before it is taken.
+  - [x] **AE-8e** — **a document's script runs over MCP only when asked.** The owner's
+        decision, 2026-10-29: `set_form_field_value` and `apply_operation` take
+        `run_scripts`, false unless given; `fill` and `apply` at the command line still
+        run them, and decline with `--no-scripts`. Either way, not running records the
+        12.6.3 violation naming the stale fields. Of the ten files in `samples/`, one has
+        a calculation order (`sample_02c.pdf`, measured with `qpdf --qdf`)
+        ([ADR-0142](docs/adr/0142-a-documents-script-runs-over-mcp-only-when-asked.md)).
 
 ---
 

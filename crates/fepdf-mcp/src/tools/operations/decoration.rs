@@ -137,6 +137,10 @@ pub struct SetFormFieldValueArgs {
     pub value_text: Option<String>,
     /// Boolean checkbox value to set.
     pub value_bool: Option<bool>,
+    /// Run the form's own ECMAScript calculation order (/CO) after writing the value.
+    /// Off unless given: the document's code runs only when a caller asks for it.
+    #[serde(default)]
+    pub run_scripts: bool,
 }
 
 fn parse_pos(pos: &str) -> DecorationPosition {
@@ -331,7 +335,13 @@ pub fn set_form_field_value_impl(args: SetFormFieldValueArgs) -> Result<String, 
     };
     let spec = FormFieldSpec { name: args.field_name, value: val };
     let op = Operation::SetFormFieldValue(spec);
-    execute_single_op(&args.input_path, &args.output_path, op, "Form field value updated")
+    super::page::execute_op(
+        &args.input_path,
+        &args.output_path,
+        op,
+        "Form field value updated",
+        args.run_scripts,
+    )
 }
 
 /// Arguments for `add_form_field`.

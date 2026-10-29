@@ -200,6 +200,27 @@ fn fill_sets_a_field_and_runs_the_calculations_that_read_it() {
     assert!(values.contains("42"), "the calculation ran: {values}");
 }
 
+/// `--no-scripts` writes the value and leaves the document's code unrun (ROADMAP AE-8e).
+#[test]
+fn fill_with_no_scripts_leaves_the_calculation_unrun() {
+    use fepdf_fixtures::{FormField, acroform};
+    let dir = Scratch::new("fill_no_scripts");
+    let form = acroform(
+        &[
+            FormField::new("a", "1"),
+            FormField::new("twice", "0")
+                .calculating(r"event.value = 2 * this.getField\('a'\).value;"),
+        ],
+        &[1],
+    );
+    let input = dir.file("in.pdf", &form);
+    edit(&["fill", s(&input), "-o", s(&dir.out()), "--text", "a=21", "--no-scripts"]);
+    let doc = PdfDocument::open(std::fs::read(dir.out()).expect("saved").into()).expect("opens");
+    let values = doc.export_xfdf_form().expect("xfdf");
+    assert!(values.contains("21"), "the value set: {values}");
+    assert!(!values.contains("42"), "the calculation ran anyway: {values}");
+}
+
 #[test]
 fn apply_takes_any_operation_as_json() {
     let dir = Scratch::new("apply");

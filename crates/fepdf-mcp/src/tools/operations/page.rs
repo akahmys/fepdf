@@ -112,11 +112,23 @@ pub(crate) fn execute_single_op(
     op: Operation,
     msg: &str,
 ) -> Result<String, McpError> {
+    execute_op(input_path, output_path, op, msg, false)
+}
+
+/// [`execute_single_op`], running the form's scripts after a field write when
+/// `run_scripts` says to.
+pub(crate) fn execute_op(
+    input_path: &str,
+    output_path: &str,
+    op: Operation,
+    msg: &str,
+    run_scripts: bool,
+) -> Result<String, McpError> {
     let data = fs::read(input_path).map_err(|e| format!("Failed to read input file: {e}"))?;
     let doc =
         PdfDocument::open(Bytes::from(data)).map_err(|e| McpError::pdf("Failed to open PDF", e))?;
 
-    let handle = super::apply_and_calculate(doc, op)?;
+    let handle = super::apply_and_calculate(doc, op, run_scripts)?;
 
     let out = Path::new(output_path);
     handle

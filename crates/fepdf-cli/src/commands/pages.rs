@@ -19,6 +19,17 @@ fn edit_with(
     verb: &str,
     build: impl FnOnce(usize) -> Result<Vec<Operation>>,
 ) -> Result<()> {
+    edit_running(io, verb, true, build)
+}
+
+/// [`edit_with`], running the form's scripts after a field changes when `run_scripts` says
+/// to.
+fn edit_running(
+    io: EditIo,
+    verb: &str,
+    run_scripts: bool,
+    build: impl FnOnce(usize) -> Result<Vec<Operation>>,
+) -> Result<()> {
     let EditIo { input, output, ingest, save } = io;
     let data =
         std::fs::read(&input).with_context(|| format!("Failed to read {}", input.display()))?;
@@ -27,7 +38,7 @@ fn edit_with(
         .map_err(|e| anyhow::anyhow!("{e:?}"))?;
     let page_count = doc.page_count().map_err(|e| anyhow::anyhow!("{e:?}"))?;
     let operations = build(page_count)?;
-    let handle = apply_all(doc, operations)?;
+    let handle = apply_all(doc, operations, run_scripts)?;
     save.check()?;
     let save_options: fepdf::SaveOptions = save.try_into()?;
     handle.with(|d| save_reporting_permissions(d, &output, &save_options))?;
@@ -71,8 +82,8 @@ pub fn handle(edit: PageEdit) -> Result<()> {
             let (pages, position) = (selection(pages.as_ref(), count)?, position_named(&position)?);
             Ok(vec![Operation::AddPageDecoration { pages, text, position, layer: None }])
         }),
-        PageEdit::Fill { io, text, choose, check, uncheck } => {
-            edit_with(io, "filled", |_| fills(&text, &choose, &check, &uncheck))
+        PageEdit::Fill { io, text, choose, check, uncheck, no_scripts } => {
+            edit_running(io, "filled", !no_scripts, |_| fills(&text, &choose, &check, &uncheck))
         }
         PageEdit::Flatten { io, pages } => edit_with(io, "flattened", |count| {
             Ok(vec![Operation::Flatten(selection(pages.as_ref(), count)?)])
