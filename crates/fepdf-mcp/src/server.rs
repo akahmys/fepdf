@@ -1,6 +1,7 @@
 //! MCP Server implementation and tool routing for fepdf.
 
 use crate::McpError;
+use crate::confine::Roots;
 use crate::tools::operations::vocabulary::{
     AddLtvInfoArgs, DeclareConformanceArgs, DuplicatePagesArgs, InsertFromArgs, ReorderBatchArgs,
     RetagArgs, UpgradeArgs, add_ltv_info_impl, declare_conformance_impl, duplicate_pages_impl,
@@ -35,15 +36,18 @@ use crate::tools::{
 };
 use rmcp::{
     ServiceExt,
-    handler::server::{ServerHandler, router::Router, wrapper::Parameters},
+    handler::server::{ServerHandler, wrapper::Parameters},
     tool, tool_handler, tool_router,
 };
 
 /// The fepdf MCP Server implementation.
 ///
 /// It provides comprehensive PDF operations, structural auditing, rendering,
-/// and accessibility tools via the Model Context Protocol.
-pub struct FepdfServer;
+/// and accessibility tools via the Model Context Protocol, reaching only the files under
+/// its [`Roots`].
+pub struct FepdfServer {
+    roots: Roots,
+}
 
 #[tool_handler(router = Self::all_tools())]
 #[expect(
@@ -61,6 +65,25 @@ impl ServerHandler for FepdfServer {
     /// capability from the response entirely: a client read a capability object naming
     /// tools alone and correctly concluded this server had no prompts and no resources.
     /// It was right. Both are served below, so both are declared here.
+    /// Checks every path the call names against the roots, then runs the tool.
+    ///
+    /// Written here rather than left to `#[tool_handler]`, which writes the same delegation
+    /// without the check when the impl has no `call_tool` of its own.
+    async fn call_tool(
+        &self,
+        request: rmcp::model::CallToolRequestParams,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::CallToolResult, rmcp::ErrorData> {
+        use rmcp::handler::server::tool::IntoCallToolResult as _;
+        if let Some(arguments) = &request.arguments
+            && let Err(refused) = self.roots.check(arguments)
+        {
+            return refused.into_call_tool_result();
+        }
+        let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
+        Self::all_tools().call(call).await
+    }
+
     fn get_info(&self) -> rmcp::model::ServerInfo {
         rmcp::model::ServerInfo::new(
             rmcp::model::ServerCapabilities::builder()
@@ -115,6 +138,11 @@ impl ServerHandler for FepdfServer {
         request: rmcp::model::ReadResourceRequestParams,
         _context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ReadResourceResult, rmcp::ErrorData> {
+        if let Some(path) = crate::resources::path_in(&request.uri) {
+            self.roots
+                .check_path("path", path)
+                .map_err(|why| rmcp::ErrorData::invalid_params(why.to_string(), None))?;
+        }
         let body = crate::resources::read(&request.uri)?;
         Ok(rmcp::model::ReadResourceResult::new(vec![rmcp::model::ResourceContents::text(
             body,
@@ -287,9 +315,10 @@ impl FepdfServer {
 
 #[tool_router]
 impl FepdfServer {
-    /// Creates a new instance of the fepdf MCP server.
-    pub fn new() -> Self {
-        Self
+    /// A server reaching the files under `roots`.
+    #[must_use]
+    pub const fn new(roots: Roots) -> Self {
+        Self { roots }
     }
 
     /// Performs a structural compliance audit of a PDF document.
@@ -808,7 +837,7 @@ impl FepdfServer {
     /// Moves, scales, turns or replaces one object a page draws.
     #[tool(
         name = "edit_object",
-        description = "Moves, scales, turns or replaces one object a page draws, named by the number `list_objects` gives it. Give exactly one of move_to (its lower left corner, in points), scale (about its centre), rotate_degrees (about its centre, anticlockwise) or replace_with (a JPEG file; images only). The edit is written around this one drawing of it, so the same image drawn elsewhere is not changed."
+        description = "Moves, scales, turns or replaces one object a page draws, named by the number `list_objects` gives it. Give exactly one of move_to (its lower left corner, in points), scale (about its centre), rotate_degrees (about its centre, anticlockwise) or replace_with_path (the path of a JPEG file; images only). The edit is written around this one drawing of it, so the same image drawn elsewhere is not changed."
     )]
     pub async fn edit_object(
         &self,
@@ -1077,31 +1106,27 @@ impl FepdfServer {
     }
 }
 
-impl Default for FepdfServer {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-/// Entry point for running the fepdf MCP server over stdio.
-pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
-    let server = FepdfServer::new();
-    let tools = FepdfServer::tool_router();
+/// Serves over stdio until the client closes it, reaching the files under the roots
+/// `args` name (`--root DIR`, repeatable, else the working directory; `--overwrite`).
+///
+/// **stdout is the protocol.** Anything else written there reaches the client as a
+/// malformed message, so the line saying what is served goes to stderr.
+///
+/// # Errors
+/// When `args` name no usable root, or the transport fails.
+pub async fn run_server(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
+    let roots = Roots::from_args(args)?;
     // Counted, not quoted. Each of these three read "24 Operation tools and
     // Resource/Prompt support": the router carried 36, and nothing served a resource or a
     // prompt at all.
-    let tool_count = tools.list_all().len();
+    let tool_count = FepdfServer::all_tools().list_all().len();
     let prompt_count = crate::prompts::catalogue().len();
     let template_count = crate::resources::templates().len();
-    let router = Router::new(server).with_tools(tools);
-
-    let transport = rmcp::transport::stdio();
-
-    println!(
+    eprintln!(
         "fepdf MCP Server starting on stdio with {tool_count} tools, {prompt_count} prompts \
-         and {template_count} resource templates..."
+         and {template_count} resource templates, reaching {roots}"
     );
-    router.serve(transport).await.map_err(|e| format!("Server error: {e}"))?;
-
+    // `serve` returns once the client has initialised; `waiting` is what keeps answering.
+    FepdfServer::new(roots).serve(rmcp::transport::stdio()).await?.waiting().await?;
     Ok(())
 }

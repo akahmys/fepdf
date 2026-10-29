@@ -59,7 +59,7 @@ fn list_objects_internal(args: ListObjectsArgs) -> McpResult<String> {
 }
 
 /// Arguments for `edit_object`. Exactly one of `move_to`, `scale`, `rotate_degrees` and
-/// `replace_with` is given.
+/// `replace_with_path` is given.
 #[derive(Deserialize, JsonSchema)]
 pub struct EditObjectArgs {
     /// Path to input PDF file.
@@ -77,7 +77,7 @@ pub struct EditObjectArgs {
     /// Turn it about its centre by this many degrees, anticlockwise.
     pub rotate_degrees: Option<f64>,
     /// Draw this JPEG file in its place. An image only.
-    pub replace_with: Option<String>,
+    pub replace_with_path: Option<String>,
 }
 
 /// Implementation of the edit_object tool.
@@ -92,13 +92,13 @@ pub fn edit_object_impl(args: EditObjectArgs) -> Result<String, McpError> {
     if let Some(degrees) = args.rotate_degrees {
         edits.push(XObjectEdit::Rotate { degrees });
     }
-    if let Some(path) = &args.replace_with {
+    if let Some(path) = &args.replace_with_path {
         let jpeg = fs::read(path).map_err(|e| format!("{path}: {e}"))?;
         edits.push(XObjectEdit::Replace { jpeg });
     }
     let [edit] = <[XObjectEdit; 1]>::try_from(edits).map_err(|given| {
         format!(
-            "give exactly one of move_to, scale, rotate_degrees and replace_with; {} were given",
+            "give exactly one of move_to, scale, rotate_degrees and replace_with_path; {} were given",
             given.len()
         )
     })?;

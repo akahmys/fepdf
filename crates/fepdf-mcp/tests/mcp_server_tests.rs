@@ -521,7 +521,11 @@ fn page_decoration_refuses_an_unparsable_selection() {
 #[test]
 fn the_server_declares_every_capability_it_serves() {
     use rmcp::handler::server::ServerHandler as _;
-    let capabilities = fepdf_mcp::FepdfServer.get_info().capabilities;
+    let capabilities = fepdf_mcp::FepdfServer::new(
+        fepdf_mcp::Roots::working_directory().expect("a working directory"),
+    )
+    .get_info()
+    .capabilities;
     assert!(capabilities.tools.is_some(), "tools");
     assert!(capabilities.prompts.is_some(), "prompts");
     assert!(capabilities.resources.is_some(), "resources");
@@ -1033,7 +1037,7 @@ fn edit_object_moves_what_list_objects_names() {
         move_to: Some((100.0, 120.0)),
         scale: None,
         rotate_degrees: None,
-        replace_with: None,
+        replace_with_path: None,
     })
     .expect("the tool runs");
     let moved = list_objects_impl(ListObjectsArgs { path: dest, page: 0 }).expect("it lists");
@@ -1059,7 +1063,7 @@ fn edit_object_refuses_two_edits_at_once() {
         move_to: Some((1.0, 1.0)),
         scale: Some(2.0),
         rotate_degrees: None,
-        replace_with: None,
+        replace_with_path: None,
     })
     .expect_err("refused")
     .to_string();

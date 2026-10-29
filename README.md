@@ -186,7 +186,7 @@ disagreement rather than reading as current.
 | `fepdf-render` | GPU vector rasteriser on Vello + wgpu |
 | `fepdf-cli` | The `fepdf` command-line binary |
 | `fepdf-gui` | Desktop application (egui, wgpu, Vello) with visual inspection and redaction |
-| `fepdf-mcp` | Model Context Protocol server for structural diagnostics and tooling |
+| `fepdf-mcp` | Model Context Protocol server over stdio, reaching only the files under `--root DIR` (default: the working directory) |
 | `fepdf-wasm` | WebAssembly bindings |
 | `fepdf-script` | ECMAScript for the scripts a document carries, translated into operations |
 | `fepdf-macros` | Compile-time procedural macros |

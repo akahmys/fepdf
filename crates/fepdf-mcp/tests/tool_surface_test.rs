@@ -109,3 +109,44 @@ fn the_review_router_is_merged() {
         assert!(served().iter().any(|name| name == tool), "{tool} is not served: {:?}", served());
     }
 }
+
+/// **A path the server cannot recognise is a path it does not confine** (AE-8a).
+///
+/// `confine.rs` finds a call's paths by their argument names, so an argument that holds a
+/// path under any other name reaches the file system unchecked. `edit_object` took the
+/// JPEG it draws as `replace_with` until this walked the schemas. An argument whose
+/// description speaks of a path or a file is a path key, or is named here as one that is
+/// not.
+#[test]
+fn every_argument_that_names_a_file_is_one_the_server_confines() {
+    const NOT_PATHS: [&str; 5] = ["mime_type", "element_handle", "remove_outside", "form", "text"];
+    let mentions = regex::Regex::new(r"(?i)\b(paths?|files?)\b").expect("the pattern compiles");
+    let mut unconfined = Vec::new();
+    for tool in FepdfServer::all_tools().list_all() {
+        let mut pending = vec![serde_json::Value::Object((*tool.input_schema).clone())];
+        while let Some(value) = pending.pop() {
+            let serde_json::Value::Object(map) = value else {
+                if let serde_json::Value::Array(items) = value {
+                    pending.extend(items);
+                }
+                continue;
+            };
+            if let Some(serde_json::Value::Object(properties)) = map.get("properties") {
+                for (key, schema) in properties {
+                    let said = schema.get("description").and_then(|d| d.as_str()).unwrap_or("");
+                    if mentions.is_match(said)
+                        && !fepdf_mcp::confine::is_path_key(key)
+                        && !NOT_PATHS.contains(&key.as_str())
+                    {
+                        unconfined.push(format!("{}.{key}", tool.name));
+                    }
+                }
+            }
+            pending.extend(map.into_iter().map(|(_, v)| v));
+        }
+    }
+    assert!(
+        unconfined.is_empty(),
+        "arguments naming a file under a name not confined: {unconfined:?}"
+    );
+}

@@ -39,8 +39,9 @@ as a disagreement rather than as current.
 Overwritten at the end of every unit of work (PLANNING.md, "A unit of work"). History is in
 git.
 
-- **Done**: AE-1 to AE-7 (`fef916f`, `9fa3fe0`, `9105736`); AE-6b in this commit.
-- **Next**: AE-8 (attack surface), AE-6c; then AD-4 and AD-5.
+- **Done**: AE-1 to AE-7 (`fef916f`, `9fa3fe0`, `9105736`, `5521c15`); AE-8a in this
+  commit.
+- **Next**: AE-8b to AE-8e, AE-6c; then AD-4 and AD-5.
 - **Unresolved, found 2026-10-26**: the visual regression's `constitution.pdf` page 1
   differs from its local baseline, with and without AE-6b's change, so it predates it;
   since when is not yet measured.
@@ -1406,11 +1407,15 @@ enforcement and the ADR on its topic.
       and `scripts/audit/paths.py` refuse a planted absolute and a planted `../` path, and
       found one rustdoc link in `crates/fepdf/src/lib.rs` that climbed out of the docs.
 - [ ] **AE-8** — **the attack surface, reduced where a default does not need it.**
-  - [ ] **AE-8a** — the MCP server reads and writes only under the roots it is given, and
+  - [x] **AE-8a** — the MCP server reads and writes only under the roots it is given, and
         overwrites an existing file only when asked; its tools took any path the process
         could reach, so text in a document addressed to the client could have it overwrite
         a file or embed a private one in a PDF. *Done when* a path outside the roots, and
-        an existing output, are refused by a test.
+        an existing output, are refused by a test. Done 2026-10-29
+        ([ADR-0139](docs/adr/0139-the-mcp-server-reaches-only-the-roots-it-is-given.md)):
+        `--root` and `--overwrite`, checked in `call_tool` and `read_resource`.
+        `stdio_test.rs`, the first test to drive the binary, found that it had answered
+        nothing past `initialize` and served 60 of its 70 tools.
   - [ ] **AE-8b** — an inventory, per frontend, of what parses on opening a file and what
         only after a reader's act, each marked needed by default or gateable, in
         ARCHITECTURE.md; what can be gated is gated. Three candidates are known by reading

@@ -66,6 +66,11 @@ pub(crate) fn templates() -> Vec<rmcp::model::ResourceTemplate> {
     .collect()
 }
 
+/// The file a resource `uri` names, when it is one of this server's.
+pub(crate) fn path_in(uri: &str) -> Option<&str> {
+    uri.strip_prefix(LOCAL_PREFIX)?.rsplit_once('/').map(|(path, _)| path)
+}
+
 /// Reads the resource `uri` names.
 ///
 /// # Errors

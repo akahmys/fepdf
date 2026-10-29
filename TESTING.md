@@ -123,6 +123,7 @@ grep -rn '```rust' crates/*/src --include='*.rs' | wc -l   # 0
     verified by adding a variant and watching `E0004`.
 - **`fepdf-mcp`**:
   - `tests/mcp_server_tests.rs`: Model Context Protocol server error display and schema validation.
+  - `tests/stdio_test.rs`: the binary, started and driven over stdio as a client drives it.
 
 ### The malformed corpus
 

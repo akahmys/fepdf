@@ -92,6 +92,8 @@ impl rmcp::handler::server::tool::IntoCallToolResult for McpError {
 /// Result type for MCP operations.
 pub type McpResult<T> = Result<T, McpError>;
 
+/// Where a tool call may read and write.
+pub mod confine;
 /// MCP prompts for accessibility audit and remediation.
 pub mod prompts;
 /// MCP resources for live inspection of PDF structures.
@@ -103,6 +105,7 @@ mod server;
 /// The library of tools available to the MCP server.
 pub mod tools;
 
+pub use confine::Roots;
 pub use server::{FepdfServer, run_server};
 
 #[cfg(test)]
