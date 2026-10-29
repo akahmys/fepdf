@@ -205,3 +205,4 @@ quietly wrong — which is the failure this log exists to make visible.
 | 0138 | [A drawing the rasteriser cannot represent is left out, and the page says so](0138-a-drawing-the-rasteriser-cannot-represent-is-left-out-and-said.md) | AE-6b; amends 0136 |
 | 0139 | [The MCP server reaches only the roots it is given](0139-the-mcp-server-reaches-only-the-roots-it-is-given.md) | AE-8a |
 | 0140 | [A document's script runs to a bound](0140-a-documents-script-runs-to-a-bound.md) | AE-8d |
+| 0141 | [Options that weaken each other are refused where every caller meets them](0141-options-that-weaken-each-other-are-refused-where-every-caller-meets-them.md) | AE-8c |

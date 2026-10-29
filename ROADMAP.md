@@ -40,8 +40,8 @@ Overwritten at the end of every unit of work (PLANNING.md, "A unit of work"). Hi
 git.
 
 - **Done**: AE-1 to AE-7 (`fef916f`, `9fa3fe0`, `9105736`, `5521c15`); AE-8a
-  (`8d2f72a`); AE-8d in this commit.
-- **Next**: AE-8b, AE-8c, AE-8e (the owner's decision), AE-8f, AE-6c; then AD-4 and
+  (`8d2f72a`); AE-8d (`a1a9a39`); AE-8c in this commit.
+- **Next**: AE-8b, AE-8e (the owner's decision), AE-8f, AE-8g, AE-6c; then AD-4 and
   AD-5.
 - **Unresolved, found 2026-10-26**: the visual regression's `constitution.pdf` page 1
   differs from its local baseline, with and without AE-6b's change, so it predates it;
@@ -1427,8 +1427,16 @@ enforcement and the ADR on its topic.
         default, 285 crates against 116 (its `Cargo.toml`, 2026-09-08), for a server
         that may never draw. Each is listed with what would move if it were gated, not
         gated on that list alone: appearances at open are a translation choice.
-  - [ ] **AE-8c** — option combinations that silently weaken each other are measured, and
-        each found is refused when the options are read.
+  - [x] **AE-8c** — option combinations that silently weaken each other are measured, and
+        each found is refused when the options are read. Done 2026-10-29
+        ([ADR-0141](docs/adr/0141-options-that-weaken-each-other-are-refused-where-every-caller-meets-them.md)):
+        an owner password or permissions without encryption saved an unprotected file,
+        an owner password beside certificates left a partial file, and two signing
+        identities used one silently; `SaveOptions::check` and `save_signed` refuse each
+        before writing, and no options type prints a secret in `Debug`.
+  - [ ] **AE-8g** — `IngestionOptions`: `recipient_pkcs12` silently takes precedence over
+        `recipient`, and `sublime_metadata` does nothing without `active_refinement`.
+        Neither weakens a protection; each is refused or recorded once measured.
   - [x] **AE-8d** — **a document's script runs to a bound.** `fepdf apply` and the MCP
         operations run the form's calculation scripts in boa whenever a field changes
         (`commands/apply.rs`, `tools/operations/mod.rs`). Read 2026-10-29: boa 0.21.1's

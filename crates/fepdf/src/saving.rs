@@ -135,6 +135,7 @@ impl PdfDocument {
         linearize: bool,
     ) -> PdfResult<Vec<Decision>> {
         written_version(version)?;
+        options.check()?;
         if options.dry_run {
             // Nothing was written, so nothing was lost.
             return Ok(Vec::new());
@@ -152,6 +153,7 @@ impl PdfDocument {
     /// As saving does.
     pub fn to_bytes(&self, options: &SaveOptions) -> PdfResult<Vec<u8>> {
         let mut bytes = Vec::new();
+        options.check()?;
         self.write_into(&mut bytes, "2.0", options, None, false)?;
         Ok(bytes)
     }
@@ -205,16 +207,12 @@ impl PdfDocument {
     /// The two are exclusive because a document has one `/Encrypt` and 7.6.4 and 7.6.5
     /// are different handlers. Refusing beats picking one: a caller that asked for both
     /// has a bug, and silently honouring whichever was checked first hides it.
+    /// [`SaveOptions::check`] refuses it, before anything is written.
     pub(super) fn apply_encryption<W: std::io::Write>(
         writer: &mut crate::writer::PdfWriter<'_, W>,
         options: &SaveOptions,
         decisions: &mut Vec<Decision>,
     ) -> PdfResult<()> {
-        if options.password.is_some() && !options.recipients.is_empty() {
-            return Err(PdfError::Crypto(
-                "a document is encrypted with a password or to certificates, not both".into(),
-            ));
-        }
         if let Some(password) = &options.password {
             let (handler, artifacts) = Self::encryption_for(password, options, decisions)?;
             writer.encrypt_with(handler, artifacts);
@@ -310,6 +308,15 @@ impl PdfDocument {
         options: &SaveOptions,
         sign_options: &SignOptions,
     ) -> PdfResult<Vec<Decision>> {
+        if sign_options.pkcs12.is_some()
+            && (sign_options.certificate.is_some() || sign_options.private_key.is_some())
+        {
+            // The archive was taken and the certificate and key ignored, so the file was
+            // signed by someone other than the caller may have meant (AE-8c).
+            return Err(PdfError::Crypto(
+                "sign with a PKCS#12 archive or with a certificate and key, not both".into(),
+            ));
+        }
         let identity = if let Some((pfx, password)) = &sign_options.pkcs12 {
             fepdf_model::cms::SigningIdentity::from_pkcs12(pfx, password)?
         } else {

@@ -68,7 +68,7 @@ impl std::fmt::Debug for IngestionOptions {
             .field("sublime_metadata", &self.sublime_metadata)
             .field("color_policy", &self.color_policy)
             .field("force_fallback", &self.force_fallback)
-            .field("password", &self.password)
+            .field("password", &self.password.is_some())
             .field("recipient", &self.recipient.is_some())
             .field("recipient_pkcs12", &self.recipient_pkcs12.is_some())
             .field("progress_callback", &self.progress_callback.is_some())

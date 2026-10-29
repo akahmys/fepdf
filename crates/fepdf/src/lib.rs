@@ -197,7 +197,7 @@ pub use fepdf_model::StringEncoding;
     clippy::struct_excessive_bools,
     reason = "each bool is an independent save option a caller sets"
 )]
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct SaveOptions {
     /// Whether to compress streams using FlateDecode.
     pub compress: bool,
@@ -279,7 +279,66 @@ impl Default for SaveOptions {
     }
 }
 
+/// Every field but the two passwords, which print as whether they are set: a `Debug`
+/// line reaches logs and panic messages (AE-8c).
+impl std::fmt::Debug for SaveOptions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SaveOptions")
+            .field("compress", &self.compress)
+            .field("compression_level", &self.compression_level)
+            .field("strip", &self.strip)
+            .field("password", &self.password.is_some())
+            .field("owner_password", &self.owner_password.is_some())
+            .field("recipients", &self.recipients.len())
+            .field("obj_stm", &self.obj_stm)
+            .field("lang", &self.lang)
+            .field("title", &self.title)
+            .field("author", &self.author)
+            .field("copyright", &self.copyright)
+            .field("creation_date", &self.creation_date)
+            .field("permissions", &self.permissions)
+            .field("string_encoding", &self.string_encoding)
+            .field("dry_run", &self.dry_run)
+            .field("stamped_at", &self.stamped_at)
+            .finish()
+    }
+}
+
 impl SaveOptions {
+    /// Refuses options that would silently weaken each other (ROADMAP AE-8c).
+    ///
+    /// Each was dropped without a word, so the file came out weaker than asked: an owner
+    /// password or permissions without encryption saved a file that opened with no
+    /// password and restricted nothing, and an owner password beside certificates was
+    /// ignored, since 7.6.5 has none. `fepdf-cli` and `fepdf-gui` each refused these in
+    /// their own code; this is where every caller meets them.
+    ///
+    /// # Errors
+    /// [`PdfError::Crypto`] naming the combination.
+    pub fn check(&self) -> PdfResult<()> {
+        let encrypted = self.password.is_some() || !self.recipients.is_empty();
+        let refuse = |why: &'static str| Err(PdfError::Crypto(why.into()));
+        if self.password.is_some() && !self.recipients.is_empty() {
+            return refuse("a document is encrypted with a password or to certificates, not both");
+        }
+        if self.owner_password.is_some() && self.password.is_none() {
+            return refuse(if encrypted {
+                "an owner password is the standard handler's (7.6.4); encryption to \
+                 certificates (7.6.5) has none"
+            } else {
+                "an owner password needs a password to encrypt with; without one the file \
+                 is not encrypted"
+            });
+        }
+        if self.permissions.is_some() && !encrypted {
+            return refuse(
+                "permissions live in /Encrypt (7.6.4.2), so they need a password or \
+                 certificates to encrypt with",
+            );
+        }
+        Ok(())
+    }
+
     /// The moment this save speaks for: `stamped_at`, or the clock.
     fn stamp(&self) -> u64 {
         self.stamped_at.unwrap_or_else(fepdf_model::metadata::seconds_now)
@@ -361,7 +420,7 @@ pub fn pdf_today() -> String {
 }
 
 /// Options for digitally signing a PDF document.
-#[derive(Debug, Clone, Default)]
+#[derive(Clone, Default)]
 pub struct SignOptions {
     /// Reason for signing.
     pub reason: Option<String>,
@@ -379,6 +438,22 @@ pub struct SignOptions {
     pub pkcs12: Option<(Vec<u8>, String)>,
     /// Page index (0-based) to place the signature widget.
     pub page_index: usize,
+}
+
+/// The key and the archive's password print as whether they are set (AE-8c).
+impl std::fmt::Debug for SignOptions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SignOptions")
+            .field("reason", &self.reason)
+            .field("location", &self.location)
+            .field("contact_info", &self.contact_info)
+            .field("name", &self.name)
+            .field("certificate", &self.certificate.is_some())
+            .field("private_key", &self.private_key.is_some())
+            .field("pkcs12", &self.pkcs12.is_some())
+            .field("page_index", &self.page_index)
+            .finish()
+    }
 }
 
 /// Summary of document properties and structural health.
