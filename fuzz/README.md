@@ -26,8 +26,9 @@ the memory limit is a finding, and becomes a test the way Z-2's did
 Once: `cargo install cargo-fuzz`. Then, from the repository root,
 [`scripts/test/fuzz.sh`](../scripts/test/fuzz.sh) runs each target for the seconds it is
 given (900 by default) and fails if one finds anything; `FUZZ_TARGETS=type1_program`
-runs one. It holds the flags. `.github/workflows/fuzz.yml` runs it every night at
-03:00 JST, keeps the corpus from one night to the next, and uploads what it finds.
+runs one. It holds the flags. `.github/workflows/fuzz.yml` runs it when started by
+hand (`gh workflow run fuzz.yml`), keeps the corpus from one run to the next, and uploads
+what it finds.
 
 ```bash
 ./scripts/test/fuzz.sh 900

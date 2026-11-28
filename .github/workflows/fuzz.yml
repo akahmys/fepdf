@@ -1,12 +1,11 @@
-name: Nightly Fuzz
+name: Fuzz
 
-# ROADMAP Z-1 and AE-6: the fuzzer, every night, twenty minutes a target, one job per
-# target so eight of them fit the time a job is allowed (TESTING.md F3, ADR-0136). What
+# ROADMAP Z-1 and AE-6: the fuzzer, run by hand, twenty minutes a target, one job per
+# target so eight of them fit the time a job is allowed (TESTING.md F3, ADR-0136,
+# ADR-0143). What
 # each does and why its flags are what they are is `fuzz/README.md`; the run itself is
 # `scripts/test/fuzz.sh`.
 on:
-  schedule:
-    - cron: "0 18 * * *" # 03:00 JST
   workflow_dispatch:
     inputs:
       seconds:
@@ -46,7 +45,7 @@ jobs:
       - name: Install cargo-fuzz
         run: cargo install cargo-fuzz --locked
 
-      # The corpus each night ends with is where the next one starts.
+      # The corpus each run ends with is where the next one starts.
       - name: Restore corpus
         uses: actions/cache@v4
         with:

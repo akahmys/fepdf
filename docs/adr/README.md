@@ -207,3 +207,4 @@ quietly wrong — which is the failure this log exists to make visible.
 | 0140 | [A document's script runs to a bound](0140-a-documents-script-runs-to-a-bound.md) | AE-8d |
 | 0141 | [Options that weaken each other are refused where every caller meets them](0141-options-that-weaken-each-other-are-refused-where-every-caller-meets-them.md) | AE-8c |
 | 0142 | [A document's script runs over MCP only when asked](0142-a-documents-script-runs-over-mcp-only-when-asked.md) | AE-8e |
+| 0143 | [The fuzzer runs when asked, not every night](0143-the-fuzzer-runs-when-asked-not-every-night.md) | amends 0136 |
