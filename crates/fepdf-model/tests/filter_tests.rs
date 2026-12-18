@@ -163,3 +163,36 @@ fn lzw_passes_its_decode_parms_through() {
     let out = decode_stream("LZWDecode", &encoded, Some(&parms), &arena).expect("decoded");
     assert_eq!(out.to_vec(), vec![45, 45, 45, 45, 45, 65, 45, 45, 45, 66]);
 }
+
+/// A `/JBIG2Globals` that names its own stream ends, rather than decoding itself until
+/// the stack runs out.
+///
+/// The globals are a stream with filters of their own, so decoding them asks for their
+/// parameters, which named the same stream again. Table 13 gives the globals no globals
+/// of theirs, so they are read one level down and no further.
+#[test]
+fn globals_that_name_their_own_stream_do_not_recurse() {
+    let data = "\x00\x01\x02\x03";
+    let bodies = [
+        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+        "<< /Type /Pages /Kids [] /Count 0 >>".to_string(),
+        format!(
+            "<< /Filter /JBIG2Decode /DecodeParms << /JBIG2Globals 3 0 R >> /Length {} >>\n\
+             stream\n{data}\nendstream",
+            data.len()
+        ),
+    ];
+    let doc = fepdf_model::document::Document::open(
+        fepdf_fixtures::assemble(&bodies).into(),
+        &fepdf_model::ingest::IngestionOptions::default(),
+    )
+    .expect("the fixture opens");
+    let arena = doc.arena();
+    let Some(Object::Stream(dh, stream)) = arena.get_object(fepdf_model::Handle::new(3)) else {
+        panic!("object 3 is the stream");
+    };
+    let raw = arena.get_stream_bytes(&stream).expect("its bytes");
+    let dict = arena.get_dict(dh).expect("its dictionary");
+    // Four bytes are not a JBIG2 page, so this fails; what matters is that it returns.
+    assert!(fepdf_model::filters::process_arena_filters(&raw, &dict, arena).is_err());
+}

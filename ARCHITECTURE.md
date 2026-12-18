@@ -57,11 +57,13 @@ checks each. This document says what the design
    │ Arena/Object · read ⇄ write   │─►│ CFF · TrueType   │
    │ normalisation                 │  │ CMap · AGL       │
    │ resource resolution (§4.1)  │  │ (knows no PDF)   │
-   └───────┬───────────────────────┘  └──────────────────┘
-           ▼
-   ┌───────────────┐
-   │ fepdf-syntax  │  lexer · crypto (no model types)
-   └───────────────┘
+   └───────┬───────────┬───────────┘  └──────────────────┘
+           ▼           ▼
+   ┌───────────────┐ ┌───────────────┐
+   │ fepdf-syntax  │ │ fepdf-codec   │
+   │ lexer · crypto│ │ 7.4 filters   │
+   └───────────────┘ └───────────────┘
+     neither knows a model type
 
    Beside the stack, for tests only: fepdf-fixtures — PDFs assembled by hand, a
    dev-dependency that depends on nothing (its `backend` feature reaches fepdf-content).
@@ -120,7 +122,8 @@ and `src/graphics/mesh.rs`.
 
 | Crate | Status | Responsibility |
 | :--- | :---: | :--- |
-| **`fepdf-syntax`** | ✅ | The byte layer: lexing and encryption/decryption. Depends on no model type, which is what lets the cryptography be reviewed on its own. Parsing and stream filters are *not* here — see `fepdf-model` below. |
+| **`fepdf-syntax`** | ✅ | The byte layer: lexing and encryption/decryption. Depends on no model type, which is what lets the cryptography be reviewed on its own. Parsing is *not* here — see `fepdf-model` below. |
+| **`fepdf-codec`** | ✅ | The stream filters of 7.4: bytes and resolved parameters in, bytes out. Depends on no model type; the model resolves `/DecodeParms` through the arena and calls it, which is what lets decoding sit below the model ([ADR-0144](docs/adr/0144-file-io-leaves-the-model-once-its-dependencies-point-one-way.md)). |
 | **`fepdf-font`** | ✅ | Font *programs*: CFF, TrueType, CMap, Adobe Glyph List, subset tags, reconstruction. Hardened against W/W2 out-of-bounds, CMap underflows (`e_val >= s_val`), and CID byte truncations. |
 | **`fepdf-model`** | ✅ | The document graph: `PdfArena`, `Handle<T>`, `Object`, page tree, metadata — and, since Phase A, the reader (7.5) and `writer.rs`. Hardened with pool overflow guards, cyclic `resolve` limits (`64`), and safe `Null` reference fallbacks. |
 | **`fepdf-content`** | ✅ | Content-stream interpreter, and the **`RenderBackend` contract** it drives (`TextGlyph`, `TextState`, `SMaskData`, path geometry). No GPU dependency. |

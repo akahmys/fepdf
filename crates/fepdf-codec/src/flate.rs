@@ -1,8 +1,8 @@
 //! FlateDecode Filter (ISO 32000-2:2020 Clause 7.4.4)
 
-use crate::PdfResult;
-use crate::error::PdfError;
-use crate::filters::{DecodingFilter, FilterContext, predictor};
+use crate::CodecError;
+use crate::CodecResult;
+use crate::{DecodingFilter, FilterContext, predictor};
 use bytes::Bytes;
 use flate2::read::ZlibDecoder;
 use std::io::Read;
@@ -13,18 +13,18 @@ const MAX_DECOMPRESSED_SIZE: u64 = 128 * 1024 * 1024; // 128 MB
 pub struct FlateFilter;
 
 impl DecodingFilter for FlateFilter {
-    fn decode(&self, input: &[u8], cx: &FilterContext<'_>) -> PdfResult<Bytes> {
-        let (params, arena) = (cx.params, cx.arena);
+    fn decode(&self, input: &[u8], cx: &FilterContext<'_>) -> CodecResult<Bytes> {
+        let params = cx.params;
         let mut decoder = ZlibDecoder::new(input).take(MAX_DECOMPRESSED_SIZE + 1);
         let mut decoded = Vec::new();
 
-        decoder.read_to_end(&mut decoded).map_err(|e| PdfError::Filter {
+        decoder.read_to_end(&mut decoded).map_err(|e| CodecError {
             filter: "FlateDecode".into(),
             message: format!("Flate decompression failed: {e}").into(),
         })?;
 
         if decoded.len() as u64 > MAX_DECOMPRESSED_SIZE {
-            return Err(PdfError::Filter {
+            return Err(CodecError {
                 filter: "FlateDecode".into(),
                 message: format!(
                     "Decompressed stream size exceeded limit of {MAX_DECOMPRESSED_SIZE} bytes"
@@ -35,7 +35,7 @@ impl DecodingFilter for FlateFilter {
 
         // Apply predictors if present in DecodeParms
         if let Some(p) = params {
-            decoded = predictor::apply_predictor(&decoded, p, arena)?;
+            decoded = predictor::apply_predictor(&decoded, p)?;
         }
 
         Ok(Bytes::from(decoded))

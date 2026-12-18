@@ -11,11 +11,9 @@
 //! decoder that ignores it produces plausible-looking rubbish rather than an error, which
 //! is the worst failure mode available here.
 
-use crate::PdfResult;
-use crate::arena::PdfArena;
-use crate::error::PdfError;
-use crate::filters::{DecodingFilter, FilterContext, predictor};
-use crate::object::Object;
+use crate::CodecError;
+use crate::CodecResult;
+use crate::{DecodingFilter, FilterContext, predictor};
 use bytes::Bytes;
 
 /// Matches `FlateDecode`'s ceiling: LZW can expand far more than it compresses, and a
@@ -29,23 +27,17 @@ const END_OF_DATA: u16 = 257;
 pub struct LzwFilter;
 
 impl DecodingFilter for LzwFilter {
-    fn decode(&self, input: &[u8], cx: &FilterContext<'_>) -> PdfResult<Bytes> {
-        let (params, arena) = (cx.params, cx.arena);
+    fn decode(&self, input: &[u8], cx: &FilterContext<'_>) -> CodecResult<Bytes> {
+        let params = cx.params;
         let early_change =
-            params.and_then(|p| int_param(p, arena, "EarlyChange")).unwrap_or(1).clamp(0, 1) as u16;
+            u16::from(params.and_then(|p| p.integer("EarlyChange")).unwrap_or(1).clamp(0, 1) == 1);
         let mut decoded = decode_lzw(input, early_change)?;
         // Table 8's predictors apply to LZW exactly as they do to Flate.
         if let Some(p) = params {
-            decoded = predictor::apply_predictor(&decoded, p, arena)?;
+            decoded = predictor::apply_predictor(&decoded, p)?;
         }
         Ok(Bytes::from(decoded))
     }
-}
-
-/// Reads `/DecodeParms` for one integer, when it is a dictionary that carries it.
-fn int_param(params: &Object, arena: &PdfArena, key: &str) -> Option<i64> {
-    let dict = arena.get_dict(params.resolve(arena).as_dict_handle()?)?;
-    dict.get(&arena.get_name_by_str(key)?)?.resolve(arena).as_integer()
 }
 
 /// The table of expansions, indexed by code.
@@ -58,7 +50,7 @@ struct Table {
 
 impl Table {
     fn new() -> Self {
-        let mut entries: Vec<Vec<u8>> = (0..=255u16).map(|b| vec![b as u8]).collect();
+        let mut entries: Vec<Vec<u8>> = (0..=255u8).map(|b| vec![b]).collect();
         entries.push(Vec::new()); // 256, clear
         entries.push(Vec::new()); // 257, end of data
         Self { entries }
@@ -69,7 +61,8 @@ impl Table {
     }
 
     fn len(&self) -> u16 {
-        self.entries.len() as u16
+        // At most 4,096 entries: the table is reset when it fills (7.4.4.2).
+        u16::try_from(self.entries.len()).unwrap_or(u16::MAX)
     }
 
     /// The width the *next* code will be read at.
@@ -86,7 +79,7 @@ impl Table {
     }
 }
 
-fn decode_lzw(input: &[u8], early_change: u16) -> PdfResult<Vec<u8>> {
+fn decode_lzw(input: &[u8], early_change: u16) -> CodecResult<Vec<u8>> {
     let mut table = Table::new();
     let mut out: Vec<u8> = Vec::new();
     let mut previous: Option<Vec<u8>> = None;
@@ -120,7 +113,7 @@ fn decode_lzw(input: &[u8], early_change: u16) -> PdfResult<Vec<u8>> {
 
         out.extend_from_slice(&entry);
         if out.len() > MAX_DECOMPRESSED_SIZE {
-            return Err(PdfError::Filter {
+            return Err(CodecError {
                 filter: "LZWDecode".into(),
                 message: format!("expanded past the limit of {MAX_DECOMPRESSED_SIZE} bytes").into(),
             });
@@ -137,8 +130,8 @@ fn decode_lzw(input: &[u8], early_change: u16) -> PdfResult<Vec<u8>> {
     Ok(out)
 }
 
-fn bad_code(code: u16) -> PdfError {
-    PdfError::Filter {
+fn bad_code(code: u16) -> CodecError {
+    CodecError {
         filter: "LZWDecode".into(),
         message: format!("code {code} names no table entry").into(),
     }
@@ -168,7 +161,8 @@ impl<'a> BitReader<'a> {
             value = (value << 1) | u32::from((byte >> shift) & 1);
             self.bit += 1;
         }
-        Some(value as u16)
+        // `width` is at most 12 (7.4.4.2), so the value fits.
+        u16::try_from(value).ok()
     }
 }
 

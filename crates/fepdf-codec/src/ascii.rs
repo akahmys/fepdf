@@ -9,16 +9,16 @@
 //! asked; among 242 external files, `/ASCIIHexDecode` appears in two and the abbreviation
 //! `/AHx` seven times in one more.
 
-use crate::PdfResult;
-use crate::error::PdfError;
-use crate::filters::{DecodingFilter, FilterContext};
+use crate::CodecError;
+use crate::CodecResult;
+use crate::{DecodingFilter, FilterContext};
 use bytes::Bytes;
 
 /// `ASCIIHexDecode` (7.4.2): pairs of hex digits, `>` ends the data.
 pub struct AsciiHexFilter;
 
 impl DecodingFilter for AsciiHexFilter {
-    fn decode(&self, input: &[u8], _cx: &FilterContext<'_>) -> PdfResult<Bytes> {
+    fn decode(&self, input: &[u8], _cx: &FilterContext<'_>) -> CodecResult<Bytes> {
         let mut out = Vec::with_capacity(input.len() / 2);
         let mut high: Option<u8> = None;
         for &byte in input {
@@ -29,7 +29,7 @@ impl DecodingFilter for AsciiHexFilter {
                 continue;
             }
             let Some(nibble) = hex_value(byte) else {
-                return Err(PdfError::Filter {
+                return Err(CodecError {
                     filter: "ASCIIHexDecode".into(),
                     message: format!("'{}' is not a hexadecimal digit", byte as char).into(),
                 });
@@ -61,7 +61,7 @@ fn hex_value(byte: u8) -> Option<u8> {
 pub struct Ascii85Filter;
 
 impl DecodingFilter for Ascii85Filter {
-    fn decode(&self, input: &[u8], _cx: &FilterContext<'_>) -> PdfResult<Bytes> {
+    fn decode(&self, input: &[u8], _cx: &FilterContext<'_>) -> CodecResult<Bytes> {
         let mut out = Vec::with_capacity(input.len() * 4 / 5);
         let mut group = [0u8; 5];
         let mut n = 0;
@@ -97,11 +97,11 @@ impl DecodingFilter for Ascii85Filter {
 }
 
 /// One base-85 digit, or an error naming the character that is not one.
-fn digit(byte: u8) -> PdfResult<u8> {
+fn digit(byte: u8) -> CodecResult<u8> {
     if (b'!'..=b'u').contains(&byte) {
         Ok(byte - b'!')
     } else {
-        Err(PdfError::Filter {
+        Err(CodecError {
             filter: "ASCII85Decode".into(),
             message: format!("'{}' is outside the base-85 alphabet", byte as char).into(),
         })
@@ -109,12 +109,12 @@ fn digit(byte: u8) -> PdfResult<u8> {
 }
 
 /// The last, possibly short, group.
-fn finish_group(out: &mut Vec<u8>, group: &mut [u8; 5], n: usize) -> PdfResult<()> {
+fn finish_group(out: &mut Vec<u8>, group: &mut [u8; 5], n: usize) -> CodecResult<()> {
     if n == 0 {
         return Ok(());
     }
     if n == 1 {
-        return Err(PdfError::Filter {
+        return Err(CodecError {
             filter: "ASCII85Decode".into(),
             message: "a final group of one character encodes no byte (7.4.3)".into(),
         });

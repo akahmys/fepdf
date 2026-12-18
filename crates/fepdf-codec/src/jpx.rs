@@ -18,25 +18,36 @@
 //! 0 — *ignore any alpha the codestream carries* — and for as long as that was the only
 //! behaviour, a file asking for 1 or 2 got the default silently and a transparent image
 //! was drawn opaque. [`decode_keeping_alpha`] is the other answer: the alpha comes back
-//! beside the colour, and the caller in [`crate::filters::decode_image`] turns it into
+//! beside the colour, and the model's `filters::decode_image` turns it into
 //! the soft mask the image dictionary said was in there.
 //!
 //! The two are one function with a flag rather than two decoders, because the split is
 //! the same work either way — `data_u8` interleaves every component, so an alpha channel
 //! is dropped or kept at the same place.
 
-use crate::PdfResult;
-use crate::error::PdfError;
-use crate::filters::{DecodingFilter, FilterContext};
-use crate::graphics::PixelFormat;
+use crate::CodecError;
+use crate::CodecResult;
+use crate::{DecodingFilter, FilterContext};
 use bytes::Bytes;
 use hayro_jpeg2000::{ColorSpace, DecodeSettings, DecoderContext, Image};
 
-/// The unit [`crate::filters::filter_for`] hands `/JPXDecode` to.
+/// How a JPEG 2000 image's samples are laid out: one byte per component, in the colour
+/// space the component count implies. The model maps it to its own pixel format.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Layout {
+    /// One component: grey.
+    Gray8,
+    /// Three components: RGB.
+    Rgb8,
+    /// Four components: CMYK.
+    Cmyk8,
+}
+
+/// The unit [`crate::filter_for`] hands `/JPXDecode` to.
 pub struct JpxFilter;
 
 impl DecodingFilter for JpxFilter {
-    fn decode(&self, input: &[u8], _cx: &FilterContext<'_>) -> PdfResult<Bytes> {
+    fn decode(&self, input: &[u8], _cx: &FilterContext<'_>) -> CodecResult<Bytes> {
         decode(input).map(|(samples, _)| samples)
     }
 }
@@ -49,7 +60,7 @@ impl DecodingFilter for JpxFilter {
 ///
 /// # Errors
 /// Fails when the codestream does not parse or decode.
-pub fn decode(input: &[u8]) -> PdfResult<(Bytes, PixelFormat)> {
+pub fn decode(input: &[u8]) -> CodecResult<(Bytes, Layout)> {
     decode_keeping_alpha(input, false).map(|(samples, format, _)| (samples, format))
 }
 
@@ -69,7 +80,7 @@ pub fn decode(input: &[u8]) -> PdfResult<(Bytes, PixelFormat)> {
 pub fn decode_keeping_alpha(
     input: &[u8],
     premultiplied: bool,
-) -> PdfResult<(Bytes, PixelFormat, Option<Bytes>)> {
+) -> CodecResult<(Bytes, Layout, Option<Bytes>)> {
     let image =
         Image::new(input, &DecodeSettings::default()).map_err(|e| refuse(&format!("{e:?}")))?;
     let colours = usize::from(image.color_space().num_channels());
@@ -116,7 +127,7 @@ fn unmultiply(channel: u8, opacity: u8) -> u8 {
 /// 7.4.9 permits for this filter and no other. Reading the header is cheap; decoding
 /// the image to find out how to read the image is not.
 #[must_use]
-pub fn layout(input: &[u8]) -> Option<PixelFormat> {
+pub fn layout(input: &[u8]) -> Option<Layout> {
     let image = Image::new(input, &DecodeSettings::default()).ok()?;
     format_of(image.color_space())
 }
@@ -126,17 +137,17 @@ pub fn layout(input: &[u8]) -> Option<PixelFormat> {
 /// An ICC-based or unknown space is taken by its *channel count*, because that is what
 /// decides how the samples are read — the same reasoning `[/ICCBased …]` gets in an
 /// image dictionary, where `/N` answers and the family name does not.
-fn format_of(space: &ColorSpace) -> Option<PixelFormat> {
+fn format_of(space: &ColorSpace) -> Option<Layout> {
     match space.num_channels() {
-        1 => Some(PixelFormat::Gray8),
-        3 => Some(PixelFormat::Rgb8),
-        4 => Some(PixelFormat::Cmyk8),
+        1 => Some(Layout::Gray8),
+        3 => Some(Layout::Rgb8),
+        4 => Some(Layout::Cmyk8),
         _ => None,
     }
 }
 
-fn refuse(why: &str) -> PdfError {
-    PdfError::Filter { filter: "JPXDecode".into(), message: why.to_string().into() }
+fn refuse(why: &str) -> CodecError {
+    CodecError { filter: "JPXDecode".into(), message: why.to_string().into() }
 }
 
 #[cfg(test)]
@@ -147,7 +158,7 @@ mod tests {
     #[test]
     fn a_stream_that_is_not_jpeg_2000_is_refused() {
         let err = decode(&[0xDE, 0xAD, 0xBE, 0xEF]).expect_err("not jpx");
-        let PdfError::Filter { filter, .. } = err else { panic!("a filter error") };
+        let CodecError { filter, .. } = err;
         assert_eq!(filter, "JPXDecode");
         assert!(layout(&[0xDE, 0xAD, 0xBE, 0xEF]).is_none());
     }
@@ -157,12 +168,12 @@ mod tests {
     #[test]
     fn the_layout_comes_from_the_codestream() {
         // A minimal SIZ: three components makes an RGB layout, one makes grey.
-        assert_eq!(format_of(&ColorSpace::Gray), Some(PixelFormat::Gray8));
-        assert_eq!(format_of(&ColorSpace::RGB), Some(PixelFormat::Rgb8));
-        assert_eq!(format_of(&ColorSpace::CMYK), Some(PixelFormat::Cmyk8));
+        assert_eq!(format_of(&ColorSpace::Gray), Some(Layout::Gray8));
+        assert_eq!(format_of(&ColorSpace::RGB), Some(Layout::Rgb8));
+        assert_eq!(format_of(&ColorSpace::CMYK), Some(Layout::Cmyk8));
         assert_eq!(
             format_of(&ColorSpace::Icc { profile: Vec::new(), num_channels: 1 }),
-            Some(PixelFormat::Gray8),
+            Some(Layout::Gray8),
             "an ICC space is read by its channel count, as `[/ICCBased …]` is by its /N"
         );
         assert_eq!(format_of(&ColorSpace::Unknown { num_channels: 2 }), None);

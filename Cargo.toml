@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/fepdf-syntax",
+    "crates/fepdf-codec",
     "crates/fepdf-model",
     "crates/fepdf-font",
     "crates/fepdf-content",
@@ -149,6 +150,7 @@ schemars = "1"
 
 # Internal Workspace Crates
 fepdf-syntax = { path = "crates/fepdf-syntax" }
+fepdf-codec = { path = "crates/fepdf-codec" }
 fepdf-model = { path = "crates/fepdf-model" }
 fepdf-font = { path = "crates/fepdf-font" }
 fepdf-content = { path = "crates/fepdf-content" }

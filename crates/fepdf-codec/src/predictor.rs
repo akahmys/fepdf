@@ -1,56 +1,45 @@
 //! PDF Predictor Functions (ISO 32000-2:2020 Clause 7.4.4.4)
 
-use crate::PdfResult;
-use crate::arena::PdfArena;
-use crate::error::PdfError;
-use crate::handle::Handle;
-use crate::object::{Object, PdfName};
-use std::collections::BTreeMap;
+use crate::CodecError;
+use crate::CodecResult;
+use crate::Params;
 
 /// Applies the specified predictor to the decoded data.
-pub fn apply_predictor(data: &[u8], params: &Object, arena: &PdfArena) -> PdfResult<Vec<u8>> {
-    let dict = params.as_dict_handle().and_then(|h| arena.get_dict(h)).ok_or_else(|| {
-        PdfError::Filter {
+///
+/// # Errors
+/// Fails when the parameters are not a dictionary, name a predictor Table 8 does not
+/// define, or describe rows the data does not hold.
+pub fn apply_predictor(data: &[u8], params: &Params) -> CodecResult<Vec<u8>> {
+    if matches!(params, Params::NotADictionary) {
+        return Err(CodecError {
             filter: "Predictor".into(),
             message: "Predictor params must be a dictionary".into(),
-        }
-    })?;
+        });
+    }
+    let dict = params;
 
-    let predictor = get_int_param(&dict, arena, "Predictor", 1);
+    let predictor = get_int_param(dict, "Predictor", 1);
 
     if predictor == 1 {
         return Ok(data.to_vec());
     }
 
     if (10..=15).contains(&predictor) {
-        return decode_png_predictor(data, &dict, arena);
+        return decode_png_predictor(data, dict);
     }
 
-    Err(PdfError::Filter {
+    Err(CodecError {
         filter: "Predictor".into(),
         message: format!("Unsupported predictor: {predictor}").into(),
     })
 }
 
-fn get_int_param(
-    dict: &BTreeMap<Handle<PdfName>, Object>,
-    arena: &PdfArena,
-    key: &str,
-    default: i64,
-) -> i64 {
-    arena
-        .get_name_by_str(key)
-        .and_then(|handle| dict.get(&handle))
-        .map(|obj| obj.resolve(arena).as_integer().unwrap_or(default))
-        .unwrap_or(default)
+fn get_int_param(dict: &Params, key: &str, default: i64) -> i64 {
+    dict.integer(key).unwrap_or(default)
 }
 
-fn decode_png_predictor(
-    data: &[u8],
-    dict: &BTreeMap<Handle<PdfName>, Object>,
-    arena: &PdfArena,
-) -> PdfResult<Vec<u8>> {
-    let invalid = |message: &str| PdfError::Filter {
+fn decode_png_predictor(data: &[u8], dict: &Params) -> CodecResult<Vec<u8>> {
+    let invalid = |message: &str| CodecError {
         filter: "PNGPredictor".into(),
         message: message.to_string().into(),
     };
@@ -58,9 +47,8 @@ fn decode_png_predictor(
     // wrapping. `/Columns 4294967295` overflowed `columns * colors * bpc` in a debug
     // build, and in a release build wrapped to a width that sized the two row buffers
     // below (ROADMAP Z-2, after a finding of PrintCraft's).
-    let positive = |key, default| {
-        usize::try_from(get_int_param(dict, arena, key, default)).ok().filter(|&v| v > 0)
-    };
+    let positive =
+        |key, default| usize::try_from(get_int_param(dict, key, default)).ok().filter(|&v| v > 0);
     let (Some(columns), Some(colors), Some(bpc)) =
         (positive("Columns", 1), positive("Colors", 1), positive("BitsPerComponent", 8))
     else {
@@ -81,7 +69,7 @@ fn decode_png_predictor(
         return Ok(Vec::new());
     }
     if stride > data.len() || !data.len().is_multiple_of(stride) {
-        return Err(PdfError::Filter {
+        return Err(CodecError {
             filter: "PNGPredictor".into(),
             message: "Invalid PNG predictor data length".into(),
         });
@@ -103,7 +91,7 @@ fn decode_png_predictor(
     Ok(out)
 }
 
-fn decode_row(tag: u8, input: &[u8], prev: &[u8], bpp: usize, out: &mut [u8]) -> PdfResult<()> {
+fn decode_row(tag: u8, input: &[u8], prev: &[u8], bpp: usize, out: &mut [u8]) -> CodecResult<()> {
     // A byte off either row reads as 0, which is what 7.4.4.4 gives the bytes left of
     // the first pixel and above the first row.
     let at = |row: &[u8], k: Option<usize>| k.and_then(|k| row.get(k)).copied().unwrap_or(0);
@@ -113,13 +101,13 @@ fn decode_row(tag: u8, input: &[u8], prev: &[u8], bpp: usize, out: &mut [u8]) ->
         let up_left = at(prev, j.checked_sub(bpp));
 
         let value = match tag {
-            0 => byte,                                                                   // None
-            1 => byte.wrapping_add(left),                                                // Sub
-            2 => byte.wrapping_add(up),                                                  // Up
-            3 => byte.wrapping_add(u16::midpoint(u16::from(left), u16::from(up)) as u8), // Average
-            4 => byte.wrapping_add(paeth(left, up, up_left)),                            // Paeth
+            0 => byte,                                        // None
+            1 => byte.wrapping_add(left),                     // Sub
+            2 => byte.wrapping_add(up),                       // Up
+            3 => byte.wrapping_add(u8::midpoint(left, up)),   // Average
+            4 => byte.wrapping_add(paeth(left, up, up_left)), // Paeth
             _ => {
-                return Err(PdfError::Filter {
+                return Err(CodecError {
                     filter: "PNGPredictor".into(),
                     message: format!("Invalid PNG predictor tag: {tag}").into(),
                 });

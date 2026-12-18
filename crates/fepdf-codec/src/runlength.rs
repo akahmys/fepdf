@@ -9,8 +9,8 @@
 //! same clause that the corpus does exercise. Leaving the one gap would make a file that
 //! is legal, simple and old fail for no reason a user could act on.
 
-use crate::PdfResult;
-use crate::filters::{DecodingFilter, FilterContext};
+use crate::CodecResult;
+use crate::{DecodingFilter, FilterContext};
 use bytes::Bytes;
 
 const END_OF_DATA: u8 = 128;
@@ -19,7 +19,7 @@ const END_OF_DATA: u8 = 128;
 pub struct RunLengthFilter;
 
 impl DecodingFilter for RunLengthFilter {
-    fn decode(&self, input: &[u8], _cx: &FilterContext<'_>) -> PdfResult<Bytes> {
+    fn decode(&self, input: &[u8], _cx: &FilterContext<'_>) -> CodecResult<Bytes> {
         let mut out = Vec::with_capacity(input.len() * 2);
         let mut i = 0;
         while let Some(&length) = input.get(i) {

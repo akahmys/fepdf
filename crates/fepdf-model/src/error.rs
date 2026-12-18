@@ -219,3 +219,9 @@ impl From<fepdf_font::FontError> for PdfError {
         PdfError::violation("9.9", err.to_string())
     }
 }
+
+impl From<fepdf_codec::CodecError> for PdfError {
+    fn from(e: fepdf_codec::CodecError) -> Self {
+        Self::Filter { filter: e.filter, message: e.message }
+    }
+}

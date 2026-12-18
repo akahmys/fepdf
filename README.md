@@ -181,6 +181,7 @@ disagreement rather than reading as current.
 | `fepdf-audit` | The PDF/UA audit against the Matterhorn Protocol, which judges a document and changes nothing |
 | `fepdf-model` | The engine: objects, arena, document graph, xref, reader and writer |
 | `fepdf-syntax` | Lexer and cryptographic primitives (RC4, AES-256, CMS signatures) |
+| `fepdf-codec` | The stream filters: Flate, LZW, DCT, JPEG 2000, CCITT, JBIG2 and the rest |
 | `fepdf-content` | Content-stream interpreter and backend rendering contract |
 | `fepdf-font` | Font programs: CFF, TrueType, CMap, subsetting, reconstruction |
 | `fepdf-render` | GPU vector rasteriser on Vello + wgpu |

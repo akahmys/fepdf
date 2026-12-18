@@ -1,15 +1,15 @@
 //! `/DCTDecode` (7.4.8) — a JPEG, in the colour space the image dictionary declares.
 
-use crate::PdfResult;
-use crate::error::PdfError;
-use crate::filters::{DecodingFilter, FilterContext};
+use crate::CodecError;
+use crate::CodecResult;
+use crate::{DecodingFilter, FilterContext};
 use bytes::Bytes;
 
-/// The unit [`crate::filters::filter_for`] hands `/DCTDecode` to.
+/// The unit [`crate::filter_for`] hands `/DCTDecode` to.
 pub struct JpegFilter;
 
 impl DecodingFilter for JpegFilter {
-    fn decode(&self, input: &[u8], _cx: &FilterContext<'_>) -> PdfResult<Bytes> {
+    fn decode(&self, input: &[u8], _cx: &FilterContext<'_>) -> CodecResult<Bytes> {
         decode_jpeg(input)
     }
 }
@@ -34,13 +34,13 @@ impl DecodingFilter for JpegFilter {
 /// **Not handled here**: Adobe writes CMYK JPEGs with inverted samples, and files
 /// carrying one usually say so with `/Decode [1 0 1 0 1 0 1 0]`. Reading `/Decode` is
 /// the image dictionary's job, not the filter's, and it is not done yet.
-pub(crate) fn decode_jpeg(input: &[u8]) -> PdfResult<Bytes> {
+pub(crate) fn decode_jpeg(input: &[u8]) -> CodecResult<Bytes> {
     use zune_core::bytestream::ZCursor;
     use zune_core::colorspace::ColorSpace;
     use zune_core::options::DecoderOptions;
     use zune_jpeg::JpegDecoder;
 
-    let fail = |what: &str, e: zune_jpeg::errors::DecodeErrors| PdfError::Filter {
+    let fail = |what: &str, e: zune_jpeg::errors::DecodeErrors| CodecError {
         filter: "DCTDecode".into(),
         message: format!("{what}: {e:?}").into(),
     };

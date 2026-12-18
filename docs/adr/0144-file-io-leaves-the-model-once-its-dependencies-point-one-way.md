@@ -80,3 +80,32 @@ The count is a grep, not the compiler's; a reference spelled any other way is no
   I/O crate, and the facade calls that.
 - A writer for another version has a place to go
   ([ADR-0145](0145-pdf-1-7-output-is-a-slot-not-a-feature.md)).
+
+## Amendment, AF-3 (2026-12-18)
+
+The codecs moved to `fepdf-codec`, and `silent_branches.py`'s exemption for
+`JpxFilter::format_of` moved with `jpx.rs`, from `crates/fepdf-model/src/filters/` to
+`crates/fepdf-codec/src/`. Pointing it back at the old path once made the count of
+silent arms go from 3 to 4 and reported the old entry as stale.
+
+What a codec is given changed shape on the way. It had been a `FilterContext` holding
+the raw `/DecodeParms` object and the arena, and each codec resolved what it read. It is
+now a `Params`: the integers, the booleans and, for `/JBIG2Globals` under `/JBIG2Decode`
+alone, the decoded stream, which the model's `filters` resolves before it calls a codec.
+Two things followed:
+
+- `/DecodeParms` given as an indirect reference inside an array of them reached the
+  predictor unresolved and was refused as not a dictionary, while LZW and CCITT
+  resolved the same value and read it. Every codec now sees it resolved.
+- CCITT interned each key it looked up into the arena. Nothing reads those names, and
+  it no longer does.
+
+- Decoding `/JBIG2Globals` had always gone back through the filters, and the codec had
+  done it out of the audit's sight. Once the model did it, Rule 6's check found the cycle,
+  and it was real: a globals stream that named itself overflowed the stack. The globals
+  are now read one level down and not from inside themselves, which Table 13 allows,
+  since it gives them no globals of their own. Removing that bound once made the new
+  test abort with a stack overflow.
+
+`golden_outputs.sh check --external` agreed with the baseline over 531 inputs, so none of
+these moved an output there.

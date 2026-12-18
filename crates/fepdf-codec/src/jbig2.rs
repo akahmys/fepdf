@@ -23,18 +23,17 @@
 //! `hayro-jbig2` reports blackness and `bilevel::Bitmap` stores whiteness, so
 //! the inversion happens where the two meet and nothing downstream has to know.
 
-use crate::PdfResult;
-use crate::error::PdfError;
-use crate::filters::bilevel::{self, Bitmap};
-use crate::filters::{DecodingFilter, FilterContext};
-use crate::object::Object;
+use crate::CodecError;
+use crate::CodecResult;
+use crate::bilevel::{self, Bitmap};
+use crate::{DecodingFilter, FilterContext};
 use bytes::Bytes;
 
-/// The unit [`crate::filters::filter_for`] hands `/JBIG2Decode` to.
+/// The unit [`crate::filter_for`] hands `/JBIG2Decode` to.
 pub struct Jbig2Filter;
 
 impl DecodingFilter for Jbig2Filter {
-    fn decode(&self, input: &[u8], cx: &FilterContext<'_>) -> PdfResult<Bytes> {
+    fn decode(&self, input: &[u8], cx: &FilterContext<'_>) -> CodecResult<Bytes> {
         // The globals are borrowed by the parsed image, so they outlive it here.
         let globals = globals_of(cx);
         decode(input, globals.as_deref())
@@ -46,7 +45,7 @@ impl DecodingFilter for Jbig2Filter {
 /// # Errors
 /// Fails when the segments do not parse or the page cannot be assembled — a truncated
 /// stream, or a page whose symbol dictionary is in globals that were not supplied.
-pub fn decode(input: &[u8], globals: Option<&[u8]>) -> PdfResult<Bytes> {
+pub fn decode(input: &[u8], globals: Option<&[u8]>) -> CodecResult<Bytes> {
     let image = hayro_jbig2::Image::new_embedded(input, globals)
         .map_err(|e| refuse(&format!("{e:?}"), globals.is_some()))?;
 
@@ -69,25 +68,17 @@ pub fn decode(input: &[u8], globals: Option<&[u8]>) -> PdfResult<Bytes> {
 
 /// The `/JBIG2Globals` stream from the decode parameters, decoded.
 ///
-/// The globals are a stream like any other and are usually `/FlateDecode`d themselves,
-/// so they go through the filter pipeline before they are JBIG2 segments.
+/// The globals are a stream like any other and are usually `/FlateDecode`d themselves;
+/// the model runs them through their own filters before it hands them here.
 fn globals_of(cx: &FilterContext<'_>) -> Option<Bytes> {
-    let arena = cx.arena;
-    let params = arena.get_dict(cx.params?.resolve(arena).as_dict_handle()?)?;
-    let entry = params.get(&arena.name("JBIG2Globals"))?;
-    let Object::Stream(dh, ref data) = entry.resolve(arena) else {
-        return None;
-    };
-    let raw = arena.get_stream_bytes(data).ok()?;
-    let dict = arena.get_dict(dh)?;
-    super::process_arena_filters(&raw, &dict, arena).ok()
+    cx.params?.stream("JBIG2Globals").cloned()
 }
 
 /// Says whether globals were supplied, because "this page decodes to nothing" and "this
 /// page's symbol dictionary was somewhere else" look identical without it.
-fn refuse(why: &str, had_globals: bool) -> PdfError {
+fn refuse(why: &str, had_globals: bool) -> CodecError {
     let globals = if had_globals { "with /JBIG2Globals" } else { "and no /JBIG2Globals was given" };
-    PdfError::Filter { filter: "JBIG2Decode".into(), message: format!("{why} ({globals})").into() }
+    CodecError { filter: "JBIG2Decode".into(), message: format!("{why} ({globals})").into() }
 }
 
 /// Adapts `hayro-jbig2`'s blackness to the bitmap's whiteness.
@@ -188,12 +179,12 @@ mod tests {
     #[test]
     fn a_stream_that_is_not_jbig2_says_whether_globals_were_supplied() {
         let err = decode(&[0xDE, 0xAD, 0xBE, 0xEF], None).expect_err("not jbig2");
-        let PdfError::Filter { filter, message } = err else { panic!("a filter error") };
+        let CodecError { filter, message } = err;
         assert_eq!(filter, "JBIG2Decode");
         assert!(message.contains("no /JBIG2Globals"), "{message}");
 
         let err = decode(&[0xDE, 0xAD, 0xBE, 0xEF], Some(&[])).expect_err("not jbig2");
-        let PdfError::Filter { message, .. } = err else { panic!("a filter error") };
+        let CodecError { message, .. } = err;
         assert!(message.contains("with /JBIG2Globals"), "{message}");
     }
 

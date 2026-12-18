@@ -48,7 +48,7 @@ RECORDED_ELSEWHERE = {
         "CFF standard SIDs 1..=95 are ASCII printable; non-standard SIDs are resolved via CFF charset tables",
     ("crates/fepdf-model/src/decrypt.rs", "Credentials::build_handler"):
         "ISO 32000-2 Table 20: unsupported /V returns None, causing Document::open to fail safely",
-    ("crates/fepdf-model/src/filters/jpx.rs", "JpxFilter::format_of"):
+    ("crates/fepdf-codec/src/jpx.rs", "JpxFilter::format_of"):
         "ISO 32000-2 7.4.9: unsupported channel count returns None, causing JpxFilter::decode to reject with PdfError::Filter",
     ("crates/fepdf-model/src/graphics/mesh.rs", "TriangleMesh::parse"):
         "ISO 32000-2 8.7.4.5.5-8: TriangleMesh specifically parses mesh stream types 4..=7; non-mesh types return None",

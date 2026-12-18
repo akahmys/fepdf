@@ -74,10 +74,6 @@
     reason = "AE-1b: 1 site predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
 )]
 #![expect(
-    clippy::redundant_pub_crate,
-    reason = "AE-1b: 4 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
-)]
-#![expect(
     clippy::ref_option,
     reason = "AE-1b: 3 sites predate this crate inheriting the workspace lints on 2026-10-25, and are taken in turn"
 )]

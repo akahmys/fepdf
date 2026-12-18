@@ -1,141 +1,151 @@
-//! PDF Stream Decoding Filters (ISO 32000-2:2020 Clause 7.4)
+//! PDF Stream Decoding Filters (ISO 32000-2:2020 Clause 7.4), as the model asks for them.
+//!
+//! The codecs are [`fepdf_codec`]'s, and see only bytes and resolved parameters. What is
+//! here is the step between a stream in the arena and a codec: reading `/Filter` and
+//! `/DecodeParms` out of the stream's dictionary, resolving the parameters through the
+//! arena, and decoding `/JBIG2Globals`, which is a stream of its own (ADR-0144).
 
 use crate::PdfResult;
 use crate::arena::PdfArena;
 use crate::error::PdfError;
 use crate::object::Object;
 use bytes::Bytes;
+use fepdf_codec::{FilterContext, Param, Params};
+use std::collections::BTreeMap;
 
 /// An object dictionary, spelt out because the type is otherwise unwieldy.
 use crate::access::Dict;
 
-pub mod ascii;
-pub(crate) mod bilevel;
-pub mod ccitt;
-pub mod flate;
-pub mod jbig2;
-pub mod jpeg;
-pub mod jpx;
-pub mod lzw;
-pub mod predictor;
-pub mod runlength;
+pub use fepdf_codec::{
+    DecodingFilter, ascii, ccitt, filter_for, flate, is_decoded, jbig2, jpeg, lzw, predictor,
+    runlength,
+};
 
-/// Whether this engine decodes a filter of this name.
-///
-/// Derived from [`filter_for`], so the census in `file_structure.rs` and the decoder can
-/// no longer disagree — they were two hand-kept lists with a test between them.
-#[must_use]
-pub fn is_decoded(filter_name: &str) -> bool {
-    filter_for(filter_name).is_some()
-}
+/// JPEG 2000 (7.4.10), with the layout the codestream gives as the model's pixel format.
+pub mod jpx {
+    use crate::PdfResult;
+    use crate::graphics::PixelFormat;
+    use bytes::Bytes;
+    use fepdf_codec::jpx::Layout;
 
-/// A trait for decoding PDF stream filters.
-/// What a filter is given besides its bytes.
-///
-/// The parameters and the arena were enough while every filter was a byte
-/// transformation. `CCITTFaxDecode` is not: `/Rows` defaults to the *image
-/// dictionary's* `/Height` (Table 12), which is a fact about the object the stream
-/// belongs to rather than about the filter. That one exception had already split the
-/// entry point into two functions and left two filters outside the trait; a context
-/// keeps the contract single, and gives `/JBIG2Globals` somewhere to arrive.
-#[derive(Clone, Copy)]
-pub struct FilterContext<'a> {
-    /// The stream's `/DecodeParms`, already resolved.
-    pub params: Option<&'a Object>,
-    /// The arena the stream lives in, for resolving what the parameters point at.
-    pub arena: &'a PdfArena,
-    /// The image dictionary's `/Height`, when the stream is an image's.
-    pub image_rows: Option<u32>,
-}
-
-impl<'a> FilterContext<'a> {
-    /// A context for a stream that is not an image's.
-    #[must_use]
-    pub fn new(params: Option<&'a Object>, arena: &'a PdfArena) -> Self {
-        Self { params, arena, image_rows: None }
+    /// The model's name for a layout the codec reports.
+    const fn pixel_format(layout: Layout) -> PixelFormat {
+        match layout {
+            Layout::Gray8 => PixelFormat::Gray8,
+            Layout::Rgb8 => PixelFormat::Rgb8,
+            Layout::Cmyk8 => PixelFormat::Cmyk8,
+        }
     }
 
-    /// The same context, told how tall the image is.
+    /// How a codestream's samples are laid out, without decoding it
+    /// ([`fepdf_codec::jpx::layout`]).
     #[must_use]
-    pub fn in_image(self, rows: Option<u32>) -> Self {
-        Self { image_rows: rows, ..self }
+    pub fn layout(input: &[u8]) -> Option<PixelFormat> {
+        fepdf_codec::jpx::layout(input).map(pixel_format)
     }
-}
 
-/// One filter of clause 7.4.
-///
-/// Every filter this engine decodes implements this, image codecs included, and
-/// [`filter_for`] is the only place a name is turned into one. That single mapping is
-/// what makes a codec swappable: replacing `CCITTFaxDecode` means writing another unit
-/// and changing one arm, with nothing outside `filters/` aware that it happened.
-pub trait DecodingFilter {
-    /// Decodes the input bytes according to the filter logic.
+    /// Decodes a codestream keeping its extra channel as a soft mask
+    /// ([`fepdf_codec::jpx::decode_keeping_alpha`]).
     ///
     /// # Errors
-    /// Fails when the input is not what this filter decodes.
-    fn decode(&self, input: &[u8], cx: &FilterContext<'_>) -> PdfResult<Bytes>;
+    /// Fails when the codestream does not parse or decode.
+    pub fn decode_keeping_alpha(
+        input: &[u8],
+        premultiplied: bool,
+    ) -> PdfResult<(Bytes, PixelFormat, Option<Bytes>)> {
+        let (samples, layout, mask) = fepdf_codec::jpx::decode_keeping_alpha(input, premultiplied)?;
+        Ok((samples, pixel_format(layout), mask))
+    }
 }
 
-/// The unit that decodes `filter_name`, or `None` when this engine has no decoder for it.
+/// One filter's `/DecodeParms`, resolved out of the arena for the codec.
 ///
-/// **The one list.** `is_decoded` used to be a second one, written out by hand beside
-/// this dispatch, and a test existed to catch them disagreeing — which is a test that
-/// exists because of a shape, not because of a risk. There is one shape now.
-#[must_use]
-pub fn filter_for(filter_name: &str) -> Option<&'static dyn DecodingFilter> {
-    Some(match filter_name {
-        "FlateDecode" | "Fl" => &flate::FlateFilter,
-        "LZWDecode" | "LZW" => &lzw::LzwFilter,
-        "ASCIIHexDecode" | "AHx" => &ascii::AsciiHexFilter,
-        "ASCII85Decode" | "A85" => &ascii::Ascii85Filter,
-        "RunLengthDecode" | "RL" => &runlength::RunLengthFilter,
-        "DCTDecode" | "DCT" => &jpeg::JpegFilter,
-        "CCITTFaxDecode" | "CCF" => &ccitt::CcittFilter,
-        "JBIG2Decode" => &jbig2::Jbig2Filter,
-        "JPXDecode" => &jpx::JpxFilter,
-        _ => return None,
-    })
+/// A dictionary or a stream's dictionary is read key by key, each value resolved; anything
+/// else is [`Params::NotADictionary`], which the predictor refuses as it always did. A
+/// stream value is decoded only where Table 13 puts one, `/JBIG2Globals` under
+/// `/JBIG2Decode`, and only when that filter runs, so a parameter dictionary that names
+/// a stream nothing reads costs nothing.
+///
+/// **Only at the top.** The globals are a stream with filters of their own, and Table 13
+/// gives them no globals of theirs; a `/JBIG2Globals` that named a JBIG2 stream whose
+/// parameters named it back recursed until the stack ran out, while the codec resolved
+/// it and the audit could not see the cycle. At `depth` 1 and below the entry is left
+/// unread.
+fn params_of(
+    filter_name: &str,
+    params: Option<&Object>,
+    arena: &PdfArena,
+    depth: usize,
+) -> Option<Params> {
+    let resolved = params?.resolve(arena);
+    let Some(dict) = resolved.as_dict_handle().and_then(|h| arena.get_dict(h)) else {
+        return Some(Params::NotADictionary);
+    };
+    let mut entries = BTreeMap::new();
+    for (key, value) in dict {
+        let Some(name) = arena.get_name(key) else { continue };
+        let value = value.resolve(arena);
+        let param = match value {
+            Object::Integer(i) => Param::Integer(i),
+            Object::Boolean(b) => Param::Boolean(b),
+            Object::Stream(dh, ref data)
+                if depth < GLOBALS_DEPTH
+                    && filter_name == "JBIG2Decode"
+                    && name.as_str() == "JBIG2Globals" =>
+            {
+                arena
+                    .get_stream_bytes(data)
+                    .ok()
+                    .zip(arena.get_dict(dh))
+                    .and_then(|(raw, dict)| decode_filters(&raw, &dict, arena, depth + 1).ok())
+                    .map_or(Param::Other, Param::Stream)
+            }
+            _ => Param::Other,
+        };
+        entries.insert(name.as_str().to_string(), param);
+    }
+    Some(Params::Dictionary(entries))
+}
+
+/// Decodes one filter, with its parameters as the document wrote them.
+fn decode_one(
+    filter_name: &str,
+    input: &[u8],
+    params: Option<&Object>,
+    arena: &PdfArena,
+    rows: Option<u32>,
+    depth: usize,
+) -> PdfResult<Bytes> {
+    let params = params_of(filter_name, params, arena, depth);
+    let cx = FilterContext::new(params.as_ref()).in_image(rows);
+    Ok(fepdf_codec::decode_with(filter_name, input, &cx)?)
 }
 
 /// Decodes one filter, for a stream that is not an image's.
 ///
 /// # Errors
-/// Propagates whatever the filter says about data it cannot decode.
+/// Fails when no filter of that name is decoded, and propagates whatever the filter says
+/// about data it cannot decode.
 pub fn decode_stream(
     filter_name: &str,
     input: &[u8],
     params: Option<&Object>,
     arena: &PdfArena,
 ) -> PdfResult<Bytes> {
-    decode_with(filter_name, input, &FilterContext::new(params, arena))
-}
-
-/// Decodes one filter in the context the stream sits in.
-///
-/// The whole dispatch: a name becomes a unit, and the unit decodes. Every arm that used
-/// to be here — a match with a `FlateFilter` in one branch, a helper for the byte
-/// transformations, an inline Zstd decoder, and two image codecs that had escaped
-/// the trait entirely — is now one unit each, listed in [`filter_for`].
-///
-/// # Errors
-/// Fails when no filter of that name is decoded, and propagates whatever the filter says
-/// about data it cannot decode.
-pub fn decode_with(filter_name: &str, input: &[u8], cx: &FilterContext<'_>) -> PdfResult<Bytes> {
-    // Table 6 gives every filter an abbreviation for use in inline images (7.8.6), and
-    // producers use them: `/AHx` appears seven times in one external file and `/A85` and
-    // `/LZW` once each. Only `Fl` and `DCT` were matched before, so a stream naming any
-    // of the others by its short name was refused for the wrong reason — not "this engine
-    // cannot decode that" but "this engine has not heard of that".
-    filter_for(filter_name)
-        .ok_or_else(|| PdfError::Filter {
-            filter: filter_name.to_string().into(),
-            message: format!("Unsupported filter: {filter_name}").into(),
-        })?
-        .decode(input, cx)
+    decode_one(filter_name, input, params, arena, None, 0)
 }
 
 /// Orchestrates multi-filter decoding for a stream dictionary.
 pub fn process_arena_filters(data: &[u8], dict: &Dict, arena: &PdfArena) -> PdfResult<Bytes> {
+    decode_filters(data, dict, arena, 0)
+}
+
+/// How deep a stream's parameters may send decoding into another stream: one level, the
+/// `/JBIG2Globals` of the stream being decoded, and none from inside those.
+const GLOBALS_DEPTH: usize = 1;
+
+/// [`process_arena_filters`], `depth` streams down from the one first asked for.
+fn decode_filters(data: &[u8], dict: &Dict, arena: &PdfArena, depth: usize) -> PdfResult<Bytes> {
     let filter_key = arena.intern_name(crate::object::PdfName::new("Filter"));
     let params_key = arena.intern_name(crate::object::PdfName::new("DecodeParms"));
     let rows = image_rows(dict, arena);
@@ -149,11 +159,11 @@ pub fn process_arena_filters(data: &[u8], dict: &Dict, arena: &PdfArena) -> PdfR
                 let name =
                     arena.get_name(h).ok_or_else(|| PdfError::internal("Filter name not found"))?;
                 let params = dict.get(&params_key).map(|o| o.resolve(arena));
-                let cx = FilterContext::new(params.as_ref(), arena).in_image(rows);
-                current_data = decode_with(name.as_str(), &current_data, &cx)?;
+                current_data =
+                    decode_one(name.as_str(), &current_data, params.as_ref(), arena, rows, depth)?;
             }
             Object::Array(h) => {
-                current_data = decode_filter_chain(&current_data, h, dict, arena, rows)?;
+                current_data = decode_filter_chain(&current_data, h, dict, arena, (rows, depth))?;
             }
             _ => {}
         }
@@ -169,7 +179,7 @@ fn decode_filter_chain(
     filters: crate::handle::Handle<Vec<Object>>,
     dict: &Dict,
     arena: &PdfArena,
-    rows: Option<u32>,
+    (rows, depth): (Option<u32>, usize),
 ) -> PdfResult<Bytes> {
     let params_key = arena.intern_name(crate::object::PdfName::new("DecodeParms"));
     let filters =
@@ -184,8 +194,7 @@ fn decode_filter_chain(
             let name =
                 arena.get_name(fh).ok_or_else(|| PdfError::internal("Filter name not found"))?;
             let p = params_arr.as_ref().and_then(|a| a.get(i));
-            let cx = FilterContext::new(p, arena).in_image(rows);
-            current_data = decode_with(name.as_str(), &current_data, &cx)?;
+            current_data = decode_one(name.as_str(), &current_data, p, arena, rows, depth)?;
         }
     }
     Ok(current_data)
@@ -275,8 +284,7 @@ pub fn decode_image(
             let (samples, _, mask) = jpx::decode_keeping_alpha(&current, premultiplied)?;
             return Ok(DecodedImage { samples, soft_mask: mask });
         }
-        let cx = FilterContext::new(params.as_ref(), arena).in_image(rows);
-        current = decode_with(name, &current, &cx)?;
+        current = decode_one(name, &current, params.as_ref(), arena, rows, 0)?;
     }
     Ok(DecodedImage { samples: current, soft_mask: None })
 }

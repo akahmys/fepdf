@@ -1,0 +1,27 @@
+[package]
+name = "fepdf-codec"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# The stream filters of 7.4, below the object model (ADR-0144). It must not depend on
+# `fepdf-model`: the model decodes through it, and a codec that read the arena for its
+# parameters is what tied decoding, and so the model, to file I/O.
+[dependencies]
+bytes.workspace = true
+thiserror.workspace = true
+flate2.workspace = true
+zune-jpeg.workspace = true
+zune-core.workspace = true
+hayro-ccitt.workspace = true
+hayro-jbig2.workspace = true
+hayro-jpeg2000.workspace = true
+
+[dev-dependencies]
+fax.workspace = true
+
+[lints]
+workspace = true

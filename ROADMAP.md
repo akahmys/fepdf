@@ -1567,7 +1567,7 @@ against the baseline; none is meant to move an output byte.
       `file_structure`, so it goes with the first two in AF-4. `inline_image`'s use of
       `parser` is not a back-reference, since `parser` stays in the model. The count is
       18 and 8.
-- [ ] **AF-3** — **decoding split from the arena** (4). `fepdf-model` [MODIFY]:
+- [x] **AF-3** — **decoding split from the arena** (4). `fepdf-model` [MODIFY]:
       `filters` becomes codecs that take bytes and parameters, and a thin step in the
       model that resolves `/DecodeParms` through the arena and calls them. The CCITT
       codec's use of `parser` and the JPX codec's of `graphics::PixelFormat` are cut
@@ -1575,6 +1575,13 @@ against the baseline; none is meant to move an output byte.
       `filters/jpx.rs` is named by `silent_branches.py`, so this step is a rule change
       and amends ADR-0144. *Done when* cargo builds `fepdf-codec` with no dependency on
       `fepdf-model`.
+      Done 2026-12-18. A codec is given resolved `Params` rather than the arena, the
+      model's `filters` keeps the step that resolves them and decodes `/JBIG2Globals`,
+      and `jpx::Layout` stands in for `graphics::PixelFormat`. The count is 13 and 8,
+      with `filters` no longer counted, since it stays in the model.
+      On the way, Rule 6 saw a cycle the codec had hidden: a `/JBIG2Globals` naming its
+      own stream overflowed the stack. It is bounded at one level, with a test that
+      aborts without the bound.
 - [ ] **AF-4** — **the ways in from bytes move to I/O** (11). `fepdf-model` [MODIFY]:
       `Document::open`'s body becomes a function in the I/O modules, and `catalog`'s and
       `interactive`'s readings from raw bytes go with it. `fepdf`, `fepdf-doc`,
