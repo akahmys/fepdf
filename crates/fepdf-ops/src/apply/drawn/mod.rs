@@ -25,6 +25,7 @@ pub mod widgets;
 mod words;
 
 use super::markup::{Area, appearance};
+use fepdf_model::access::{Entries, numbers_of};
 use fepdf_model::{Document, Handle, Object, PdfArena, PdfName, PdfResult};
 use std::collections::BTreeMap;
 
@@ -189,80 +190,25 @@ pub(super) fn merge_state(arena: &PdfArena, resources: &mut Dict, name: &str, st
     resources.insert(key, Object::Dictionary(arena.alloc_dict(states)));
 }
 
-/// An annotation dictionary, read as its tables define it.
-pub struct Entries<'a> {
-    arena: &'a PdfArena,
-    dict: &'a Dict,
+/// What drawing reads of an annotation beyond its entries one by one: `/Rect` as an area,
+/// the pen, the colours and `/RD`. The entries themselves are read by
+/// `fepdf_model::access::Entries`, which writing XFDF reads them by too.
+pub(super) trait Drawn {
+    /// `/Rect`, as an upright rectangle.
+    fn rect(&self) -> Option<Area>;
+    /// The pen Table 168 describes: `/BS`'s width and dashes, or the older `/Border`'s.
+    fn pen(&self) -> Pen;
+    /// `/C` as a colour operator, stroking or filling.
+    fn colour(&self, stroking: bool) -> Option<String>;
+    /// `/IC` as a filling colour operator.
+    fn interior(&self) -> Option<String>;
+    /// `/RD`, the differences Tables 177, 180 and 183 put between `/Rect` and what is
+    /// drawn: left, top, right, bottom.
+    fn inset(&self) -> [f64; 4];
 }
 
-impl<'a> Entries<'a> {
-    /// `dict`, read through `arena`.
-    pub const fn new(arena: &'a PdfArena, dict: &'a Dict) -> Self {
-        Self { arena, dict }
-    }
-
-    /// The arena the dictionary is in.
-    pub const fn arena(&self) -> &'a PdfArena {
-        self.arena
-    }
-
-    /// An entry as written: a reference stays a reference, which is what `/IRT` is.
-    pub fn written(&self, key: &str) -> Option<Object> {
-        self.dict.get(&self.arena.name(key)).cloned()
-    }
-
-    /// An entry, resolved.
-    pub fn get(&self, key: &str) -> Option<Object> {
-        self.dict.get(&self.arena.name(key)).map(|v| v.resolve(self.arena))
-    }
-
-    /// A name entry, as text.
-    pub fn name(&self, key: &str) -> Option<String> {
-        self.get(key)?.as_name().and_then(|n| self.arena.get_name_str(n))
-    }
-
-    /// A number entry.
-    pub fn number(&self, key: &str) -> Option<f64> {
-        self.get(key)?.as_f64()
-    }
-
-    /// A text string entry.
-    pub fn text(&self, key: &str) -> Option<String> {
-        super::fields::text_of(self.arena, &self.get(key)?)
-    }
-
-    /// An array of numbers, or empty.
-    pub fn numbers(&self, key: &str) -> Vec<f64> {
-        self.get(key).map_or_else(Vec::new, |v| numbers_in(self.arena, &v))
-    }
-
-    /// An array of arrays of numbers (`/InkList`, `/Path`), or empty.
-    pub fn arrays(&self, key: &str) -> Vec<Vec<f64>> {
-        let Some(outer) =
-            self.get(key).and_then(|v| v.as_array()).and_then(|a| self.arena.get_array(a))
-        else {
-            return Vec::new();
-        };
-        outer.iter().map(|inner| numbers_in(self.arena, &inner.resolve(self.arena))).collect()
-    }
-
-    /// The names of an array (`/LE`), or a single name as one.
-    pub fn names(&self, key: &str) -> Vec<String> {
-        match self.get(key) {
-            Some(Object::Name(n)) => self.arena.get_name_str(n).into_iter().collect(),
-            Some(Object::Array(a)) => self
-                .arena
-                .get_array(a)
-                .unwrap_or_default()
-                .iter()
-                .filter_map(|v| v.as_name().and_then(|n| self.arena.get_name_str(n)))
-                .collect(),
-            _ => Vec::new(),
-        }
-    }
-
-    /// `/Rect`, as an upright rectangle.
-    pub fn rect(&self) -> Option<Area> {
+impl Drawn for Entries<'_> {
+    fn rect(&self) -> Option<Area> {
         match self.numbers("Rect")[..] {
             [x0, y0, x1, y1] => Some(Area {
                 left: x0.min(x1),
@@ -274,14 +220,7 @@ impl<'a> Entries<'a> {
         }
     }
 
-    /// An entry from a sub-dictionary (`/BS /W`).
-    pub fn within(&self, outer: &str, key: &str) -> Option<Object> {
-        let dict = self.get(outer)?.as_dict_handle()?;
-        self.arena.dict_entry(dict, self.arena.name(key)).map(|v| v.resolve(self.arena))
-    }
-
-    /// The pen Table 168 describes: `/BS`'s width and dashes, or the older `/Border`'s.
-    pub(super) fn pen(&self) -> Pen {
+    fn pen(&self) -> Pen {
         let border = self.numbers("Border");
         let width = self
             .within("BS", "W")
@@ -289,36 +228,33 @@ impl<'a> Entries<'a> {
             .or_else(|| border.get(2).copied())
             .unwrap_or(1.0)
             .max(0.0);
-        let dashed = self.within("BS", "S").and_then(|s| s.as_name()) == Some(self.arena.name("D"));
+        let dashed =
+            self.within("BS", "S").and_then(|s| s.as_name()) == Some(self.arena().name("D"));
         let dashes = if dashed {
             let given =
-                self.within("BS", "D").map(|d| numbers_in(self.arena, &d)).unwrap_or_default();
+                self.within("BS", "D").map(|d| numbers_of(self.arena(), &d)).unwrap_or_default();
             Some(if given.is_empty() { vec![3.0] } else { given })
         } else {
             self.get("Border")
                 .and_then(|b| b.as_array())
-                .and_then(|a| self.arena.get_array(a))
+                .and_then(|a| self.arena().get_array(a))
                 .and_then(|items| {
-                    items.get(3).map(|d| numbers_in(self.arena, &d.resolve(self.arena)))
+                    items.get(3).map(|d| numbers_of(self.arena(), &d.resolve(self.arena())))
                 })
                 .filter(|d| !d.is_empty())
         };
         Pen { width, dashes }
     }
 
-    /// `/C` as a colour operator, stroking or filling.
-    pub(super) fn colour(&self, stroking: bool) -> Option<String> {
+    fn colour(&self, stroking: bool) -> Option<String> {
         colour_operator(&self.numbers("C"), stroking)
     }
 
-    /// `/IC` as a filling colour operator.
-    pub(super) fn interior(&self) -> Option<String> {
+    fn interior(&self) -> Option<String> {
         colour_operator(&self.numbers("IC"), false)
     }
 
-    /// `/RD`, the differences Tables 177, 180 and 183 put between `/Rect` and what is drawn:
-    /// left, top, right, bottom.
-    pub(super) fn inset(&self) -> [f64; 4] {
+    fn inset(&self) -> [f64; 4] {
         match self.numbers("RD")[..] {
             [l, t, r, b] => [l.max(0.0), t.max(0.0), r.max(0.0), b.max(0.0)],
             _ => [0.0; 4],
@@ -341,17 +277,6 @@ impl Pen {
         });
         format!("{:.2} w 1 J 1 j {dash}\n", self.width)
     }
-}
-
-/// The numbers of an array object.
-fn numbers_in(arena: &PdfArena, value: &Object) -> Vec<f64> {
-    value
-        .as_array()
-        .and_then(|a| arena.get_array(a))
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|n| n.resolve(arena).as_f64())
-        .collect()
 }
 
 /// A colour of 1, 3 or 4 components as `g`, `rg` or `k` (or their stroking forms); none

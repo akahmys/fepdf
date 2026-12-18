@@ -7,7 +7,7 @@
 //!
 //! [ADR-0089]: ../../../../../docs/adr/0089-a-face-is-embedded-only-where-it-permits-it.md
 
-use super::{Area, Drawing, Entries, local};
+use super::{Area, Drawing, Drawn, Entries, local};
 use fepdf_model::interpretation::Decision;
 use fepdf_model::{Document, Object, PdfResult};
 use std::fmt::Write as _;

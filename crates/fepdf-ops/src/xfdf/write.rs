@@ -3,7 +3,7 @@
 use super::{
     BORDER_STYLES, FLAGS, INTENTS, LISTS, NAMESPACE, NUMBERS, TEXTS, element_of, justification,
 };
-use crate::apply::drawn::Entries;
+use fepdf_model::access::Entries;
 use fepdf_model::interpretation::Decision;
 use fepdf_model::{Document, Handle, Object, PdfArena, PdfResult};
 use std::collections::BTreeMap;

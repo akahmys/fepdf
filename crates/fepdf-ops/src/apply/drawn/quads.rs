@@ -9,7 +9,7 @@
 //! lie to the left of that direction, the first edge is the foot; if to the right, it is
 //! the top.
 
-use super::{Area, Drawing, Entries, local, merge_state};
+use super::{Area, Drawing, Drawn, Entries, local, merge_state};
 use fepdf_model::Object;
 use std::fmt::Write as _;
 
@@ -47,8 +47,8 @@ pub(super) fn marking(entries: &Entries<'_>, area: Area, subtype: &str) -> Drawi
         // Multiplied, so the words it marks stay dark under it (11.3.5).
         let mut drawing = Drawing::of(String::new());
         let mut state = super::Dict::new();
-        state.insert(entries.arena.name("BM"), Object::Name(entries.arena.name("Multiply")));
-        merge_state(entries.arena, &mut drawing.resources, "GM", state);
+        state.insert(entries.arena().name("BM"), Object::Name(entries.arena().name("Multiply")));
+        merge_state(entries.arena(), &mut drawing.resources, "GM", state);
         content.push_str("/GM gs\n");
         content.push_str(&colour(false));
         for q in &quads {

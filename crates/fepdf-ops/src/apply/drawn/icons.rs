@@ -7,7 +7,7 @@
 //! it. An unknown name gets the subtype's default, as the tables say: Note, PushPin and
 //! Speaker.
 
-use super::{Area, Drawing, Entries};
+use super::{Area, Drawing, Drawn, Entries};
 use std::fmt::Write as _;
 
 /// A path in grid units, and whether it is filled rather than stroked.

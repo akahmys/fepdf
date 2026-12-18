@@ -96,8 +96,9 @@ fn lacking(doc: &Document) -> usize {
             let Some(handle) = annot.resolve(arena).as_dict_handle() else { continue };
             let dict = arena.get_dict(handle).unwrap_or_default();
             let entries = super::Entries::new(arena, &dict);
+            let point =
+                super::Drawn::rect(&entries).is_none_or(|a| a.width() <= 0.0 && a.height() <= 0.0);
             let widget = entries.name("Subtype").is_some_and(|s| s == "Widget");
-            let point = entries.rect().is_none_or(|a| a.width() <= 0.0 && a.height() <= 0.0);
             if widget && !point && !dict.contains_key(&arena.name("AP")) {
                 count += 1;
             }

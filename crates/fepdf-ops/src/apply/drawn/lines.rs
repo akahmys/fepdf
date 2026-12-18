@@ -1,7 +1,7 @@
 //! Lines and shapes: Line (Table 178), Square and Circle (Table 180), Polygon and PolyLine
 //! (Table 181), Ink (Table 185), and the line endings of Table 179.
 
-use super::{Area, Drawing, Entries, local};
+use super::{Area, Drawing, Drawn, Entries, local};
 use std::fmt::Write as _;
 
 /// A point in the annotation's own space.

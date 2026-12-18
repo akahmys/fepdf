@@ -183,6 +183,100 @@ pub fn text_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<String> {
     text_of(arena, &entry_at(arena, dict, key)?)
 }
 
+/// A dictionary read entry by entry, as its tables define it.
+///
+/// Drawing an annotation's appearance and writing it to XFDF read the same entries the
+/// same way, from two crates (ROADMAP AF-6), so the reading is here and the drawing's own
+/// readings (`/Rect` as an area, the pen) stay with the drawing.
+pub struct Entries<'a> {
+    arena: &'a PdfArena,
+    dict: &'a Dict,
+}
+
+impl<'a> Entries<'a> {
+    /// `dict`, read through `arena`.
+    pub const fn new(arena: &'a PdfArena, dict: &'a Dict) -> Self {
+        Self { arena, dict }
+    }
+
+    /// The arena the dictionary is in.
+    pub const fn arena(&self) -> &'a PdfArena {
+        self.arena
+    }
+
+    /// An entry as written: a reference stays a reference, which is what `/IRT` is.
+    pub fn written(&self, key: &str) -> Option<Object> {
+        self.dict.get(&self.arena.name(key)).cloned()
+    }
+
+    /// An entry, resolved.
+    pub fn get(&self, key: &str) -> Option<Object> {
+        self.dict.get(&self.arena.name(key)).map(|v| v.resolve(self.arena))
+    }
+
+    /// A name entry, as text.
+    pub fn name(&self, key: &str) -> Option<String> {
+        self.get(key)?.as_name().and_then(|n| self.arena.get_name_str(n))
+    }
+
+    /// A number entry.
+    pub fn number(&self, key: &str) -> Option<f64> {
+        self.get(key)?.as_f64()
+    }
+
+    /// A text string entry.
+    pub fn text(&self, key: &str) -> Option<String> {
+        text_of(self.arena, &self.get(key)?)
+    }
+
+    /// An array of numbers, or empty.
+    pub fn numbers(&self, key: &str) -> Vec<f64> {
+        self.get(key).map_or_else(Vec::new, |v| numbers_of(self.arena, &v))
+    }
+
+    /// An array of arrays of numbers (`/InkList`, `/Path`), or empty.
+    pub fn arrays(&self, key: &str) -> Vec<Vec<f64>> {
+        let Some(outer) =
+            self.get(key).and_then(|v| v.as_array()).and_then(|a| self.arena.get_array(a))
+        else {
+            return Vec::new();
+        };
+        outer.iter().map(|inner| numbers_of(self.arena, &inner.resolve(self.arena))).collect()
+    }
+
+    /// The names of an array (`/LE`), or a single name as one.
+    pub fn names(&self, key: &str) -> Vec<String> {
+        match self.get(key) {
+            Some(Object::Name(n)) => self.arena.get_name_str(n).into_iter().collect(),
+            Some(Object::Array(a)) => self
+                .arena
+                .get_array(a)
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|v| v.as_name().and_then(|n| self.arena.get_name_str(n)))
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// An entry from a sub-dictionary (`/BS /W`).
+    pub fn within(&self, outer: &str, key: &str) -> Option<Object> {
+        let dict = self.get(outer)?.as_dict_handle()?;
+        self.arena.dict_entry(dict, self.arena.name(key)).map(|v| v.resolve(self.arena))
+    }
+}
+
+/// The numbers of an array object, each resolved; empty for anything else.
+pub fn numbers_of(arena: &PdfArena, value: &Object) -> Vec<f64> {
+    value
+        .as_array()
+        .and_then(|a| arena.get_array(a))
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|n| n.resolve(arena).as_f64())
+        .collect()
+}
+
 #[cfg(test)]
 mod chains {
     //! 7.3.10 lets any value be written as a reference, so every accessor follows one.
