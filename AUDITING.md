@@ -35,9 +35,9 @@ in three places:
 
 | Where | Command | Reads |
 | :--- | :--- | :--- |
-| `scripts/hooks/pre-commit` | `betterleaks git --pre-commit --staged`, and `paths.py` | the staged change |
-| `scripts/hooks/commit-msg` | `betterleaks stdin` | the commit message |
-| the audit, Rule 18 | `betterleaks dir .`, `betterleaks git .` from `8d62800` on, and `paths.py` | the working tree and the history |
+| `scripts/hooks/pre-commit` | `betterleaks git --pre-commit --staged -c .betterleaks.toml`, and `paths.py` | the staged change |
+| `scripts/hooks/commit-msg` | `betterleaks stdin -c .betterleaks.toml` | the commit message |
+| the audit, Rule 18 | `betterleaks dir . -c .betterleaks.toml`, `betterleaks git . -c .betterleaks.toml` from `8d62800` on, and `paths.py` | the working tree and the history |
 
 The hooks are tracked and installed once per clone with
 `git config core.hooksPath scripts/hooks`. **They fail closed**: when `betterleaks` or the
@@ -53,6 +53,11 @@ it, and fails when it leaves the root ([ADR-0137](docs/adr/0137-personal-data-fa
 extends. That `[extend]` line is load-bearing: without it the file's own rules are the only
 ones, and it has none. The audit fails when fewer than a hundred rules load, so a config
 that drops it reads as a failure ([ADR-0130](docs/adr/0130-the-secret-scan-had-no-rules.md)).
+**Every scan names the file with `-c`**: betterleaks 1.10 reads a `.betterleaks.toml` in
+the scanned directory only when told to, and without it scans with the defaults alone,
+which meet the hundred. So the audit also feeds betterleaks a path the file's own rule
+must find, and fails when it is not found
+([ADR-0147](docs/adr/0147-the-secret-scan-names-its-config.md)).
 Four allowlists, each as narrow as it can be: build output and samples; interface labels
 that contain the word *password*; the two fixed passwords the encryption cross-checks
 encrypt their test files with; and, for the path rule only, the per-machine settings git

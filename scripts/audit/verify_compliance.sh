@@ -481,18 +481,28 @@ echo "[Rule 18] Checking for secrets and PII (betterleaks)..."
 # `.betterleaks.toml` must extend the default rules: without `[extend]` the file's own
 # rules are the only ones, and it has none, so this step scanned with zero rules and
 # passed every file (ADR-0130). The rule count is checked so that cannot recur unseen.
-rule18_rules=$(betterleaks config check 2>&1 | sed -nE 's/^OK: ([0-9]+) rules.*/\1/p')
+#
+# And the file is named on every scan: betterleaks 1.10 reads a `.betterleaks.toml` in the
+# scanned directory only when told to, so from 2026-11-05 every scan here and in the hooks
+# ran on the defaults alone, with no path rule and no allowlist, and the count above, which
+# the defaults meet, saw nothing (ADR-0147). The canary is a path the file's own rule must
+# find, built here so that this script does not hold one.
+BL_CONFIG=.betterleaks.toml
+rule18_rules=$(betterleaks config check -c "$BL_CONFIG" 2>&1 | sed -nE 's/^OK: ([0-9]+) rules.*/\1/p')
 if [ "${rule18_rules:-0}" -lt 100 ]; then
-    echo "  FAIL: betterleaks loaded ${rule18_rules:-no} rules from .betterleaks.toml"; ERROR=1
+    echo "  FAIL: betterleaks loaded ${rule18_rules:-no} rules from $BL_CONFIG"; ERROR=1
 fi
-betterleaks dir . --no-banner --redact || ERROR=1
-# The history too, with the default rules: a commit made with --no-verify skipped the
+if printf '/%s/canary/project\n' Users | betterleaks stdin --no-banner --redact -c "$BL_CONFIG" >/dev/null 2>&1; then
+    echo "  FAIL: $BL_CONFIG's own rule did not fire, so the file is not what was scanned with"; ERROR=1
+fi
+betterleaks dir . --no-banner --redact -c "$BL_CONFIG" || ERROR=1
+# The history too, with the same rules: a commit made with --no-verify skipped the
 # hooks (ADR-0137). From RULE18_HISTORY_FROM on, because sixteen commits up to it carry
 # absolute paths into the owner's home directory and are already public; rewriting them is
 # the owner's decision, as the personal data before RULE18_PERSONAL_FROM is.
 RULE18_HISTORY_FROM=8d62800
 if git rev-parse --verify -q HEAD >/dev/null; then
-    betterleaks git . --no-banner --redact --log-opts="$RULE18_HISTORY_FROM..HEAD" >/dev/null 2>&1 \
+    betterleaks git . --no-banner --redact -c "$BL_CONFIG" --log-opts="$RULE18_HISTORY_FROM..HEAD" >/dev/null 2>&1 \
         || { echo "  FAIL: a secret or a path outside the project in the history"; ERROR=1; }
 fi
 python3 scripts/audit/paths.py || ERROR=1

@@ -9,7 +9,10 @@ if ! command -v betterleaks >/dev/null 2>&1; then
     echo "pre-commit: betterleaks is not installed; refusing to commit unscanned." >&2
     exit 1
 fi
-betterleaks git --pre-commit --staged --no-banner --redact
+# The project's rules are named, not found: betterleaks 1.10 reads a `.betterleaks.toml`
+# in the scanned directory only when told to, and without it scanned with its defaults
+# alone, so no path rule and no allowlist (ADR-0147).
+betterleaks git --pre-commit --staged --no-banner --redact -c .betterleaks.toml
 
 # Personal data, by rules kept outside every repository: a committed rule naming a
 # person leaks the name it protects (ADR-0130).
