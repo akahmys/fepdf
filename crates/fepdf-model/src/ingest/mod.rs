@@ -307,7 +307,7 @@ impl Ingestor {
 
         let mut all_issues = Vec::new();
         for (number, refined, mut issues) in refined_results {
-            let committed = crate::refine::commit_to_arena(arena, refined, 0);
+            let committed = crate::object::refined::commit_to_arena(arena, refined, 0);
             arena.set_object(Handle::new(number), committed);
             all_issues.append(&mut issues);
         }

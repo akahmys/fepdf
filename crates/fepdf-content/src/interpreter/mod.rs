@@ -517,9 +517,9 @@ impl<'a> Interpreter<'a> {
             Command::RawOperator { name, operands } => {
                 fn ir_to_refined(
                     ir: &fepdf_model::object::sublimation::IrObject,
-                ) -> fepdf_model::refine::RefinedObject {
+                ) -> fepdf_model::object::refined::RefinedObject {
+                    use fepdf_model::object::refined::RefinedObject;
                     use fepdf_model::object::sublimation::IrObject;
-                    use fepdf_model::refine::RefinedObject;
                     match ir {
                         IrObject::Boolean(b) => RefinedObject::Boolean(*b),
                         IrObject::Integer(i) => RefinedObject::Integer(*i),

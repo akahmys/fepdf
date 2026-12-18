@@ -203,7 +203,7 @@ fn go_to_destination(arena: &PdfArena, action: &Object) -> Option<Object> {
 fn text_entry(arena: &PdfArena, dict: &Dict, key: &str) -> Option<String> {
     match dict.get(&arena.name(key))?.resolve(arena) {
         Object::String(bytes) | Object::Hex(bytes) => {
-            Some(fepdf_model::refine::text::recover_string(&bytes))
+            Some(fepdf_model::object::text::recover_string(&bytes))
         }
         Object::Text(text) => Some(text),
         _ => None,

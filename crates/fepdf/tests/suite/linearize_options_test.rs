@@ -41,7 +41,7 @@ fn a_linearised_save_writes_the_language_and_rights_it_was_given() {
     let lang = match fepdf_model::access::entry(back.inner().arena(), &catalog, "Lang") {
         Some(fepdf_model::Object::Text(t)) => Some(t),
         Some(fepdf_model::Object::String(b) | fepdf_model::Object::Hex(b)) => {
-            Some(fepdf_model::refine::text::recover_string(&b))
+            Some(fepdf_model::object::text::recover_string(&b))
         }
         _ => None,
     };

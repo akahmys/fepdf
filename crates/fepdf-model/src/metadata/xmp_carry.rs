@@ -14,7 +14,7 @@
 
 use crate::document::Provenance;
 use crate::object::PdfName;
-use crate::refine::RefinedObject;
+use crate::object::refined::RefinedObject;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
@@ -46,7 +46,7 @@ static OWNED: LazyLock<BTreeSet<Name>> = LazyLock::new(|| {
         original_id: Some("uuid:original".into()),
         ..Provenance::default()
     };
-    let packet = super::metadata::info_to_xmp_derived(&info, &provenance, 0);
+    let packet = super::info_xmp::info_to_xmp_derived(&info, &provenance, 0);
     let Ok(xml) = roxmltree::Document::parse(&packet) else { return BTreeSet::new() };
     descriptions(&xml).flat_map(|d| properties(d).map(|(name, _)| name)).collect()
 });
@@ -199,7 +199,7 @@ mod tests {
     /// A packet the generator renders with no fields: what a caller who removed the title
     /// is left with.
     fn generated() -> String {
-        super::super::metadata::info_to_xmp_derived(&BTreeMap::new(), &Provenance::default(), 0)
+        super::super::info_xmp::info_to_xmp_derived(&BTreeMap::new(), &Provenance::default(), 0)
     }
 
     /// Each property of `packet`'s top-level descriptions, by namespace and name.

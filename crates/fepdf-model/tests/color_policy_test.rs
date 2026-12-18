@@ -2,7 +2,7 @@
 
 use fepdf_model::ingest::ColorPolicy;
 use fepdf_model::object::PdfName;
-use fepdf_model::refine::RefinedObject;
+use fepdf_model::object::refined::RefinedObject;
 use fepdf_model::refine::color::{refine_palette, validate_and_refine_colorspace};
 use std::collections::BTreeMap;
 

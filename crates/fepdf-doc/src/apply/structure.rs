@@ -358,7 +358,7 @@ fn namespace(doc: &Document, name: &str) -> PdfResult<Handle<Object>> {
     let text = |o: Option<Object>| match o.map(|o| o.resolve(arena)) {
         Some(Object::Text(t)) => Some(t),
         Some(Object::String(b) | Object::Hex(b)) => {
-            Some(fepdf_model::refine::text::recover_string(&b))
+            Some(fepdf_model::object::text::recover_string(&b))
         }
         _ => None,
     };

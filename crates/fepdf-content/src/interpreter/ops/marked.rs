@@ -141,7 +141,7 @@ impl Interpreter<'_> {
         if let Some(IrObject::Dictionary(entries)) = ir {
             return match entries.get("ActualText") {
                 Some(IrObject::String(b) | IrObject::Hex(b)) => {
-                    Some(fepdf_model::refine::text::recover_string(b))
+                    Some(fepdf_model::object::text::recover_string(b))
                 }
                 _ => None,
             };
@@ -159,7 +159,7 @@ impl Interpreter<'_> {
         let dict = arena.get_dict(resource.as_dict_handle()?)?;
         match dict.get(&arena.name("ActualText")).map(|v| v.resolve(arena)) {
             Some(Object::String(b) | Object::Hex(b)) => {
-                Some(fepdf_model::refine::text::recover_string(&b))
+                Some(fepdf_model::object::text::recover_string(&b))
             }
             Some(Object::Text(t)) => Some(t),
             _ => None,

@@ -344,7 +344,7 @@ impl<'a, W: Write> PdfWriter<'a, W> {
             StringEncoding::Utf8 => "utf8",
             StringEncoding::Utf16BE => "utf16be",
         };
-        let encoded = crate::refine::text::encode_string(s, encoding_str);
+        let encoded = crate::object::text::encode_string(s, encoding_str);
         let data = self.encrypt_data(&encoded)?;
         self.write_string_literal(&data)
     }

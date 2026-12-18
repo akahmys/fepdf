@@ -108,7 +108,7 @@ pub fn names_in(
 pub(crate) fn text_of(arena: &PdfArena, object: &Object) -> Option<String> {
     match object.resolve(arena) {
         Object::Text(t) => Some(t),
-        Object::String(b) | Object::Hex(b) => Some(crate::refine::text::recover_string(&b)),
+        Object::String(b) | Object::Hex(b) => Some(crate::object::text::recover_string(&b)),
         _ => None,
     }
 }

@@ -3,7 +3,7 @@
 use crate::ingest::ColorPolicy;
 use crate::interpretation::Decision;
 use crate::object::PdfName;
-use crate::refine::RefinedObject;
+use crate::object::refined::RefinedObject;
 use std::collections::BTreeMap;
 
 /// Validates a direct color space name.

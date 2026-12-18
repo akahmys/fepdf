@@ -1541,9 +1541,10 @@ files name.
 **The steps.** Each is one commit, AF-6 two, compared with `golden_outputs.sh check`
 against the baseline; none is meant to move an output byte.
 
-- [ ] **AF-0** — **the baseline.** `golden_outputs.sh record --external` from a clean
+- [x] **AF-0** — **the baseline.** `golden_outputs.sh record --external` from a clean
       tree, and the count above re-derived, so each step can say how many sites it took.
-- [ ] **AF-1** — **what a value means moves down** (25 sites).
+      Done 2026-12-18 at `bc65799`: 531 inputs; the count is 46 and 10 again.
+- [x] **AF-1** — **what a value means moves down** (25 sites).
       `fepdf-model` [MODIFY]: `refine::text` (`recover_string`, `recover_name`,
       `encode_string`), `refine::metadata::parse_date_string` and `info_to_xmp_*`, and
       `refine::xmp_carry` move out of `refine` into the model's own modules (`object`
@@ -1551,6 +1552,11 @@ against the baseline; none is meant to move an output byte.
       imports of `fepdf_model::refine` that name these.
       *Done when* no module outside the I/O set names `refine::text`,
       `refine::metadata` or `refine::xmp_carry`.
+      Done 2026-12-18: `object::text`, `metadata::info_xmp`, `metadata::xmp_carry`. The
+      list missed that `info_xmp` and the model's own `metadata` take a
+      `RefinedObject`, so it moved too, with `commit_to_arena`, to `object::refined`.
+      The count is 22 and 8: `refine` 26 to 1 (the re-export AF-2 takes), and `filters`
+      4 to 5, since `commit_to_arena` deflates a large stream, which AF-3 resolves.
 - [ ] **AF-2** — **the single sites** (6). `fepdf-model` [MODIFY]: `accumulate_resources`
       moves from `ingest::discovery` to the model's page and resource code;
       `NO_SECURITY` moves out of `decrypt`; `coverage`'s use of `file_structure` and
@@ -1601,7 +1607,10 @@ against the baseline; none is meant to move an output byte.
   if a step is wrong**: a helper that moved with a changed default, or a stream decoded
   through a different path, moves a save's bytes, a text or a decision. To show it can
   fail, change one byte of `encode_string`'s output once before AF-1 lands, and see it
-  report the difference.
+  report the difference. Done 2026-12-18, on the UTF-16BE branch, the only one a save
+  takes by default: 15 files differed over the samples. The PDFDocEncoding and UTF-8
+  branches changed nothing there, since the writer never asks for the first and asks
+  for the second only when told.
 - `crosscheck_roundtrip.sh` after AF-4 and AF-5, since they move the way a file is
   opened.
 - The count, re-derived after AF-1 to AF-4, falls to 0; after AF-5 cargo holds it.

@@ -85,7 +85,7 @@ pub(crate) fn stated(arena: &PdfArena, lang: Option<Object>) -> Option<bool> {
     match lang.map(|l| l.resolve(arena))? {
         Object::Text(text) => Some(!text.trim().is_empty()),
         Object::String(bytes) | Object::Hex(bytes) => {
-            Some(!fepdf_model::refine::text::recover_string(&bytes).trim().is_empty())
+            Some(!fepdf_model::object::text::recover_string(&bytes).trim().is_empty())
         }
         _ => Some(false),
     }
@@ -124,7 +124,7 @@ impl Marks {
                 },
                 match inline.get("Lang") {
                     Some(IrObject::String(b) | IrObject::Hex(b)) => {
-                        Some(!fepdf_model::refine::text::recover_string(b).trim().is_empty())
+                        Some(!fepdf_model::object::text::recover_string(b).trim().is_empty())
                     }
                     Some(_) => Some(false),
                     None => None,

@@ -76,7 +76,7 @@ fn text_at(arena: &PdfArena, dict: &Dict, key: &str) -> String {
     match entry.resolve(arena) {
         Object::Text(text) => text,
         Object::String(bytes) | Object::Hex(bytes) => {
-            fepdf_model::refine::text::recover_string(&bytes)
+            fepdf_model::object::text::recover_string(&bytes)
         }
         other => panic!("/{key} is {other:?}, not a string"),
     }

@@ -451,7 +451,7 @@ fn script_of(arena: &PdfArena, action: &Dict) -> Option<String> {
             let dict = arena.get_dict(dict_handle)?;
             let raw = arena.get_stream_bytes(data).ok()?;
             let decoded = crate::filters::process_arena_filters(&raw, &dict, arena).ok()?;
-            Some(crate::refine::text::recover_string(&decoded))
+            Some(crate::object::text::recover_string(&decoded))
         }
         other => text_of(arena, &other),
     }

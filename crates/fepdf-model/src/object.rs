@@ -9,7 +9,11 @@ use bytes::Bytes;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::Arc;
+pub mod refined;
 pub mod sublimation;
+/// Text strings and names: what their bytes mean (7.9.2, 7.3.5), and how text is
+/// written back.
+pub mod text;
 
 /// A trait for types that can be initialized from a PDF Object within an Arena.
 pub trait FromPdfObject: Sized {
@@ -128,7 +132,7 @@ impl FromPdfObject for String {
         if let Some(text) = resolved.as_text() {
             Ok(text.to_string())
         } else if let Some(bytes) = resolved.as_string() {
-            Ok(crate::refine::text::recover_string(bytes))
+            Ok(crate::object::text::recover_string(bytes))
         } else {
             Err(crate::PdfError::Parse {
                 pos: 0,
@@ -166,7 +170,7 @@ impl PdfName {
 
     /// Interns a name from raw bytes as they appeared in the file.
     pub fn from_bytes(bytes: &[u8]) -> Self {
-        Self(crate::refine::text::recover_name(bytes))
+        Self(crate::object::text::recover_name(bytes))
     }
 
     /// The name as UTF-8, or an empty string if it is not valid UTF-8.

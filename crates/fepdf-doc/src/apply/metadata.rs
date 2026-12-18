@@ -548,7 +548,7 @@ fn existing_groups(doc: &Document) -> Vec<(Handle<Object>, Option<String>, bool)
             let name = dict.and_then(|d| entry(d, "Name")).and_then(|n| match n {
                 Object::Text(text) => Some(text),
                 Object::String(b) | Object::Hex(b) => {
-                    Some(fepdf_model::refine::text::recover_string(&b))
+                    Some(fepdf_model::object::text::recover_string(&b))
                 }
                 _ => None,
             });

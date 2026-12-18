@@ -1,6 +1,11 @@
 use crate::{Document, FromPdfObject, Handle, Object, PdfArena};
 use std::collections::BTreeMap;
 
+/// The `/Info` dictionary as an XMP packet, and the dates both are written in (7.9.4).
+pub mod info_xmp;
+/// What an XMP packet carries that the model does not write, kept across a rebuild.
+pub mod xmp_carry;
+
 /// Refined PDF Info Dictionary (ISO 32000-2:2020 Clause 14.3.3)
 #[derive(Debug, Clone, FromPdfObject)]
 #[pdf_dict(clause = "14.3.3")]
@@ -169,7 +174,7 @@ fn overlay(base: &mut MetadataInfo, top: MetadataInfo) {
 /// `text`, a date in either spelling, as 7.9.4 writes one: `D:YYYYMMDDHHmmSSOHH'mm`,
 /// stopping where the date stops being stated, or `None` if `text` is no date.
 fn pdf_date(text: &str) -> Option<String> {
-    let date = crate::refine::metadata::parse_date_string(text)?;
+    let date = crate::metadata::info_xmp::parse_date_string(text)?;
     let mut out = format!("D:{:04}", date.year);
     for part in [date.month, date.day, date.hour, date.minute, date.second] {
         let Some(part) = part else { break };
@@ -193,8 +198,8 @@ fn pdf_date(text: &str) -> Option<String> {
 /// that carries both. What matters is whether they name the same moment.
 fn same_date(a: &str, b: &str) -> bool {
     match (
-        crate::refine::metadata::parse_date_string(a),
-        crate::refine::metadata::parse_date_string(b),
+        crate::metadata::info_xmp::parse_date_string(a),
+        crate::metadata::info_xmp::parse_date_string(b),
     ) {
         (Some(x), Some(y)) => x == y,
         // Neither parses as a date, so fall back to what they say.
@@ -405,10 +410,12 @@ fn rendered_packet(
 ) -> String {
     let refined_map = build_refined_metadata_map(info);
     let mut raw_xmp = match identity {
-        Identity::Kept => crate::refine::metadata::info_to_xmp_kept(&refined_map),
-        Identity::New(stamped_at) => {
-            crate::refine::metadata::info_to_xmp_derived(&refined_map, &doc.provenance, stamped_at)
-        }
+        Identity::Kept => crate::metadata::info_xmp::info_to_xmp_kept(&refined_map),
+        Identity::New(stamped_at) => crate::metadata::info_xmp::info_to_xmp_derived(
+            &refined_map,
+            &doc.provenance,
+            stamped_at,
+        ),
     };
     if let (Some(stated), Some(at)) = (stated, raw_xmp.rfind("</rdf:RDF>")) {
         raw_xmp.insert_str(at, stated);
@@ -416,9 +423,9 @@ fn rendered_packet(
     // What the packet in place says that the generator does not write is kept.
     match (current_packet(doc, catalog), identity) {
         (Some(original), Identity::Kept) => {
-            crate::refine::xmp_carry::carry_identity(&original, raw_xmp)
+            crate::metadata::xmp_carry::carry_identity(&original, raw_xmp)
         }
-        (Some(original), Identity::New(_)) => crate::refine::xmp_carry::carry(&original, raw_xmp),
+        (Some(original), Identity::New(_)) => crate::metadata::xmp_carry::carry(&original, raw_xmp),
         (None, _) => raw_xmp,
     }
 }
@@ -456,9 +463,9 @@ fn update_xmp_metadata(
             raw_xmp
         };
 
-        let xmp_refined = crate::refine::metadata::create_metadata_stream(xmp_str);
+        let xmp_refined = crate::metadata::info_xmp::create_metadata_stream(xmp_str);
 
-        if let crate::refine::RefinedObject::Stream(dict, data) = xmp_refined {
+        if let crate::object::refined::RefinedObject::Stream(dict, data) = xmp_refined {
             let metadata_handle = commit_metadata_stream(arena, dict, data);
             catalog_dict.insert(arena.name("Metadata"), Object::Reference(metadata_handle));
             arena.set_dict(catalog_dh, catalog_dict);
@@ -486,18 +493,21 @@ pub(crate) fn catalog_packet(doc: &crate::Document) -> Option<String> {
 }
 
 fn insert_text_if_present(
-    map: &mut BTreeMap<crate::object::PdfName, crate::refine::RefinedObject>,
+    map: &mut BTreeMap<crate::object::PdfName, crate::object::refined::RefinedObject>,
     key: &str,
     val: &Option<String>,
 ) {
     if let Some(v) = val {
-        map.insert(crate::object::PdfName::new(key), crate::refine::RefinedObject::Text(v.clone()));
+        map.insert(
+            crate::object::PdfName::new(key),
+            crate::object::refined::RefinedObject::Text(v.clone()),
+        );
     }
 }
 
 fn build_refined_metadata_map(
     info: &MetadataInfo,
-) -> BTreeMap<crate::object::PdfName, crate::refine::RefinedObject> {
+) -> BTreeMap<crate::object::PdfName, crate::object::refined::RefinedObject> {
     let mut refined_map = BTreeMap::new();
     insert_text_if_present(&mut refined_map, "Title", &info.title);
     insert_text_if_present(&mut refined_map, "Author", &info.author);
@@ -514,12 +524,12 @@ fn build_refined_metadata_map(
 
 fn commit_metadata_stream(
     arena: &PdfArena,
-    dict: BTreeMap<crate::object::PdfName, crate::refine::RefinedObject>,
+    dict: BTreeMap<crate::object::PdfName, crate::object::refined::RefinedObject>,
     data: bytes::Bytes,
 ) -> Handle<Object> {
     let mut stream_dict = BTreeMap::new();
     for (k, v) in dict {
-        if let crate::refine::RefinedObject::Name(n) = v {
+        if let crate::object::refined::RefinedObject::Name(n) = v {
             stream_dict.insert(arena.intern_name(k), Object::Name(arena.intern_name(n)));
         }
     }
@@ -815,7 +825,7 @@ xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\
         info.rights = Some("(c) 2026 nobody".to_string());
         update_document_metadata(&doc, &info, 0).expect("the metadata should update");
 
-        let packet = crate::refine::metadata::info_to_xmp_derived(
+        let packet = crate::metadata::info_xmp::info_to_xmp_derived(
             &build_refined_metadata_map(&info),
             &doc.provenance,
             0,
@@ -827,7 +837,7 @@ xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\
         assert_eq!(doc.metadata().rights.as_deref(), Some("(c) 2026 nobody"));
 
         let fresh = open_fixture(info_and_xmp_disagree());
-        let without = crate::refine::metadata::info_to_xmp_derived(
+        let without = crate::metadata::info_xmp::info_to_xmp_derived(
             &build_refined_metadata_map(&fresh.metadata()),
             &fresh.provenance,
             0,

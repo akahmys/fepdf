@@ -68,7 +68,7 @@ impl PdfDocument {
         // **A creation date the caller states is the document's.** It was read by nothing
         // (ROADMAP Y-F2). One that is no date is refused rather than written as one.
         if let Some(v) = &options.creation_date {
-            if fepdf_model::refine::metadata::parse_date_string(v).is_none() {
+            if fepdf_model::metadata::info_xmp::parse_date_string(v).is_none() {
                 return Err(PdfError::refused(
                     "save",
                     format!("the creation date {v:?} is no date in either 7.9.4's or XMP's form"),

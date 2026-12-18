@@ -422,7 +422,7 @@ pub(crate) fn named_fields(
 pub(crate) fn text_of(arena: &PdfArena, object: &Object) -> Option<String> {
     match object.resolve(arena) {
         Object::String(bytes) | Object::Hex(bytes) => {
-            Some(fepdf_model::refine::text::recover_string(&bytes))
+            Some(fepdf_model::object::text::recover_string(&bytes))
         }
         Object::Text(text) => Some(text),
         _ => None,

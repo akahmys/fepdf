@@ -277,7 +277,7 @@ fn text_of(arena: &fepdf_model::PdfArena, value: &fepdf_model::Object) -> Option
     match value.resolve(arena) {
         fepdf_model::Object::Text(t) => Some(t),
         fepdf_model::Object::String(b) | fepdf_model::Object::Hex(b) => {
-            Some(fepdf_model::refine::text::recover_string(&b))
+            Some(fepdf_model::object::text::recover_string(&b))
         }
         _ => None,
     }

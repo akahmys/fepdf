@@ -5,7 +5,7 @@
 //! requires one naming each conformance level a file claims, and this engine checks
 //! nothing of WTPDF. What is declared is the caller's to say.
 
-use crate::refine::xmp_carry::{RDF, descriptions, escape};
+use crate::metadata::xmp_carry::{RDF, descriptions, escape};
 use crate::{Document, PdfError, PdfResult};
 use std::collections::BTreeMap;
 

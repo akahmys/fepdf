@@ -167,7 +167,7 @@ fn survey(doc: &Document, dicts: &[Object]) -> Has {
 fn script(doc: &Document, arena: &PdfArena, action: &Object) -> String {
     match entry(arena, action, "JS") {
         Some(Object::Text(text)) => text,
-        Some(Object::String(b) | Object::Hex(b)) => fepdf_model::refine::text::recover_string(&b),
+        Some(Object::String(b) | Object::Hex(b)) => fepdf_model::object::text::recover_string(&b),
         Some(stream @ Object::Stream(..)) => doc
             .decode_stream(&stream)
             .map(|b| String::from_utf8_lossy(&b).into_owned())

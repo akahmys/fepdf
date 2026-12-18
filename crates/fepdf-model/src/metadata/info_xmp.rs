@@ -1,7 +1,7 @@
 //! Metadata Refinement: Conversion of /Info to XMP using xmp-writer.
 
 use crate::object::PdfName;
-use crate::refine::RefinedObject;
+use crate::object::refined::RefinedObject;
 use bytes::Bytes;
 use std::collections::BTreeMap;
 use xmp_writer::XmpWriter;
@@ -136,7 +136,7 @@ fn get_info_field(info: &BTreeMap<PdfName, RefinedObject>, key: &str) -> Option<
         .map(|obj| match obj {
             RefinedObject::Text(s) => s.clone(),
             RefinedObject::String(s) | RefinedObject::Hex(s) => {
-                crate::refine::text::recover_string(s)
+                crate::object::text::recover_string(s)
             }
             _ => String::new(),
         })

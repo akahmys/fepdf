@@ -113,7 +113,7 @@ pub(crate) fn says_something(arena: &PdfArena, dict: &Object, key: &str) -> bool
     match entry(arena, dict, key) {
         Some(Object::Text(text)) => !text.trim().is_empty(),
         Some(Object::String(bytes) | Object::Hex(bytes)) => {
-            !fepdf_model::refine::text::recover_string(&bytes).trim().is_empty()
+            !fepdf_model::object::text::recover_string(&bytes).trim().is_empty()
         }
         _ => false,
     }

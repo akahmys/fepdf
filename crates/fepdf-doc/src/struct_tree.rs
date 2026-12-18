@@ -188,7 +188,7 @@ fn text_entry(
 ) -> Option<String> {
     match dict.get(&arena.name(key))?.resolve(arena) {
         Object::String(bytes) | Object::Hex(bytes) => {
-            Some(fepdf_model::refine::text::recover_string(&bytes))
+            Some(fepdf_model::object::text::recover_string(&bytes))
         }
         Object::Text(text) => Some(text),
         _ => None,
@@ -679,7 +679,7 @@ fn parse_alt_text_helper(
     match dict.get(&alt_key)?.resolve(arena) {
         Object::Text(text) => Some(text),
         Object::String(bytes) | Object::Hex(bytes) => {
-            Some(fepdf_model::refine::text::recover_string(&bytes))
+            Some(fepdf_model::object::text::recover_string(&bytes))
         }
         _ => None,
     }
