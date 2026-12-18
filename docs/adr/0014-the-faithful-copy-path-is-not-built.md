@@ -1,6 +1,6 @@
 # ADR-0014: The faithful-copy path is not built, and signing is limited to output this engine wrote
 
-- **Status**: Accepted; amends ADR-0012. Its recommendation was carried out by [ADR-0071](0071-three-declarations-that-read-nothing-and-one-that-wrote-nothing.md) — `write_incremental_update` is deleted
+- **Status**: Accepted; amends ADR-0012. Its recommendation was carried out by [ADR-0071](0071-three-declarations-that-read-nothing-and-one-that-wrote-nothing.md) — `write_incremental_update` is deleted. Amended by [ADR-0145](0145-pdf-1-7-output-is-a-slot-not-a-feature.md): 1.7 output stays unbuilt, and the save path keeps a place for it
 - **Date**: 2026-08-16
 - **Commit**: this record
 

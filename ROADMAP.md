@@ -41,8 +41,12 @@ git.
 
 - **Done**: AE-1 to AE-7 (`fef916f`, `9fa3fe0`, `9105736`, `5521c15`); AE-8a
   (`8d2f72a`); AE-8d (`a1a9a39`); AE-8c (`bd060c2`); AE-8g (`483a5e8`); AE-6c
-  (`fd055a5`); AE-8e in this commit.
-- **Next**: AE-8b, AE-8f; then AD-4 and AD-5.
+  (`fd055a5`); AE-8e (`d4d70e0`).
+- **Next**: AE-8b; then Phase AF (file I/O out of the model, `fepdf-doc` renamed
+  `fepdf-ops`; ADR-0144, ADR-0145), planned 2026-12-18 and not started; then AD-4 and
+  AD-5. AE-8b comes first because it inventories what opening a file runs, which AF-4
+  moves; AD-5 comes after AF-7 so that printing's operations are written once, in
+  `fepdf-ops`. AE-8f waits on an interrupt in boa and is taken when one exists.
 - **Unresolved, found 2026-10-26**: the visual regression's `constitution.pdf` page 1
   differs from its local baseline, with and without AE-6b's change, so it predates it;
   since when is not yet measured.
@@ -1469,6 +1473,122 @@ enforcement and the ADR on its topic.
         12.6.3 violation naming the stale fields. Of the ten files in `samples/`, one has
         a calculation order (`sample_02c.pdf`, measured with `qpdf --qdf`)
         ([ADR-0142](docs/adr/0142-a-documents-script-runs-over-mcp-only-when-asked.md)).
+
+### Phase AF — File I/O, out of the model
+
+The owner asked on 2026-12-18 for the library to read as the model, the operations, file
+I/O and the bridge to a renderer. The operations (`fepdf-doc`) and the bridge
+(`fepdf-content` with `fepdf-render`) exist; file I/O is inside `fepdf-model`. It leaves
+once no part of the model reaches back into it
+([ADR-0144](docs/adr/0144-file-io-leaves-the-model-once-its-dependencies-point-one-way.md)),
+and the save path then gets a place for a 1.7 writer that is not built
+([ADR-0145](docs/adr/0145-pdf-1-7-output-is-a-slot-not-a-feature.md)).
+
+**The goal.** `fepdf-model` holds the graph and what its values mean; a new crate holds
+reading, normalising on read, decoding, decryption, writing and encryption; the
+dependency runs one way, from I/O to the model; and the version written is a type, not a
+string. **Reached when** cargo builds the two as separate crates, and
+`golden_outputs.sh check` shows no difference from a baseline recorded before AF-1.
+
+**The count it starts from** (2026-12-18, a grep over `crates/fepdf-model/src`): 46
+production sites in the model name one of `reader`, `writer`, `parser`, `filters`,
+`decrypt`, `encryption`, `file_structure`, `ingest`, `refine`, `source` and `signature`,
+and 10 test sites. ADR-0144 sorts them into the four kinds AF-1 to AF-4 take.
+
+**Decided, 2026-12-18:**
+- `filters`' codecs (bytes and parameters in, bytes out) go into **`fepdf-codec`**, a new
+  crate below the model. The model decodes a stream on demand (`PdfArena`), so they
+  cannot sit above it, and a crate of their own leaves `fepdf-syntax` as ADR-0002 made
+  it: lexing and cryptography, reviewable alone.
+- FDF and XFDF (`fdf`, `xfdf`, `form_data` in `fepdf-doc`) split along the line ADR-0144
+  draws for the rest: what turns their bytes into values and values into bytes goes to
+  `fepdf-io`; what applies the values to a document stays an operation in `fepdf-ops`.
+  Where that line falls in each file is read in AF-7.
+
+**What is open:**
+- Whether `catalog`'s and `interactive`'s readings from raw bytes (`inspect catalog`,
+  `inspect interactive`) belong to I/O whole, or split into a byte half and a model
+  half.
+
+**Rule files that name these paths** (grep, 2026-12-18). A step that moves one of them
+changes a rule file, so its commit names ADR-0144 and amends it, as the `commit-msg` hook
+requires:
+- `verify_compliance.sh`'s Rule 5 exemptions: `refine/mod.rs`, `object.rs`,
+  `object/sublimation.rs`.
+- `unbounded_recursion.py`: `decrypt.rs` (`decrypt_value`), `writer.rs` (`write_object`).
+- `silent_branches.py`: `decrypt.rs` (`Credentials::build_handler`), `filters/jpx.rs`
+  (`JpxFilter::format_of`).
+- `discarded_results.py`: `parser.rs`, and three files that stay in the model.
+- `status.sh`: `IngestionOptions` is looked for under `crates/fepdf-model/src`.
+
+AF-5 moves the first four I/O paths and `IngestionOptions`, so it is a rule change
+whatever else it does. AF-3 is one if `filters/jpx.rs` moves.
+
+**The steps.** Each is one commit, compared with `golden_outputs.sh check` against the
+baseline; none is meant to move an output byte.
+
+- [ ] **AF-0** — **the baseline.** `golden_outputs.sh record --external` from a clean
+      tree, and the count above re-derived, so each step can say how many sites it took.
+- [ ] **AF-1** — **what a value means moves down** (25 sites).
+      `fepdf-model` [MODIFY]: `refine::text` (`recover_string`, `recover_name`,
+      `encode_string`), `refine::metadata::parse_date_string` and `info_to_xmp_*`, and
+      `refine::xmp_carry` move out of `refine` into the model's own modules (`object`
+      and `metadata`); `writer` calls them where they land. `fepdf-doc` [MODIFY]: its
+      imports of `fepdf_model::refine` that name these.
+      *Done when* no module outside the I/O set names `refine::text`,
+      `refine::metadata` or `refine::xmp_carry`.
+- [ ] **AF-2** — **the single sites** (6). `fepdf-model` [MODIFY]: `accumulate_resources`
+      moves from `ingest::discovery` to the model's page and resource code;
+      `NO_SECURITY` moves out of `decrypt`; `coverage`'s use of `file_structure` and
+      `lib.rs`'s re-export of `refine` are taken one at a time.
+- [ ] **AF-3** — **decoding split from the arena** (4). `fepdf-model` [MODIFY]:
+      `filters` becomes codecs that take bytes and parameters, and a thin step in the
+      model that resolves `/DecodeParms` through the arena and calls them. The CCITT
+      codec's use of `parser` and the JPX codec's of `graphics::PixelFormat` are cut
+      first; then the codecs move to `fepdf-codec` [NEW], which the model depends on.
+      `filters/jpx.rs` is named by `silent_branches.py`, so this step is a rule change
+      and amends ADR-0144. *Done when* cargo builds `fepdf-codec` with no dependency on
+      `fepdf-model`.
+- [ ] **AF-4** — **the ways in from bytes move to I/O** (11). `fepdf-model` [MODIFY]:
+      `Document::open`'s body becomes a function in the I/O modules, and `catalog`'s and
+      `interactive`'s readings from raw bytes go with it. `fepdf`, `fepdf-doc`,
+      `fepdf-audit` [MODIFY]: callers. *Done when* the count over production code is 0.
+- [ ] **AF-5** — **the cut.** `fepdf-io` [NEW]: the eleven modules but `parser` and the codecs AF-3 moved, with
+      their tests. `fepdf-model` [MODIFY]: loses them. `fepdf`, `fepdf-doc`,
+      `fepdf-audit`, `fepdf-content` [MODIFY]: imports (14, 16, 5 and 3 files on
+      2026-12-18). `ARCHITECTURE.md` §2 and §3 [MODIFY]. *Done when* cargo builds it,
+      which it cannot while any site points back.
+- [ ] **AF-6** — **the version written is a type.** `fepdf-io` [MODIFY]: an
+      `OutputVersion` enum with `V2_0` alone, from which the header, the encryption
+      revisions allowed and the default string encoding are taken in one `match`.
+      `fepdf` [MODIFY]: `save_as_version` and `written_version` take it, and the
+      `%PDF-2.0` literal in `lib.rs` goes through it. `fepdf-doc` [MODIFY]: the two
+      `/Version 2.0` literals in `fdf.rs`, and a lowering pass beside `assembly::copied`
+      that does nothing for 2.0. *Done when* `grep -rn '2\.0"' crates/*/src` finds no
+      version literal outside that `match`.
+
+- [ ] **AF-7** — **`fepdf-doc` becomes `fepdf-ops`.** The owner's choice, 2026-12-18:
+      "doc" read as `Document` or as rustdoc, and 70% of the crate (`apply` and
+      `operation`, 16,594 of about 24,000 lines) is the `Operation` vocabulary and its
+      interpreter. `fepdf-ops` [NEW], `fepdf-doc` [DELETE]: a rename, 32 `.rs` files
+      (88 sites), 4 manifests, `ARCHITECTURE.md`, `CODING.md`, `README.md`, `TESTING.md`.
+      `layering.py`, `unbounded_recursion.py`, `silent_branches.py` and `status.sh` name
+      it, so it is a rule change with an ADR of its own; the ADRs that name `fepdf-doc`
+      stay as written. FDF and XFDF (`fdf`, `xfdf`, `form_data`, about 1,800 lines) are
+      split as decided above: reading and writing them to `fepdf-io` [MODIFY], applying
+      them staying in `fepdf-ops`.
+
+**How it is verified.**
+- `cargo test --workspace -- --include-ignored` and
+  `./scripts/audit/verify_compliance.sh`, after every step.
+- `golden_outputs.sh check --external` after every step. **This is the check that fails
+  if a step is wrong**: a helper that moved with a changed default, or a stream decoded
+  through a different path, moves a save's bytes, a text or a decision. To show it can
+  fail, change one byte of `encode_string`'s output once before AF-1 lands, and see it
+  report the difference.
+- `crosscheck_roundtrip.sh` after AF-4 and AF-5, since they move the way a file is
+  opened.
+- The count, re-derived after AF-1 to AF-4, falls to 0; after AF-5 cargo holds it.
 
 ---
 
