@@ -447,4 +447,44 @@ because the symptom of forgetting one such check is a layer that should be off a
 on the page, with nothing to fail
 ([ADR-0021](docs/adr/0021-optional-content-hides-only-what-the-document-unambiguously-turns-off.md)).
 
+### 4.7 What opening a file runs
+
+Every frontend opens through `PdfDocument::open_with_options`. The CLI builds the options
+from its flags; the MCP server, the window and `fepdf-wasm` take the defaults. So what
+runs before a reader asks for anything is one list, the same for all four
+([ADR-0146](docs/adr/0146-opening-runs-what-the-translation-needs-and-reads-fonts-on-use.md)).
+Costs are a release build, best of three, on `samples/` and the 515 files under
+`target/external/`, taken 2026-12-18 with a probe kept outside the tree.
+
+| Step | What it parses | Cost | Needed by default |
+| :--- | :--- | :--- | :--- |
+| Reading (`reader::load_document`) | header, cross-reference, object streams, every object | 0.3 ms to 549 ms (`intel_sdm.pdf`) | **yes**: nothing exists without it |
+| Pass 0 (`decrypt::unlock`) | every string and stream of an encrypted file | 113 ms on `unicode_16.pdf`, nothing on a plain file | **yes** |
+| Discovery (`discover_fonts`, stream contexts, `conform_to_2_0`) | every font dictionary and embedded font program | up to 382 ms (`fy05.pdf`) | **yes**: Pass 2 reads what it finds |
+| Pass 2 and settling (`active_refinement`, `sublime_metadata`) | every object again: text mappings, colour, metadata | 17% of opening across the external files; 1.33 s of 2.57 s on `intel_sdm.pdf` | **a translation choice**: without it a save differs on 514 of the 515 external files and on all ten samples, and the decisions differ on 14 |
+| Resources and page tree (`Document::open`'s tail) | the page tree and each page's resources | part of the above | **yes** |
+| Missing appearances (`give_missing_appearances`, [ADR-0120](docs/adr/0120-a-document-is-opened-with-every-annotation-given-an-appearance.md)) | every annotation without `/AP`, and its field | 3.6 ms at most on the samples; 0.01% of opening across the external files | **a translation choice** |
+| Fallback faces (`SystemFonts`) | the host's font files, not the document | 2.3 to 5.8 ms and about 25 MB, most of opening a small file | **no**: **read on first use**, by a page that draws or decodes a face it does not embed |
+
+The two translation choices stay on. Each changes what a save writes, which is what a
+gate on attack surface must not do; the CLI offers `--no-refinement` and
+`--no-metadata-recovery` to a caller who asks.
+
+**What runs only after a reader's act:**
+- **The window** draws the pages in view (content streams, images, fonts through the
+  interpreter), and decodes text for find, selection and copy.
+- **The CLI** does its command's work. `fill` and `apply` run a document's scripts unless
+  given `--no-scripts`.
+- **The MCP server** opens the file again for each tool call and does that tool's work. It
+  runs a document's scripts only when the call sets `run_scripts`
+  ([ADR-0142](docs/adr/0142-a-documents-script-runs-over-mcp-only-when-asked.md)), and
+  `render_page` rasterises only in a build with `render`.
+- **`fepdf-wasm`** counts pages, extracts a page's text, and hands over the decisions and
+  the structure tree. It draws nothing.
+
+**What a build links.** `fepdf-mcp` turns on `render` by default: 303 crates against 261
+without it (`cargo tree -e normal`, 2026-12-18), the 42 being Vello, wgpu, naga and what
+they bring. Turning it off removes `render_page` from the tools a client is shown, so it
+is a choice about the server, not a gate, and it is on.
+
 ---

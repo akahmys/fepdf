@@ -210,4 +210,5 @@ quietly wrong — which is the failure this log exists to make visible.
 | 0143 | [The fuzzer runs when asked, not every night](0143-the-fuzzer-runs-when-asked-not-every-night.md) | amends 0136 |
 | 0144 | [File I/O leaves the model, once its dependencies point one way](0144-file-io-leaves-the-model-once-its-dependencies-point-one-way.md) | AF |
 | 0145 | [PDF 1.7 output is a slot, not a feature](0145-pdf-1-7-output-is-a-slot-not-a-feature.md) | AF-7; amends 0014 |
+| 0146 | [Opening runs what the translation needs, and reads the fallback faces on use](0146-opening-runs-what-the-translation-needs-and-reads-fonts-on-use.md) | AE-8b |
 | 0147 | [The secret scan names its config](0147-the-secret-scan-names-its-config.md) | Rule 18; amends 0130, 0137 |

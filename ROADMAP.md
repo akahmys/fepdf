@@ -41,11 +41,10 @@ git.
 
 - **Done**: AE-1 to AE-7 (`fef916f`, `9fa3fe0`, `9105736`, `5521c15`); AE-8a
   (`8d2f72a`); AE-8d (`a1a9a39`); AE-8c (`bd060c2`); AE-8g (`483a5e8`); AE-6c
-  (`fd055a5`); AE-8e (`d4d70e0`).
-- **Next**: AE-8b; then Phase AF (file I/O out of the model, `fepdf-doc` renamed
+  (`fd055a5`); AE-8e (`d4d70e0`); AE-8b in this commit.
+- **Next**: Phase AF (file I/O out of the model, `fepdf-doc` renamed
   `fepdf-ops`; ADR-0144, ADR-0145), planned 2026-12-18 and not started; then AD-4 and
-  AD-5. AE-8b comes first because it inventories what opening a file runs, which AF-4
-  moves; AD-5 comes after AF so that printing's operations are written once, in
+  AD-5. AD-5 comes after AF so that printing's operations are written once, in
   `fepdf-ops`. AE-8f waits on an interrupt in boa and is taken when one exists.
 - **Unresolved, found 2026-10-26**: the visual regression's `constitution.pdf` page 1
   differs from its local baseline, with and without AE-6b's change, so it predates it;
@@ -1425,7 +1424,7 @@ enforcement and the ADR on its topic.
         `--root` and `--overwrite`, checked in `call_tool` and `read_resource`.
         `stdio_test.rs`, the first test to drive the binary, found that it had answered
         nothing past `initialize` and served 60 of its 70 tools.
-  - [ ] **AE-8b** — an inventory, per frontend, of what parses on opening a file and what
+  - [x] **AE-8b** — an inventory, per frontend, of what parses on opening a file and what
         only after a reader's act, each marked needed by default or gateable, in
         ARCHITECTURE.md; what can be gated is gated. Three candidates are known by reading
         (2026-10-29), none yet measured: `PdfDocument::open` runs
@@ -1435,6 +1434,16 @@ enforcement and the ADR on its topic.
         default, 285 crates against 116 (its `Cargo.toml`, 2026-09-08), for a server
         that may never draw. Each is listed with what would move if it were gated, not
         gated on that list alone: appearances at open are a translation choice.
+        Done 2026-12-18 ([ADR-0146](docs/adr/0146-opening-runs-what-the-translation-needs-and-reads-fonts-on-use.md)):
+        `ARCHITECTURE.md` §4.7. Every frontend opens through one call, so it is one list.
+        Measured over the samples and 515 external files: refinement is 17% of opening
+        and changes a save on 514 of the 515, so it stays; appearances are 0.01%, and
+        stay; `render` is 303 crates against 261, and stays on, since turning it off
+        changes the tools a client sees. What was gated is a fourth thing no list had
+        named: about 25 MB of the host's fallback faces were read on every open, most of
+        opening a small file, and are now read on first use. `golden_outputs.sh check
+        --external` agrees over 531 inputs; `fallback_faces_test.rs` fails with the read
+        put back at open.
   - [x] **AE-8c** — option combinations that silently weaken each other are measured, and
         each found is refused when the options are read. Done 2026-10-29
         ([ADR-0141](docs/adr/0141-options-that-weaken-each-other-are-refused-where-every-caller-meets-them.md)):

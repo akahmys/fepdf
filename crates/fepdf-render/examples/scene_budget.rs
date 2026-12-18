@@ -38,7 +38,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let r = doc.get_page_box(index)?;
         let h = (r.y2 - r.y1).abs();
         let scale = 4.0 / 3.0;
-        let mut backend = VelloBackend::new(Arc::clone(&doc.inner().system_fonts));
+        let mut backend = VelloBackend::new(Arc::clone(doc.inner().system_fonts.all()));
         let at = kurbo::Affine::new([scale, 0.0, 0.0, -scale, 0.0, h * scale]);
         if doc.render_page(index, &mut backend, at).is_err() {
             continue;

@@ -4,7 +4,7 @@
 use super::{Document, fallback_fonts};
 use crate::font::FallbackFontType;
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 impl Document {
     #[cfg(target_os = "macos")]
@@ -117,13 +117,65 @@ impl Document {
         Self::load_linux_fallbacks(fonts, missing_types);
     }
 
-    /// Loads the fallback faces into this document.
+    /// Gives this document the fallback faces, read from disk the first time one is asked
+    /// for rather than here.
+    ///
+    /// **Read on use, not on open** (ROADMAP AE-8b). Reading them here put about 25 MB
+    /// into every document opened, 2.3 to 5.8 ms of it on this machine, which was most of
+    /// opening a small file; and a document whose fonts are all embedded never asks.
     ///
     /// The assembly itself is [`crate::document::fallback_fonts`], because three callers
     /// wanted it and each had written its own: this one, `VelloBackend::load_system_fonts`
     /// with no platform fallback under it, and `fepdf-cli`'s `host_cjk_fallbacks` with a
     /// hand-written path list that named macOS and Debian and no Windows at all.
     pub fn load_system_fonts(&mut self) {
-        self.system_fonts = Arc::new(fallback_fonts());
+        self.system_fonts = SystemFonts::on_first_use();
+    }
+}
+
+/// The fallback faces, keyed by the kind of face each stands in for.
+pub type FontMap = Arc<BTreeMap<FallbackFontType, Arc<Vec<u8>>>>;
+
+/// The fallback faces a document draws with when it embeds none, read once and only when
+/// one is first asked for. Copies share what was read.
+#[derive(Clone, Debug)]
+pub struct SystemFonts(Arc<OnceLock<FontMap>>);
+
+impl SystemFonts {
+    /// None at all, and none read later: what a document has while it is being read, so
+    /// that ingestion finds the same faces it always did.
+    #[must_use]
+    pub fn none() -> Self {
+        Self::given(BTreeMap::new())
+    }
+
+    /// These faces, and no others.
+    #[must_use]
+    pub fn given(fonts: BTreeMap<FallbackFontType, Arc<Vec<u8>>>) -> Self {
+        Self(Arc::new(OnceLock::from(Arc::new(fonts))))
+    }
+
+    /// The platform's faces, read by [`fallback_fonts`] when one is first asked for.
+    #[must_use]
+    pub fn on_first_use() -> Self {
+        Self(Arc::new(OnceLock::new()))
+    }
+
+    /// Every face, reading them if nothing has yet.
+    #[must_use]
+    pub fn all(&self) -> &FontMap {
+        self.0.get_or_init(|| Arc::new(fallback_fonts()))
+    }
+
+    /// Whether the faces are in memory: given, or read because one was asked for.
+    #[must_use]
+    pub fn is_read(&self) -> bool {
+        self.0.get().is_some()
+    }
+
+    /// The face that stands in for `kind`, reading them if nothing has yet.
+    #[must_use]
+    pub fn get(&self, kind: &FallbackFontType) -> Option<&Arc<Vec<u8>>> {
+        self.all().get(kind)
     }
 }

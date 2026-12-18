@@ -19,12 +19,13 @@ schemars.workspace = true
 bytes.workspace = true
 
 [features]
-# **The `render_page` tool rasterises, and rasterising costs 169 crates.** Measured
-# 2026-09-08: this crate's dependency tree is 285 crates with the feature and 116 without,
-# the difference being vello, wgpu, naga and what they bring. That is a deliberate opt-in
-# rather than a layering leak — `fepdf-content` defines `RenderBackend` and depends on no
-# implementation of it, which is what RR-15 Rule B is about — but a server that answers
-# over stdio and never draws should not have to link it.
+# **The `render_page` tool rasterises, and rasterising costs 42 crates.** Measured
+# 2026-12-18 with `cargo tree -e normal`: this crate's dependency tree is 303 crates with the
+# feature and 261 without, the difference being vello, wgpu, naga and what they bring
+# (285 and 116 on 2026-09-08; the part without it has grown since, ADR-0146). That is a
+# deliberate opt-in rather than a layering leak — `fepdf-content` defines `RenderBackend`
+# and depends on no implementation of it, which is what RR-15 Rule B is about — but a
+# server that answers over stdio and never draws should not have to link it.
 #
 # Default-on, so the tool list a client sees does not change unless the build says so.
 default = ["render"]

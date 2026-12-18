@@ -37,6 +37,7 @@ mod edit_run_test;
 mod edit_xobject_test;
 mod encrypted_objstm_test;
 mod extract_pages_test;
+mod fallback_faces_test;
 mod fdf_form_test;
 mod fdf_test;
 mod field_order_test;

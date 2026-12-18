@@ -75,7 +75,7 @@ fn build_scene(
     let r = doc.get_page_box(index)?;
     let h = (r.y2 - r.y1).abs();
     let scale = 4.0 / 3.0; // exactly 96 DPI, as the CLI renders
-    let mut backend = VelloBackend::new(Arc::clone(&doc.inner().system_fonts));
+    let mut backend = VelloBackend::new(Arc::clone(doc.inner().system_fonts.all()));
     // Unrotated: every page this is pointed at is upright, and a rotation here would
     // change the scene without changing what the comparison is asking.
     let at = kurbo::Affine::new([scale, 0.0, 0.0, -scale, 0.0, h * scale]);

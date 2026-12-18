@@ -749,7 +749,7 @@ impl PdfDocument {
 
     /// Sets the system fallback fonts for the document (Phase 4).
     pub fn set_system_fonts(&mut self, fonts: BTreeMap<FallbackFontType, Arc<Vec<u8>>>) {
-        self.inner.system_fonts = Arc::new(fonts);
+        self.inner.system_fonts = fepdf_model::document::SystemFonts::given(fonts);
         self.inner.normalize_resources();
     }
 

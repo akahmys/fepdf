@@ -13,11 +13,12 @@ mod page_tree;
 /// The fonts this machine has, found where each platform keeps them, for a page whose
 /// fonts are not embedded.
 mod system_fonts;
+pub use system_fonts::{FontMap, SystemFonts};
 
 use self::page::Page;
 use crate::color::ResolvedColorSpace;
 use crate::error::PdfError;
-use crate::font::{FallbackFontType, FontResource};
+use crate::font::FontResource;
 use crate::handle::DictHandle;
 use crate::{FromPdfObject, Handle, Object, PdfArena, PdfName, PdfResult};
 use parking_lot::RwLock;
@@ -468,8 +469,8 @@ pub struct Document {
     /// Non-fatal problems recorded during ingestion.
     /// What the engine decided where the input departed from the standard.
     pub decisions: crate::interpretation::DecisionLog,
-    /// System font cache (shared across pages).
-    pub system_fonts: Arc<BTreeMap<FallbackFontType, Arc<Vec<u8>>>>,
+    /// The fallback faces, read when one is first asked for (shared across pages).
+    pub system_fonts: SystemFonts,
     /// Parsed FontResource cache to prevent redundant parsing across pages.
     pub font_cache: Arc<RwLock<BTreeMap<Handle<Object>, Arc<FontResource>>>>,
     /// Resolved `/ColorSpace` cache, for the same reason as `font_cache` and measured the
@@ -603,7 +604,7 @@ impl Document {
             info,
             pages: Vec::new(),
             decisions: crate::interpretation::DecisionLog::from(issues),
-            system_fonts: Arc::new(BTreeMap::new()),
+            system_fonts: SystemFonts::none(),
             font_cache: Arc::new(RwLock::new(BTreeMap::new())),
             space_cache: Arc::new(RwLock::new(BTreeMap::new())),
             force_fallback: false,

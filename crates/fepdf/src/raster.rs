@@ -70,7 +70,7 @@ impl PdfDocument {
         }
         let (width, height) = pixels_across(wide, tall, scale)?;
 
-        let mut backend = VelloBackend::new(Arc::clone(&self.inner.system_fonts));
+        let mut backend = VelloBackend::new(Arc::clone(self.inner.system_fonts.all()));
         // The page is drawn whole and the region is what the frame is put around: the
         // transform puts `keep`'s lower-left corner at the image's lower-left, and the
         // flip is the one every render of a page does — a page counts up from its foot
@@ -159,7 +159,7 @@ impl PdfDocument {
         rasteriser: Rasteriser,
     ) -> PdfResult<()> {
         let (initial_transform, width, height) = self.page_to_pixels(index, dpi)?;
-        let mut backend = VelloBackend::new(Arc::clone(&self.inner.system_fonts));
+        let mut backend = VelloBackend::new(Arc::clone(self.inner.system_fonts.all()));
         self.render_page(index, &mut backend, initial_transform)?;
 
         let format = match output_path
