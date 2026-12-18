@@ -459,6 +459,9 @@ fn named(obj: &Object, arena: &PdfArena) -> PdfResult<String> {
 type FontGroupMap = BTreeMap<(String, String), Vec<DictHandle>>;
 type BestToUnicodeMap = BTreeMap<(String, String), Object>;
 
+/// What [`Document::security_method`] says of a document with no `/Encrypt`.
+pub const NO_SECURITY: &str = "No Security";
+
 /// A refined PDF document.
 pub struct Document {
     arena: PdfArena,
@@ -608,7 +611,7 @@ impl Document {
             font_cache: Arc::new(RwLock::new(BTreeMap::new())),
             space_cache: Arc::new(RwLock::new(BTreeMap::new())),
             force_fallback: false,
-            security_method: crate::decrypt::NO_SECURITY.to_string(),
+            security_method: NO_SECURITY.to_string(),
             permissions: None,
             access: None,
             provenance: Provenance::default(),
@@ -912,7 +915,7 @@ impl Document {
     /// the dictionary away once it has decrypted with it, so this is where it is known.
     #[must_use]
     pub fn is_encrypted(&self) -> bool {
-        self.security_method != crate::decrypt::NO_SECURITY
+        self.security_method != NO_SECURITY
     }
 
     /// Returns the total number of pages in the document.

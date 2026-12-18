@@ -173,7 +173,6 @@ pub use fepdf_syntax::security;
 pub mod writer;
 
 pub use crate::object::refined::commit_to_arena;
-pub use crate::refine::ParallelRefinery;
 pub use arena::PdfArena;
 pub use document::Document;
 pub use document::extensions::*;

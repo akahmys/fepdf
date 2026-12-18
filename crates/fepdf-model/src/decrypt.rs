@@ -10,6 +10,7 @@
 
 use crate::access::{self, Dict};
 use crate::arena::PdfArena;
+use crate::document::NO_SECURITY;
 use crate::error::PdfResult;
 use crate::handle::DictHandle;
 use crate::handle::Handle;
@@ -30,9 +31,6 @@ pub struct Security {
     /// when no password opened it.
     pub access: Option<Access>,
 }
-
-/// What [`Security::method`] says of a document with no `/Encrypt`.
-pub const NO_SECURITY: &str = "No Security";
 
 impl Default for Security {
     fn default() -> Self {

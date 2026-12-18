@@ -1557,10 +1557,16 @@ against the baseline; none is meant to move an output byte.
       `RefinedObject`, so it moved too, with `commit_to_arena`, to `object::refined`.
       The count is 22 and 8: `refine` 26 to 1 (the re-export AF-2 takes), and `filters`
       4 to 5, since `commit_to_arena` deflates a large stream, which AF-3 resolves.
-- [ ] **AF-2** — **the single sites** (6). `fepdf-model` [MODIFY]: `accumulate_resources`
+- [x] **AF-2** — **the single sites** (6). `fepdf-model` [MODIFY]: `accumulate_resources`
       moves from `ingest::discovery` to the model's page and resource code;
       `NO_SECURITY` moves out of `decrypt`; `coverage`'s use of `file_structure` and
       `lib.rs`'s re-export of `refine` are taken one at a time.
+      Done 2026-12-18: `accumulate_resources` is `document::page`'s, `NO_SECURITY` is
+      `document`'s, and the re-export of `ParallelRefinery`, which nothing used, is
+      gone. `coverage` measures from bytes through `catalog`, `interactive` and
+      `file_structure`, so it goes with the first two in AF-4. `inline_image`'s use of
+      `parser` is not a back-reference, since `parser` stays in the model. The count is
+      18 and 8.
 - [ ] **AF-3** — **decoding split from the arena** (4). `fepdf-model` [MODIFY]:
       `filters` becomes codecs that take bytes and parameters, and a thin step in the
       model that resolves `/DecodeParms` through the arena and calls them. The CCITT

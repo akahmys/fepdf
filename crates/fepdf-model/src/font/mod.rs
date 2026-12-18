@@ -1124,7 +1124,7 @@ fn reachable_font_dicts(doc: &Document) -> Vec<ReachedFont> {
         }
 
         for resources in
-            crate::ingest::discovery::accumulate_resources(arena, &dict, is_form, &resources_key)
+            crate::document::page::accumulate_resources(arena, &dict, is_form, &resources_key)
         {
             let Some(fonts_dh) =
                 resources.get(&font_key).and_then(|o| o.resolve(arena).as_dict_handle())

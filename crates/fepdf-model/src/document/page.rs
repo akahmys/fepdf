@@ -120,3 +120,47 @@ impl<'a> Page<'a> {
 /// seven of Table 166's nineteen entries and knew nothing of any subtype; the entries it
 /// now reads, and the survey that decided which subtypes get readers, are in that module.
 pub use crate::annotation::PdfAnnotation;
+
+/// The `/Resources` of a page and of each page-tree node above it, nearest first, or a
+/// form's own alone: what a name used on the page may be found in (7.7.3.4, 7.8.3).
+pub(crate) fn accumulate_resources(
+    arena: &PdfArena,
+    dict: &BTreeMap<Handle<PdfName>, Object>,
+    is_form: bool,
+    resources_key: &Handle<PdfName>,
+) -> Vec<BTreeMap<Handle<PdfName>, Object>> {
+    let mut current_node = Some(dict.clone());
+    let mut resource_nodes = Vec::new();
+    // The page tree nodes already climbed through. A `/Parent` chain that returns to one
+    // of them is a cycle (7.7.3.2 makes the tree a tree, but a file can say otherwise),
+    // and climbing it never ended while the document opened (ROADMAP Z-1).
+    let mut seen = std::collections::BTreeSet::new();
+
+    while let Some(node) = current_node {
+        if let Some(res_obj) = node.get(resources_key)
+            && let Some(res_dict_h) = res_obj.resolve(arena).as_dict_handle()
+            && let Some(res_dict) = arena.get_dict(res_dict_h)
+        {
+            resource_nodes.push(res_dict);
+        }
+
+        if is_form {
+            break;
+        }
+
+        let parent_key = arena.name("Parent");
+        if let Some(parent_ref) = node.get(&parent_key) {
+            let resolved_parent = parent_ref.resolve(arena);
+            if let Object::Dictionary(parent_dict_h) = resolved_parent
+                && seen.insert(parent_dict_h.index())
+            {
+                current_node = arena.get_dict(parent_dict_h);
+            } else {
+                current_node = None;
+            }
+        } else {
+            current_node = None;
+        }
+    }
+    resource_nodes
+}
