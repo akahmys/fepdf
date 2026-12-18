@@ -1600,7 +1600,7 @@ against the baseline; none is meant to move an output byte.
       builds it, which it cannot while any site points back.
       Done 2026-12-18: ten modules, as `parser` stays and `coverage` joined in AF-4.
       What moved with them, and the rule sites, are ADR-0144's AF-5 amendment.
-- [ ] **AF-6** — **`fepdf-doc` becomes `fepdf-ops`.** The owner's choice, 2026-12-18:
+- [x] **AF-6** — **`fepdf-doc` becomes `fepdf-ops`.** The owner's choice, 2026-12-18:
       "doc" read as `Document` or as rustdoc, and 70% of the crate (`apply` and
       `operation`, 16,594 of about 24,000 lines) is the `Operation` vocabulary and its
       interpreter. `fepdf-ops` [NEW], `fepdf-doc` [DELETE]: a rename, 32 `.rs` files
@@ -1612,7 +1612,16 @@ against the baseline; none is meant to move an output byte.
       them to `fepdf-io` [MODIFY], applying them staying in `fepdf-ops`. A rename and a
       move of code are two commits, so each reviews as what it is.
       The rename is done 2026-12-18 ([ADR-0149](docs/adr/0149-the-operations-crate-is-named-for-what-it-holds.md)):
-      58 files, 153 sites. The FDF and XFDF move is open.
+      58 files, 153 sites.
+      The FDF and XFDF move is done 2026-12-18, in two commits. The line fell at the
+      file: `fepdf_io::fdf` and `fepdf_io::xfdf` read a file into an arena of its own,
+      with its field values (`fepdf_io::form_data`) and what reading it decided, and
+      write one from annotations and a field tree; `fepdf-ops` keeps choosing what is
+      exported (`exportable`, and the FDF clone that drops what ties an annotation to
+      its file) and putting what was read onto a document. The XFDF writer read an
+      annotation through the drawing's `Entries`, so the owner chose, that day, to move
+      its general readings to `fepdf_model::access` first; `/Rect` as an area, the pen
+      and the colours stay with the drawing as the trait `Drawn`.
 - [ ] **AF-7** — **the version written is a type.** `fepdf-io` [MODIFY]: an
       `OutputVersion` enum with `V2_0` alone, from which the header, the encryption
       revisions allowed and the default string encoding are taken in one `match`.

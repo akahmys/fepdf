@@ -13,9 +13,9 @@ pub mod assembly;
 /// Object graph cloning.
 pub mod cloning;
 pub mod comments;
-/// FDF annotations, exported and imported (12.7.8).
+/// FDF files, exported and imported (12.7.8).
 pub mod fdf;
-/// A form's values, as FDF and XFDF carry them (ROADMAP AA-3b).
+/// A form's values, taken out of a document and put into one (ROADMAP AA-3b).
 pub(crate) mod form_data;
 /// Where a page's marked content landed, for the structure tree to read.
 pub mod marked_content;
@@ -41,7 +41,7 @@ mod struct_tree_marking;
 mod struct_tree_pruning;
 /// Whether what a page draws is tagged, marked as an artefact, or neither.
 pub mod tagging;
-/// XFDF annotations, exported and imported (ISO 19444-1).
+/// XFDF files, exported and imported (ISO 19444-1).
 pub mod xfdf;
 
 pub use apply::apply_operation;

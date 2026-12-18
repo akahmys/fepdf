@@ -62,8 +62,12 @@ pub mod coverage;
 pub mod decrypt;
 /// What protects a document, and how far the engine conforms in handling it (7.6).
 pub mod encryption;
+/// FDF files, read and written (12.7.8).
+pub mod fdf;
 /// A file's layout as clause 7.5 describes it, and the decisions taken reading it.
 pub mod file_structure;
+/// A form's values, as FDF and XFDF carry them (ROADMAP AA-3b).
+pub mod form_data;
 pub mod ingest;
 /// Building objects from the offsets the syntax layer located.
 pub mod reader;
@@ -74,6 +78,8 @@ pub mod signature;
 pub mod source;
 /// PDF physical writer and serialization engine.
 pub mod writer;
+/// XFDF files, read and written (ISO 19444-1).
+pub mod xfdf;
 
 pub use ingest::{Ingestor, open, open_repair};
 pub use source::{DocumentSource, PdfSource};

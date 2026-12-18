@@ -1,15 +1,17 @@
-//! XFDF annotations (ISO 19444-1:2019, ROADMAP AA-4c): the XML form of FDF.
+//! XFDF files (ISO 19444-1:2019, ROADMAP AA-4c): the XML form of FDF, read and written.
 //!
-//! **The same annotations as FDF, in another syntax.** The export chooses what
-//! `fdf::export` chooses and writes each by Table 33; the import builds each by Table 34
-//! into an arena of its own and puts them on the document through the import FDF uses,
-//! so `/NM` matches the same way ([ADR-0117]) and an annotation that arrives without an
-//! appearance, which in XFDF is all but a stamp, is drawn from its entries ([ADR-0119]).
+//! **The same annotations as FDF, in another syntax.** Writing takes the annotations
+//! `fepdf_ops`' FDF export chooses and writes each by Table 33; reading builds each by
+//! Table 34 into an arena of its own, which `fepdf_ops` puts on a document through the
+//! import FDF uses, so `/NM` matches the same way ([ADR-0117]) and an annotation that
+//! arrives without an appearance, which in XFDF is all but a stamp, is drawn from its
+//! entries ([ADR-0119]). Choosing and putting are operations; this is the syntax
+//! (ROADMAP AF-6).
 //!
 //! **What XFDF has no place for is said, not dropped quietly.** A free text's callout
 //! line (`/CL`) and inner rectangle (`/RD`), a stamp's picture (6.5.2 calls the appearance
 //! "a base 64 encoded string" and does not say of what), and a PDF 2.0 `/Path`: the
-//! export records a `Decision` for each.
+//! writer records a `Decision` for each.
 //!
 //! Links and projections are left out, as the FDF export leaves them: a link is not a
 //! comment, and a projection lives in a 3D run-time environment (12.5.6.24).
@@ -21,9 +23,9 @@ mod fields;
 mod read;
 mod write;
 
-pub use fields::export_form;
-pub use read::apply_import;
-pub use write::export;
+pub use fields::write_fields;
+pub use read::{XfdfFile, read};
+pub use write::write_annotations;
 
 /// XFDF's namespace (5.5.2).
 const NAMESPACE: &str = "http://ns.adobe.com/xfdf/";

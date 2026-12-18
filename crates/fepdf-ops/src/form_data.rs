@@ -6,53 +6,15 @@
 //! buttons do not have. A value is set as filling the form by hand sets it, through
 //! `SetFormFieldValue`, so its appearance is drawn the same way.
 //!
-//! **What the two files share is here; their syntax is in `fdf` and `xfdf`.**
+//! **Taking the values out and putting them in is here.** The values themselves, and
+//! each file's syntax, are `fepdf-io`'s (`form_data`, `fdf`, `xfdf`).
 //!
 //! [ADR-0125]: ../../../docs/adr/0125-form-values-come-in-by-name-and-make-no-field.md
 
 use crate::operation::{FormFieldSpec, FormValue};
+use fepdf_io::form_data::{Flags, Given, Incoming, Outgoing};
 use fepdf_model::interpretation::Decision;
 use fepdf_model::{DictHandle, Document, Object, PdfArena, PdfResult};
-
-/// A value as a file gives it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Given {
-    /// A text string: a text or choice field's value.
-    Text(String),
-    /// A name: a button's state.
-    Name(String),
-    /// Several: a choice field with more than one chosen.
-    Several(Vec<String>),
-}
-
-/// Flags an FDF field changes (Table 249): `/Ff` replaced, or bits set and cleared; the
-/// same for its widgets' `/F`.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Flags {
-    pub ff: Option<i64>,
-    pub set_ff: Option<i64>,
-    pub clr_ff: Option<i64>,
-    pub f: Option<i64>,
-    pub set_f: Option<i64>,
-    pub clr_f: Option<i64>,
-}
-
-/// One field of a file, by its fully qualified name.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Incoming {
-    pub name: String,
-    pub value: Option<Given>,
-    pub flags: Flags,
-    /// Entries of the file's field this does not import: its appearances, options,
-    /// actions and rich text.
-    pub unread: Vec<String>,
-}
-
-/// One terminal field of a document, for a file: its name's parts, and its value.
-pub struct Outgoing {
-    pub parts: Vec<String>,
-    pub value: Option<Given>,
-}
 
 /// The document's terminal fields and their values, in the form's order. A signature
 /// field's value is not exported (ISO 19444-1 6.3.3).
@@ -72,40 +34,6 @@ pub fn values(doc: &Document) -> Vec<Outgoing> {
             Outgoing { parts: name.split('.').map(str::to_owned).collect(), value }
         })
         .collect()
-}
-
-/// A field of a file being written: its partial name, its value, and its kids.
-pub struct FieldNode {
-    pub name: String,
-    pub value: Option<Given>,
-    pub kids: Vec<Self>,
-}
-
-/// `values` as a field tree: each under the fields its name's earlier parts name.
-pub fn tree(values: Vec<Outgoing>) -> Vec<FieldNode> {
-    let mut roots = Vec::new();
-    for field in values {
-        insert(&mut roots, &field.parts, field.value);
-    }
-    roots
-}
-
-fn insert(nodes: &mut Vec<FieldNode>, parts: &[String], value: Option<Given>) {
-    let Some((first, rest)) = parts.split_first() else { return };
-    let at = match nodes.iter().position(|n| n.name == *first) {
-        Some(at) => at,
-        None => {
-            nodes.push(FieldNode { name: first.clone(), value: None, kids: Vec::new() });
-            nodes.len() - 1
-        }
-    };
-    if let Some(node) = nodes.get_mut(at) {
-        if rest.is_empty() {
-            node.value = value;
-        } else {
-            insert(&mut node.kids, rest, value);
-        }
-    }
 }
 
 /// Whether `dict` is a terminal field: none of its kids is a field with a name of its own.

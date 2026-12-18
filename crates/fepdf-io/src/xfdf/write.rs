@@ -3,7 +3,8 @@
 use super::{
     BORDER_STYLES, FLAGS, INTENTS, LISTS, NAMESPACE, NUMBERS, TEXTS, element_of, justification,
 };
-use fepdf_model::access::Entries;
+use crate::fdf::Chosen;
+use fepdf_model::access::{Entries, text_of};
 use fepdf_model::interpretation::Decision;
 use fepdf_model::{Document, Handle, Object, PdfArena, PdfResult};
 use std::collections::BTreeMap;
@@ -11,14 +12,14 @@ use std::fmt::Write as _;
 
 type Dict = BTreeMap<Handle<fepdf_model::object::PdfName>, Object>;
 
-/// Every markup annotation of `doc` as an XFDF file: the ones `fdf::export` writes, each
-/// named, with its replies and states.
+/// The annotations `chosen` of `doc` as an XFDF file, each named, with its replies and
+/// states. Where one carries what Table 33 has no place for, it is written without it,
+/// and that is recorded on `doc`.
 ///
 /// # Errors
-/// When a page will not read, or a stream an annotation carries will not decode.
-pub fn export(doc: &Document) -> PdfResult<String> {
+/// When a stream an annotation carries will not decode.
+pub fn write_annotations(doc: &Document, chosen: &[Chosen]) -> PdfResult<String> {
     let arena = doc.arena();
-    let chosen = crate::fdf::exportable(doc)?;
     // Each one's name, its own or the one the FDF export gives it, so `inreplyto` can
     // name what it answers (Table 7: "the contents of the name attribute").
     let names: BTreeMap<Handle<Object>, String> = chosen
@@ -31,7 +32,7 @@ pub fn export(doc: &Document) -> PdfResult<String> {
     let mut out = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xfdf xmlns=\"{NAMESPACE}\" xml:space=\"preserve\">\n<annots>\n"
     );
-    for c in &chosen {
+    for c in chosen {
         let Some(dict) = dict_of(arena, c.handle) else { continue };
         let entries = Entries::new(arena, &dict);
         let subtype = entries.name("Subtype").unwrap_or_default();
@@ -247,11 +248,7 @@ fn children(doc: &Document, tag: &mut Tag, entries: &Entries<'_>, subtype: &str)
 fn file_data(doc: &Document, tag: &mut Tag, entries: &Entries<'_>) -> PdfResult<()> {
     let arena = entries.arena();
     let Some(spec) = entries.get("FS").and_then(|f| f.as_dict_handle()) else { return Ok(()) };
-    let text = |key: &str| {
-        arena
-            .dict_entry(spec, arena.name(key))
-            .and_then(|v| crate::apply::fields::text_of(arena, &v))
-    };
+    let text = |key: &str| arena.dict_entry(spec, arena.name(key)).and_then(|v| text_of(arena, &v));
     if let Some(file) = text("UF").or_else(|| text("F")) {
         tag.attribute("file", &file);
     }

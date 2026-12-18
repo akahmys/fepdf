@@ -1,28 +1,24 @@
 //! XFDF's form fields (ISO 19444-1 6.3): `<fields>`, a `<field>` for each partial name,
 //! nested as the names are, and a `<value>` — several for a choice with several chosen.
-//! What they mean is `form_data`'s, shared with FDF.
+//! The values are `form_data`'s, shared with FDF.
 
 use super::write::escape;
 use crate::form_data::{FieldNode, Flags, Given, Incoming};
-use fepdf_model::{Document, PdfResult};
 use roxmltree::Node;
 use std::fmt::Write as _;
 
-/// The document's form values as an XFDF file. A line break in a value is written as one
-/// line feed (6.3.3); a signature's value is not exported.
-///
-/// # Errors
-/// Never, as yet; the signature matches `export`'s.
-pub fn export_form(doc: &Document) -> PdfResult<String> {
+/// A form's values as an XFDF file. A line break in a value is written as one line feed
+/// (6.3.3).
+pub fn write_fields(roots: &[FieldNode]) -> String {
     let mut out = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xfdf xmlns=\"{}\" xml:space=\"preserve\">\n<fields>\n",
         super::NAMESPACE
     );
-    for node in crate::form_data::tree(crate::form_data::values(doc)) {
-        write_field(&mut out, &node);
+    for node in roots {
+        write_field(&mut out, node);
     }
     out.push_str("</fields>\n</xfdf>\n");
-    Ok(out)
+    out
 }
 
 fn write_field(out: &mut String, node: &FieldNode) {

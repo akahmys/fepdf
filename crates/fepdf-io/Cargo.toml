@@ -23,6 +23,10 @@ rayon.workspace = true
 # were duplicates that every consumer of this crate linked.
 md5.workspace = true
 hex.workspace = true
+# XFDF (ISO 19444-1) is XML; the model already reads XMP with this one, which compiles no C.
+roxmltree.workspace = true
+# An FDF file's declared /Encoding, decoded (ROADMAP AA-3b).
+encoding_rs.workspace = true
 
 # Making a throwaway certificate to sign with. Test-only on purpose: a checked-in
 # private key would be a checked-in private key, and `betterleaks` scans for them.

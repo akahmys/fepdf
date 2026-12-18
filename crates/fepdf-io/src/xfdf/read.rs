@@ -1,27 +1,35 @@
 //! Reading XFDF, by Table 34 (ISO 19444-1 6.7.2), into annotation dictionaries.
 
 use super::{BORDER_STYLES, FLAGS, INTENTS, LISTS, NUMBERS, TEXTS, quadding, subtype_of};
+use crate::form_data::Incoming;
 use bytes::Bytes;
 use fepdf_model::interpretation::Decision;
 use fepdf_model::object::{PdfName, SublimatedData};
-use fepdf_model::{Document, Handle, Object, PdfArena, PdfError, PdfResult};
+use fepdf_model::{Handle, Object, PdfArena, PdfError, PdfResult};
 use roxmltree::Node;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 type Dict = BTreeMap<Handle<PdfName>, Object>;
 
-/// Puts the annotations of the XFDF file `xml` onto `doc`, as the FDF import does.
-///
-/// One whose `name` matches an annotation on its page replaces it in place, any other is
-/// added, and each is drawn from its entries where it has no appearance.
-///
-/// **Read whole before anything changes** (ADR-0110): a file that is not XFDF changes
-/// nothing.
+/// An XFDF file, read: its annotations built as an FDF file's would be.
+pub struct XfdfFile {
+    /// The annotations' objects.
+    pub arena: PdfArena,
+    /// The annotations, in the file's order; a reply's `/IRT` is a reference to another
+    /// of them, or the name it gives where none of them has it.
+    pub annots: Vec<Handle<Object>>,
+    /// `<fields>`, by fully qualified name: each that has a value.
+    pub fields: Vec<Incoming>,
+    /// What reading it decided: elements and data it does not read.
+    pub findings: Vec<Decision>,
+}
+
+/// Reads the XFDF file `xml`, whole.
 ///
 /// # Errors
-/// When the file is not UTF-8, not XML, or has no `xfdf` element; or a page will not read.
-pub fn apply_import(doc: &Document, xml: &[u8]) -> PdfResult<()> {
+/// When the file is not UTF-8, not XML, or has no `xfdf` element.
+pub fn read(xml: &[u8]) -> PdfResult<XfdfFile> {
     let refused = |why: String| PdfError::refused("ImportXfdf", why);
     let text = std::str::from_utf8(xml)
         .map_err(|_| refused("XFDF is UTF-8 (5.5.2), and this is not".into()))?;
@@ -35,6 +43,7 @@ pub fn apply_import(doc: &Document, xml: &[u8]) -> PdfResult<()> {
         )));
     }
     let arena = PdfArena::new();
+    let mut findings = Vec::new();
     let mut built: Vec<(Handle<Object>, Option<String>, Option<String>)> = Vec::new();
     let elements = root
         .children()
@@ -42,14 +51,14 @@ pub fn apply_import(doc: &Document, xml: &[u8]) -> PdfResult<()> {
         .flat_map(|annots| annots.children().filter(Node::is_element));
     for node in elements {
         let Some(subtype) = subtype_of(node.tag_name().name()) else {
-            doc.record(Decision::ambiguity(
+            findings.push(Decision::ambiguity(
                 "ISO 19444-1 6.4.1",
                 format!("an <{}> annotation", node.tag_name().name()),
                 "left it out: links and projections are not imported, as from FDF",
             ));
             continue;
         };
-        let dict = build(doc, &arena, node, subtype, text);
+        let dict = build(&mut findings, &arena, node, subtype, text);
         let handle = arena.alloc_object(Object::Dictionary(arena.alloc_dict(dict)));
         built.push((
             handle,
@@ -58,10 +67,9 @@ pub fn apply_import(doc: &Document, xml: &[u8]) -> PdfResult<()> {
         ));
     }
     answer(&arena, &built);
-    let handles: Vec<Handle<Object>> = built.iter().map(|(h, ..)| *h).collect();
+    let annots: Vec<Handle<Object>> = built.iter().map(|(h, ..)| *h).collect();
     let fields = super::fields::incoming(root);
-    crate::fdf::import_annotations(doc, &arena, &handles)?;
-    crate::form_data::put(doc, &fields, "ISO 19444-1 6.3")
+    Ok(XfdfFile { arena, annots, fields, findings })
 }
 
 /// Gives each reply its `/IRT`: a reference to the annotation of that name in the file,
@@ -85,7 +93,7 @@ fn answer(arena: &PdfArena, built: &[(Handle<Object>, Option<String>, Option<Str
 
 /// The annotation dictionary an element stands for.
 fn build(
-    doc: &Document,
+    findings: &mut Vec<Decision>,
     arena: &PdfArena,
     node: Node<'_, '_>,
     subtype: &str,
@@ -101,7 +109,7 @@ fn build(
     common(arena, node, &mut dict);
     border(arena, node, &mut dict);
     kind(arena, node, subtype, &mut dict);
-    children(doc, arena, node, subtype, source, &mut dict);
+    children(findings, arena, node, subtype, source, &mut dict);
     dict
 }
 
@@ -218,7 +226,7 @@ fn kind(arena: &PdfArena, node: Node<'_, '_>, subtype: &str, dict: &mut Dict) {
 /// The child elements: words, rich text, default appearance and style, vertices, ink, and
 /// a file's or a sound's data.
 fn children(
-    doc: &Document,
+    findings: &mut Vec<Decision>,
     arena: &PdfArena,
     node: Node<'_, '_>,
     subtype: &str,
@@ -256,7 +264,7 @@ fn children(
                     .collect();
                 dict.insert(arena.name("InkList"), Object::Array(arena.alloc_array(strokes)));
             }
-            "data" => data(doc, arena, node, child, subtype, dict),
+            "data" => data(findings, arena, node, child, subtype, dict),
             _ => {}
         }
     }
@@ -265,14 +273,14 @@ fn children(
 /// A `data` element: a file attachment's file as `/FS`, or a sound's samples as
 /// `/Sound` (Tables 15, 16, 24, 32).
 fn data(
-    doc: &Document,
+    findings: &mut Vec<Decision>,
     arena: &PdfArena,
     node: Node<'_, '_>,
     child: Node<'_, '_>,
     subtype: &str,
     dict: &mut Dict,
 ) {
-    let Some(bytes) = decoded(doc, child) else { return };
+    let Some(bytes) = decoded(findings, child) else { return };
     let name = |n: &str| Object::Name(arena.name(n));
     let mut stream = Dict::new();
     if subtype == "Sound" {
@@ -317,7 +325,7 @@ fn data(
 
 /// A `data` element's bytes: hexadecimal or ASCII (5.8.4), inflated where `filter` names
 /// `FlateDecode`. Any other filter is recorded and the data left out.
-fn decoded(doc: &Document, child: Node<'_, '_>) -> Option<Vec<u8>> {
+fn decoded(findings: &mut Vec<Decision>, child: Node<'_, '_>) -> Option<Vec<u8>> {
     let content = child.text().unwrap_or_default();
     let raw: Vec<u8> =
         if attribute(child, "encoding").is_some_and(|e| e.eq_ignore_ascii_case("hex")) {
@@ -335,7 +343,7 @@ fn decoded(doc: &Document, child: Node<'_, '_>) -> Option<Vec<u8>> {
         None | Some("") => Some(raw),
         Some("FlateDecode") => fepdf_model::filters::flate::inflate(&raw).ok(),
         Some(other) => {
-            doc.record(Decision::ambiguity(
+            findings.push(Decision::ambiguity(
                 "ISO 19444-1 5.8.4",
                 format!("a data element filtered by {other}"),
                 "left the data out",
