@@ -701,57 +701,6 @@ impl Document {
         ))
     }
 
-    /// Opens a PDF document from bytes with specific options.
-    pub fn open(data: bytes::Bytes, options: &crate::ingest::IngestionOptions) -> PdfResult<Self> {
-        let raw = crate::reader::load_document(&data)?;
-        let header_version = Some(raw.version.clone());
-        let ingested = crate::ingest::Ingestor::ingest(raw, options)?;
-        let mut doc =
-            Self::with_issues(ingested.arena, ingested.root, ingested.info, ingested.issues);
-        doc.force_fallback = options.force_fallback;
-        doc.security_method = ingested.security_method;
-        doc.permissions = ingested.permissions;
-        doc.access = ingested.access;
-        doc.provenance = ingested.provenance;
-        doc.header_version = header_version;
-
-        // Populate font cache from ingestion
-        {
-            let mut cache = doc.font_cache.write();
-            for (idx, res) in ingested.font_cache {
-                cache.insert(Handle::new(idx), res);
-            }
-        }
-
-        doc.load_system_fonts();
-        doc.normalize_resources();
-        doc.normalize_page_tree();
-        doc.index_pages();
-        doc.rebuild_page_tree_in_arena()?;
-        crate::ingest::require_page_resources(&doc);
-        crate::ingest::form_resources::give_forms_resources(&doc);
-        Ok(doc)
-    }
-
-    /// Attempts to open and repair a PDF document with specific options.
-    pub fn open_repair(
-        data: bytes::Bytes,
-        options: &crate::ingest::IngestionOptions,
-    ) -> PdfResult<Self> {
-        // Recovery is not a separate mode: the reader scans for `N G obj` whenever the
-        // cross-reference is unusable, and records the substitution as a `Decision`.
-        // There is therefore nothing for a repair path to do that `open` does not
-        // already do (ADR-0003). Kept as a distinct entry point because callers name
-        // their intent with it.
-        Self::open(data, options)
-    }
-
-    /// Loads a PDF document from a file path using default options.
-    pub fn load(path: &std::path::Path) -> PdfResult<Self> {
-        let data = std::fs::read(path)?;
-        Self::open(bytes::Bytes::from(data), &crate::ingest::IngestionOptions::default())
-    }
-
     /// Returns a reference to the internal arena.
     pub fn arena(&self) -> &PdfArena {
         &self.arena
@@ -1169,7 +1118,8 @@ mod page_tree_is_a_tree {
     }
 
     fn open(objects: &[&str]) -> Document {
-        Document::open(assemble(objects), &IngestionOptions::default()).expect("the fixture reads")
+        crate::ingest::open(assemble(objects), &IngestionOptions::default())
+            .expect("the fixture reads")
     }
 
     /// A `/Kids` that names an ancestor yields the pages that are there, and says so.

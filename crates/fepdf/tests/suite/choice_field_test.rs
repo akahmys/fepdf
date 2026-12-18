@@ -1,6 +1,6 @@
 //! Choice fields (/FT /Ch) reading, value setting, and appearance generation (ISO 32000-2 12.7.4.4).
 
-use fepdf::{ChoiceOption, FormFieldSpec, FormValue, InteractiveReport, PdfDocument};
+use fepdf::{ChoiceOption, FormFieldSpec, FormValue, PdfDocument};
 use fepdf_doc::operation::Operation;
 use kurbo::Affine;
 
@@ -29,7 +29,7 @@ fn choice_form(field_extra: &str) -> Vec<u8> {
 #[test]
 fn test_read_combo_box_simple_options() {
     let pdf = choice_form("/Ff 131072 /Opt [(Red) (Green) (Blue)] /V (Green) /I [1]");
-    let report = InteractiveReport::survey(&pdf).expect("reads");
+    let report = fepdf::survey_interactive(&pdf).expect("reads");
     assert_eq!(report.form.fields, 1);
     let field = &report.form.terminal[0];
     assert_eq!(field.name.as_deref(), Some("Colors"));
@@ -60,7 +60,7 @@ fn test_read_combo_box_simple_options() {
 fn an_editable_combo_is_distinguished_from_a_plain_one() {
     // 131072 = bit 18 (Combo), 262144 = bit 19 (Edit).
     let pdf = choice_form("/Ff 393216 /Opt [(Red) (Green)] /V (Puce)");
-    let report = InteractiveReport::survey(&pdf).expect("reads");
+    let report = fepdf::survey_interactive(&pdf).expect("reads");
     let field = &report.form.terminal[0];
     assert!(field.is_combo());
     assert!(field.is_editable_combo());
@@ -72,7 +72,7 @@ fn an_editable_combo_is_distinguished_from_a_plain_one() {
 #[test]
 fn edit_without_combo_is_not_an_editable_combo() {
     let pdf = choice_form("/Ff 262144 /Opt [(Red) (Green)]");
-    let report = InteractiveReport::survey(&pdf).expect("reads");
+    let report = fepdf::survey_interactive(&pdf).expect("reads");
     let field = &report.form.terminal[0];
     assert!(!field.is_combo());
     assert!(!field.is_editable_combo());
@@ -83,7 +83,7 @@ fn test_read_combo_box_export_display_pairs() {
     let pdf = choice_form(
         "/Ff 131072 /Opt [[(CA) (California)] [(NY) (New York)] [(TX) (Texas)]] /V (NY)",
     );
-    let report = InteractiveReport::survey(&pdf).expect("reads");
+    let report = fepdf::survey_interactive(&pdf).expect("reads");
     let field = &report.form.terminal[0];
     assert_eq!(
         field.options,
@@ -100,7 +100,7 @@ fn test_read_combo_box_export_display_pairs() {
 #[test]
 fn test_read_list_box_multiselect() {
     let pdf = choice_form("/Ff 2097152 /Opt [(Item0) (Item1) (Item2) (Item3)] /I [0 2]");
-    let report = InteractiveReport::survey(&pdf).expect("reads");
+    let report = fepdf::survey_interactive(&pdf).expect("reads");
     let field = &report.form.terminal[0];
     assert!(!field.is_combo());
     assert!(field.is_multiselect());
@@ -128,7 +128,7 @@ fn test_choice_field_inheritance() {
             .to_string(),
     ];
     let pdf = assemble(&bodies);
-    let report = InteractiveReport::survey(&pdf).expect("reads");
+    let report = fepdf::survey_interactive(&pdf).expect("reads");
     assert_eq!(report.form.fields, 1);
     let field = &report.form.terminal[0];
     assert_eq!(field.qualified_name.as_deref(), Some("Parent.Child"));
@@ -156,7 +156,7 @@ fn test_set_choice_field_value_and_appearance() {
     let out_path = out_dir.join("test_choice_set.pdf");
     doc.save_as_version(&out_path, "2.0").expect("saves");
     let saved = std::fs::read(&out_path).expect("reads saved file");
-    let report = InteractiveReport::survey(&saved).expect("reads");
+    let report = fepdf::survey_interactive(&saved).expect("reads");
     let field = &report.form.terminal[0];
     assert_eq!(field.value.as_deref(), Some("Large"));
     assert_eq!(field.selected_indices, vec![2]);
@@ -186,7 +186,7 @@ fn test_set_choice_field_paired_display_appearance() {
     let out_path = out_dir.join("test_choice_pair.pdf");
     doc.save_as_version(&out_path, "2.0").expect("saves");
     let saved = std::fs::read(&out_path).expect("reads saved file");
-    let report = InteractiveReport::survey(&saved).expect("reads");
+    let report = fepdf::survey_interactive(&saved).expect("reads");
     let field = &report.form.terminal[0];
     assert_eq!(field.selected_indices, vec![1]);
 

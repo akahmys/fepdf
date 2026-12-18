@@ -216,7 +216,7 @@ fn file_whose_page_tree_root_is_missing() -> Vec<u8> {
 /// `if let Ok(..)` in Phase G, found this time by asking what a skipped image costs.
 #[test]
 fn a_page_tree_that_cannot_be_reached_is_reported() {
-    let doc = fepdf_model::document::Document::open(
+    let doc = fepdf_model::ingest::open(
         file_whose_page_tree_root_is_missing().into(),
         &fepdf_model::ingest::IngestionOptions::default(),
     )

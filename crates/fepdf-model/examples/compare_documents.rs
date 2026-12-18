@@ -62,7 +62,7 @@ fn clip(line: &str) -> String {
 /// One line per object, in the order the catalogue reaches them.
 fn canonical(path: &str) -> Result<String, Box<dyn std::error::Error>> {
     let data = bytes::Bytes::from(std::fs::read(path)?);
-    let doc = fepdf_model::Document::open(data, &Default::default())?;
+    let doc = fepdf_model::ingest::open(data, &Default::default())?;
     let arena = doc.arena();
 
     let mut order = BTreeMap::new();

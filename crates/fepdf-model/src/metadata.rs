@@ -764,7 +764,7 @@ xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\
     }
 
     fn open_fixture(bytes: Vec<u8>) -> Document {
-        Document::open(bytes::Bytes::from(bytes), &crate::ingest::IngestionOptions::default())
+        crate::ingest::open(bytes::Bytes::from(bytes), &crate::ingest::IngestionOptions::default())
             .expect("the fixture is a readable document")
     }
 
@@ -883,7 +883,7 @@ xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\
     fn settling_can_be_turned_off() {
         let options =
             crate::ingest::IngestionOptions { sublime_metadata: false, ..Default::default() };
-        let doc = Document::open(bytes::Bytes::from(info_and_xmp_disagree()), &options)
+        let doc = crate::ingest::open(bytes::Bytes::from(info_and_xmp_disagree()), &options)
             .expect("the fixture is a readable document");
         assert!(doc.decisions.is_conforming(), "{:?}", doc.decisions.entries());
         let arena = doc.arena();

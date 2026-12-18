@@ -401,7 +401,7 @@ entry point rather than a mode of this one:
 | | Entry point | Reports | Commands |
 | :--- | :--- | :--- | :--- |
 | **Byte layer** | `reader::load_document` + Pass 0 | the file as written | `inspect structure`, `catalog`, `encryption`, `interactive` |
-| **Document layer** | `Document::open` | the document the engine made | `inspect info`, `text`, `tree`; all `edit` and `publish` |
+| **Document layer** | `ingest::open` | the document the engine made | `inspect info`, `text`, `tree`; all `edit` and `publish` |
 
 **What the model cannot hold is lost here, with no later stage to recover it.** That is
 the price of normalising at load, and it is not hypothetical: the text decoder corrupted
@@ -465,7 +465,7 @@ Costs are a release build, best of three, on `samples/` and the 515 files under
 | Pass 0 (`decrypt::unlock`) | every string and stream of an encrypted file | 113 ms on `unicode_16.pdf`, nothing on a plain file | **yes** |
 | Discovery (`discover_fonts`, stream contexts, `conform_to_2_0`) | every font dictionary and embedded font program | up to 382 ms (`fy05.pdf`) | **yes**: Pass 2 reads what it finds |
 | Pass 2 and settling (`active_refinement`, `sublime_metadata`) | every object again: text mappings, colour, metadata | 17% of opening across the external files; 1.33 s of 2.57 s on `intel_sdm.pdf` | **a translation choice**: without it a save differs on 514 of the 515 external files and on all ten samples, and the decisions differ on 14 |
-| Resources and page tree (`Document::open`'s tail) | the page tree and each page's resources | part of the above | **yes** |
+| Resources and page tree (`ingest::open`'s tail) | the page tree and each page's resources | part of the above | **yes** |
 | Missing appearances (`give_missing_appearances`, [ADR-0120](docs/adr/0120-a-document-is-opened-with-every-annotation-given-an-appearance.md)) | every annotation without `/AP`, and its field | 3.6 ms at most on the samples; 0.01% of opening across the external files | **a translation choice** |
 | Fallback faces (`SystemFonts`) | the host's font files, not the document | 2.3 to 5.8 ms and about 25 MB, most of opening a small file | **no**: **read on first use**, by a page that draws or decodes a face it does not embed |
 

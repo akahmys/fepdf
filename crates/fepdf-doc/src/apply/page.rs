@@ -144,7 +144,7 @@ pub fn apply_duplicate_pages(doc: &mut Document, pages: &PageSelection) -> PdfRe
 /// serialises, which `fepdf-mcp` needs and the GUI already had in hand.
 pub fn apply_insert_from(doc: &mut Document, source: &[u8], at: usize) -> PdfResult<usize> {
     let options = fepdf_model::ingest::IngestionOptions::default();
-    let source_doc = Document::open(Bytes::copy_from_slice(source), &options)?;
+    let source_doc = fepdf_model::ingest::open(Bytes::copy_from_slice(source), &options)?;
     let source_count = source_doc.page_count()?;
     if source_count == 0 {
         return Ok(0);

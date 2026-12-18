@@ -9,14 +9,12 @@
 //! round-trips, which would not survive being modelled as a struct with named fields.
 
 use crate::arena::PdfArena;
-use crate::decrypt::Credentials;
 use crate::document::PdfCatalog;
 use crate::error::PdfResult;
-use crate::handle::Handle;
-use crate::interpretation::Decision;
+use crate::handle::{DictHandle, Handle};
+use crate::interpretation::{Decision, DecisionLog};
 use crate::object::PdfSchema;
 use crate::object::{Object, PdfName};
-use crate::reader;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -286,34 +284,31 @@ pub struct CatalogReport {
 }
 
 impl CatalogReport {
-    /// Reads `bytes` and reports its catalogue.
+    /// Reports the catalogue of a file read into `arena` with `trailer`, and decrypted,
+    /// with the decisions reading it took. `reader::survey_catalog` is the way in from
+    /// bytes.
     ///
     /// # Errors
-    /// Fails when the file cannot be read, or names no catalogue to report.
-    pub fn survey(bytes: &[u8]) -> PdfResult<Self> {
-        // One copy of the file here, instead of one copy of its tail per object inside
-        // `parse_indirect_at` (ADR-0074). These entry points take a `&[u8]` from a public
-        // API; `Document::open` already holds a `Bytes` and passes it through untouched.
-        let raw = reader::load_document(&bytes::Bytes::copy_from_slice(bytes))?;
-        // Pass 0, as `Document::open` runs it. Without this the report describes the
-        // file's *ciphertext*: `samples/unicode_16.pdf` listed `/Lang` as a 32-byte
-        // string, which is one AES block and an IV, not a language tag.
-        let mut decisions = raw.decisions.clone();
-        crate::decrypt::unlock_raw(&raw, Credentials::default(), &mut decisions)?;
-        let root = raw
-            .trailer
-            .and_then(|t| raw.arena.get_dict(t))
-            .and_then(|d| d.get(&raw.arena.name("Root")).cloned())
+    /// Fails when the trailer names no catalogue to report.
+    pub fn of_read(
+        arena: &PdfArena,
+        trailer: Option<DictHandle>,
+        decisions: &DecisionLog,
+    ) -> PdfResult<Self> {
+        let raw_arena = arena;
+        let root = trailer
+            .and_then(|t| raw_arena.get_dict(t))
+            .and_then(|d| d.get(&raw_arena.name("Root")).cloned())
             .ok_or_else(|| crate::error::PdfError::Arena("the file names no /Root".into()))?;
-        let dict = resolve_dict(&raw.arena, &root).ok_or_else(|| {
+        let dict = resolve_dict(raw_arena, &root).ok_or_else(|| {
             crate::error::PdfError::Arena("/Root does not resolve to a dictionary".into())
         })?;
 
         let mut entries = Vec::new();
         for (name, value) in &dict {
-            let Some(key) = raw.arena.get_name_str(*name) else { continue };
+            let Some(key) = raw_arena.get_name_str(*name) else { continue };
             entries.push(CatalogEntry {
-                value: describe(&raw.arena, value),
+                value: describe(raw_arena, value),
                 standard: TABLE_29.iter().any(|(k, _)| *k == key),
                 support: support_for(&key),
                 inner: inner_coverage(&key),
@@ -330,7 +325,7 @@ impl CatalogReport {
             .collect();
 
         let reading =
-            <PdfCatalog as crate::object::FromPdfObject>::from_pdf_object(root, &raw.arena).ok();
+            <PdfCatalog as crate::object::FromPdfObject>::from_pdf_object(root, raw_arena).ok();
         Ok(Self { entries, absent, decisions: decisions.entries(), reading })
     }
 
@@ -458,7 +453,8 @@ mod tests {
     /// of what the visited set buys over a depth limit.
     #[test]
     fn a_catalogue_entry_that_refers_to_itself_is_described_not_followed_forever() {
-        let report = CatalogReport::survey(&self_referencing_file()).expect("the file reads");
+        let report =
+            crate::reader::survey_catalog(&self_referencing_file()).expect("the file reads");
         let loop_entry =
             report.entries.iter().find(|e| e.key == "Loop").expect("/Loop is in the catalogue");
 
@@ -475,7 +471,7 @@ mod tests {
     /// taken from the corpus would have been 1.
     #[test]
     fn a_conforming_chain_of_references_is_followed_to_its_end() {
-        let report = CatalogReport::survey(&chained_file()).expect("the file reads");
+        let report = crate::reader::survey_catalog(&chained_file()).expect("the file reads");
         let chain =
             report.entries.iter().find(|e| e.key == "Chain").expect("/Chain is in the catalogue");
 

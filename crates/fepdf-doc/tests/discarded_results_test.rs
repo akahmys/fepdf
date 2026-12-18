@@ -14,7 +14,7 @@ use fepdf_model::ingest::IngestionOptions;
 use fepdf_fixtures::assemble;
 
 fn open(objects: &[&str]) -> Document {
-    Document::open(bytes::Bytes::from(assemble(objects)), &IngestionOptions::default())
+    fepdf_model::ingest::open(bytes::Bytes::from(assemble(objects)), &IngestionOptions::default())
         .expect("the fixture reads")
 }
 

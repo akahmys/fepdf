@@ -36,7 +36,7 @@ fn font_objects(doc: &Document) -> Vec<Handle<Object>> {
 
 fn sample(name: &str) -> Option<Document> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples").join(name);
-    Document::open(std::fs::read(path).ok()?.into(), &IngestionOptions::default()).ok()
+    fepdf_model::ingest::open(std::fs::read(path).ok()?.into(), &IngestionOptions::default()).ok()
 }
 
 /// **A font a document embeds has a program a caller can reach.**

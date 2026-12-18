@@ -115,7 +115,7 @@ pub fn handle_text(input: PathBuf, pages: Option<String>, ingest: IngestArgs) ->
 /// from "what is in this document" into "what the engine understands at all".
 pub fn handle_catalog(input: &Path, format: &str, all: bool) -> Result<()> {
     let data = std::fs::read(input).with_context(|| "Failed to read input")?;
-    let report = fepdf::CatalogReport::survey(&data).map_err(|e| anyhow::anyhow!("{e:?}"))?;
+    let report = fepdf::survey_catalog(&data).map_err(|e| anyhow::anyhow!("{e:?}"))?;
 
     match format {
         "json" => println!("{}", serde_json::to_string_pretty(&report)?),
@@ -169,7 +169,7 @@ pub fn handle_encryption(
 /// Reports what a reader could interact with (clause 12).
 pub fn handle_interactive(input: &Path, format: &str) -> Result<()> {
     let data = std::fs::read(input).with_context(|| "Failed to read input")?;
-    let report = fepdf::InteractiveReport::survey(&data).map_err(|e| anyhow::anyhow!("{e:?}"))?;
+    let report = fepdf::survey_interactive(&data).map_err(|e| anyhow::anyhow!("{e:?}"))?;
 
     match format {
         "json" => println!("{}", serde_json::to_string_pretty(&report)?),

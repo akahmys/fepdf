@@ -182,7 +182,7 @@ fn globals_that_name_their_own_stream_do_not_recurse() {
             data.len()
         ),
     ];
-    let doc = fepdf_model::document::Document::open(
+    let doc = fepdf_model::ingest::open(
         fepdf_fixtures::assemble(&bodies).into(),
         &fepdf_model::ingest::IngestionOptions::default(),
     )

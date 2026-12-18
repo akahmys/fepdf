@@ -28,7 +28,7 @@ fn document(configuration: &str) -> Document {
         "<< /Type /OCG /Name (First) >>".to_string(),
         "<< /Type /OCG /Name (Second) >>".to_string(),
     ];
-    fepdf_model::document::Document::open(
+    fepdf_model::ingest::open(
         fepdf_fixtures::assemble(&bodies).into(),
         &fepdf_model::ingest::IngestionOptions::default(),
     )

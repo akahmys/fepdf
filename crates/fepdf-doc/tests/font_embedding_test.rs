@@ -21,8 +21,11 @@ fn document() -> Document {
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
     ];
-    Document::open(fepdf_fixtures::assemble(&bodies).into(), &IngestionOptions::default())
-        .expect("the fixture opens")
+    fepdf_model::ingest::open(
+        fepdf_fixtures::assemble(&bodies).into(),
+        &IngestionOptions::default(),
+    )
+    .expect("the fixture opens")
 }
 
 /// The value of `key` in the dictionary `object` is or points at, resolved.

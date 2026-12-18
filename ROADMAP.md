@@ -1517,10 +1517,8 @@ and 10 test sites. ADR-0144 sorts them into the four kinds AF-1 to AF-4 take.
   `fepdf-io`; what applies the values to a document stays an operation in `fepdf-ops`.
   Where that line falls in each file is read in AF-6.
 
-**What is open:**
-- Whether `catalog`'s and `interactive`'s readings from raw bytes (`inspect catalog`,
-  `inspect interactive`) belong to I/O whole, or split into a byte half and a model
-  half.
+**Decided in AF-4** (the owner, 2026-12-18): `catalog`'s and `interactive`'s readings
+from raw bytes split into a byte half in I/O and a model half that reads an arena.
 
 **Rule files that name these paths** (grep, 2026-12-18). A step that moves one of them
 changes a rule file, so its commit names ADR-0144 and amends it, as the `commit-msg` hook
@@ -1582,10 +1580,19 @@ against the baseline; none is meant to move an output byte.
       On the way, Rule 6 saw a cycle the codec had hidden: a `/JBIG2Globals` naming its
       own stream overflowed the stack. It is bounded at one level, with a test that
       aborts without the bound.
-- [ ] **AF-4** — **the ways in from bytes move to I/O** (11). `fepdf-model` [MODIFY]:
+- [x] **AF-4** — **the ways in from bytes move to I/O** (11). `fepdf-model` [MODIFY]:
       `Document::open`'s body becomes a function in the I/O modules, and `catalog`'s and
       `interactive`'s readings from raw bytes go with it. `fepdf`, `fepdf-doc`,
       `fepdf-audit` [MODIFY]: callers. *Done when* the count over production code is 0.
+      Done 2026-12-18. The owner chose, that day, to split the byte surveys rather than
+      move them whole: `CatalogReport::of_read` and `InteractiveReport::of_read` stay in
+      the model and take a read arena, and `reader::survey_catalog` and
+      `reader::survey_interactive` are the ways in from bytes, which the facade exports
+      under those names. `Document::open` and `open_repair` are `ingest::open` and
+      `ingest::open_repair`; `Document::load`, which nothing called, is gone. `coverage`
+      measures from bytes alone and joins the I/O set. The count over production code is
+      1, `inline_image`'s use of `parser`, which stays in the model. Over tests it is 31:
+      the model's own tests reach the new ways in, and move with them in AF-5.
 - [ ] **AF-5** — **the cut.** `fepdf-io` [NEW]: the eleven modules but `parser` and the
       codecs AF-3 moved, with their tests. `fepdf-model` [MODIFY]: loses them. `fepdf`,
       `fepdf-doc`, `fepdf-audit`, `fepdf-content` [MODIFY]: imports (14, 16, 5 and 3

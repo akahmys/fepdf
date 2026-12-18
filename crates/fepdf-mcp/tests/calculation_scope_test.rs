@@ -16,7 +16,7 @@ fn form_that_calculates(name: &str, value: &str, calc: &str) -> Vec<u8> {
 
 /// The value of `field` after the file at `path` is read back.
 fn field_value(bytes: &[u8], field: &str) -> Option<String> {
-    fepdf::InteractiveReport::survey(bytes)
+    fepdf::survey_interactive(bytes)
         .expect("the output surveys")
         .form
         .terminal

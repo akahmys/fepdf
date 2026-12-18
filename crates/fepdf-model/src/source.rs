@@ -67,7 +67,7 @@ impl DocumentSource for PdfSource {
     }
 
     fn load(bytes: Bytes, options: &Self::Options) -> PdfResult<Document> {
-        Document::open(bytes, options)
+        crate::ingest::open(bytes, options)
     }
 }
 

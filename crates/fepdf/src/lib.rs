@@ -22,6 +22,7 @@ pub use fepdf_model::catalog::{CatalogEntry, CatalogReport, Support};
 pub use fepdf_model::cms::{RecipientIdentity, SigningIdentity};
 pub use fepdf_model::decrypt::Credentials;
 pub use fepdf_model::destination::{Destination, Lookup, NamedDestinations, Target, View};
+pub use fepdf_model::reader::{survey_catalog, survey_interactive};
 // The whole of `/ViewerPreferences`, not just the struct: its fields are public and
 // typed, so a frontend that cannot name `Duplex` cannot read `duplex` — and naming
 // `fepdf_model` to get it is what Rule A forbids.
@@ -598,7 +599,7 @@ impl PdfDocument {
         data: Bytes,
         options: &fepdf_model::ingest::IngestionOptions,
     ) -> PdfResult<Self> {
-        let document = Document::open(data, options)?;
+        let document = fepdf_model::ingest::open(data, options)?;
         // Before the seal, as part of reading it: every annotation that can be shown is
         // given the appearance it lacks (ADR-0120).
         fepdf_doc::apply::give_missing_appearances(&document);
@@ -758,7 +759,7 @@ impl PdfDocument {
         data: Bytes,
         options: &fepdf_model::ingest::IngestionOptions,
     ) -> PdfResult<Self> {
-        Ok(Self::sealed(Document::open_repair(data, options)?))
+        Ok(Self::sealed(fepdf_model::ingest::open_repair(data, options)?))
     }
 
     /// Merges multiple documents into a new one.

@@ -10,7 +10,7 @@
     clippy::manual_is_variant_and,
     reason = "AE-1b: 1 site predate the crate inheriting the workspace lints"
 )]
-use fepdf_model::{Handle, Object, document::Document, ingest::IngestionOptions};
+use fepdf_model::{Handle, Object, ingest::IngestionOptions};
 
 fn main() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples");
@@ -24,7 +24,9 @@ fn main() {
     let (mut type3, mut other, mut answering) = (0usize, 0usize, 0usize);
     for f in &files {
         let Ok(bytes) = std::fs::read(f) else { continue };
-        let Ok(doc) = Document::open(bytes.into(), &IngestionOptions::default()) else { continue };
+        let Ok(doc) = fepdf_model::ingest::open(bytes.into(), &IngestionOptions::default()) else {
+            continue;
+        };
         let arena = doc.arena();
         for i in 0..arena.object_count() {
             let h = Handle::new(i);

@@ -17,7 +17,7 @@ use fepdf_model::{Document, Object, ingest::IngestionOptions};
 use fepdf_fixtures::assemble;
 
 fn document() -> Document {
-    Document::open(
+    fepdf_model::ingest::open(
         bytes::Bytes::from(assemble(&[
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

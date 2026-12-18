@@ -1504,7 +1504,6 @@ mod substitution {
     //! (9.6.2.2). What ISO does not decide is which file stands in for each category.
 
     use super::{FallbackFontType, FontResource};
-    use crate::Document;
     use crate::ingest::IngestionOptions;
 
     fn assemble(objects: &[String]) -> bytes::Bytes {
@@ -1524,7 +1523,7 @@ mod substitution {
             font.to_string(),
         ];
         objects.extend_from_slice(extra);
-        let doc = Document::open(assemble(&objects), &IngestionOptions::default())
+        let doc = crate::ingest::open(assemble(&objects), &IngestionOptions::default())
             .expect("the fixture opens");
         doc.get_font(crate::handle::Handle::new(5)).expect("the font loads").fallback_type
     }
@@ -1623,7 +1622,6 @@ mod substitution {
 mod descendant_fonts {
     //! A `/DescendantFonts` that names its own font is followed once, not forever.
 
-    use crate::Document;
     use crate::ingest::IngestionOptions;
 
     /// **The defect this was written for.** `fepdf inspect audit` aborted with
@@ -1646,7 +1644,7 @@ mod descendant_fonts {
         ];
         let out = fepdf_fixtures::assemble(&objects);
 
-        let doc = Document::open(bytes::Bytes::from(out), &IngestionOptions::default())
+        let doc = crate::ingest::open(bytes::Bytes::from(out), &IngestionOptions::default())
             .expect("the fixture opens");
         let fonts = doc.fonts();
 

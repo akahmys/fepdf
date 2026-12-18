@@ -7,9 +7,11 @@
 //! makes are the substance of reading a pre-2.0 file — see `ARCHITECTURE.md` §4.3.
 
 use crate::arena::PdfArena;
+use crate::catalog::CatalogReport;
 use crate::error::{PdfError, PdfResult};
 use crate::handle::DictHandle;
 use crate::handle::Handle;
+use crate::interactive::InteractiveReport;
 use crate::interpretation::{Decision, DecisionLog};
 use crate::object::{Object, SublimatedData};
 use crate::parser::Parser;
@@ -974,7 +976,7 @@ fn expect_unsigned(lexer: &mut Lexer, at: usize) -> PdfResult<i64> {
 /// decided, and its catalogue.
 ///
 /// **The preamble of every survey that takes a `&[u8]`.** `SignatureReport::survey` and
-/// `InteractiveReport::survey` each carried these thirteen lines, ADR-0074's comment
+/// `survey_interactive` each carried these thirteen lines, ADR-0074's comment
 /// included: one copy of the file rather than one copy of its tail per object inside
 /// `parse_indirect_at`, then pass 0, then the catalogue. Without the unlock the report
 /// describes the file's *ciphertext* — `samples/unicode_16.pdf` listed `/Lang` as a
@@ -999,6 +1001,32 @@ pub(crate) fn survey_document(
         .and_then(|r| crate::access::dict_of(arena, &r))
         .ok_or_else(|| PdfError::Arena("the file names no catalogue".into()))?;
     Ok((raw, decisions, catalog))
+}
+
+/// Reads `bytes` and reports its catalogue ([`CatalogReport`]).
+///
+/// Pass 0 runs, as it does when a document is opened. Without it the report described
+/// the file's *ciphertext*: `samples/unicode_16.pdf` listed `/Lang` as a 32-byte string,
+/// which is one AES block and an IV, not a language tag.
+///
+/// # Errors
+/// Fails when the file cannot be read, or names no catalogue to report.
+pub fn survey_catalog(bytes: &[u8]) -> PdfResult<CatalogReport> {
+    // One copy of the file here, instead of one copy of its tail per object inside
+    // `parse_indirect_at` (ADR-0074).
+    let raw = load_document(&bytes::Bytes::copy_from_slice(bytes))?;
+    let mut decisions = raw.decisions.clone();
+    crate::decrypt::unlock_raw(&raw, crate::decrypt::Credentials::default(), &mut decisions)?;
+    CatalogReport::of_read(&raw.arena, raw.trailer, &decisions)
+}
+
+/// Reads `bytes` and reports what a reader could interact with ([`InteractiveReport`]).
+///
+/// # Errors
+/// Fails when the file cannot be read or names no catalogue.
+pub fn survey_interactive(bytes: &[u8]) -> PdfResult<InteractiveReport> {
+    let (raw, decisions, catalog) = survey_document(bytes)?;
+    Ok(InteractiveReport::of_read(&raw.arena, &catalog, &decisions))
 }
 
 #[cfg(test)]

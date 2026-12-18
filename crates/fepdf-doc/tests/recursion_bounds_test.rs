@@ -18,7 +18,7 @@ use fepdf_model::ingest::IngestionOptions;
 use fepdf_fixtures::assemble;
 
 fn open(objects: &[&str]) -> Document {
-    Document::open(bytes::Bytes::from(assemble(objects)), &IngestionOptions::default())
+    fepdf_model::ingest::open(bytes::Bytes::from(assemble(objects)), &IngestionOptions::default())
         .expect("the fixture reads")
 }
 
@@ -183,6 +183,6 @@ fn nesting_past_the_parsers_limit_never_reaches_the_arena() {
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
     ]);
 
-    let opened = Document::open(bytes::Bytes::from(bytes), &IngestionOptions::default());
+    let opened = fepdf_model::ingest::open(bytes::Bytes::from(bytes), &IngestionOptions::default());
     assert!(opened.is_err(), "the object holding it does not parse, so there is no catalogue");
 }

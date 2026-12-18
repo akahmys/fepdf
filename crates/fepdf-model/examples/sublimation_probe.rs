@@ -6,14 +6,13 @@
 //! counts the bytes directly: how many streams took the compressed form, what they were,
 //! and what they became.
 
-use fepdf_model::Document;
 use fepdf_model::ingest::IngestionOptions;
 use fepdf_model::object::SublimatedData;
 
 fn main() {
     let path = std::env::args().nth(1).expect("usage: sublimation_probe <file.pdf>");
     let data = std::fs::read(&path).expect("the file reads");
-    let doc = Document::open(bytes::Bytes::from(data), &IngestionOptions::default())
+    let doc = fepdf_model::ingest::open(bytes::Bytes::from(data), &IngestionOptions::default())
         .expect("the document opens");
 
     let arena = doc.arena();

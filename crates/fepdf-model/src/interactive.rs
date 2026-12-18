@@ -32,7 +32,6 @@ use crate::destination::{Lookup, NamedDestinations};
 use crate::error::{PdfError, PdfResult};
 use crate::handle::DictHandle;
 use crate::object::{FromPdfObject, Object};
-use crate::reader;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -343,13 +342,16 @@ pub struct InteractiveReport {
 }
 
 impl InteractiveReport {
-    /// Reads `bytes` and reports what a reader could interact with.
-    ///
-    /// # Errors
-    /// Fails when the file cannot be read or names no catalogue.
-    pub fn survey(bytes: &[u8]) -> PdfResult<Self> {
-        let (raw, decisions, catalog) = reader::survey_document(bytes)?;
-        let arena = &raw.arena;
+    /// Reports what a reader could interact with in a file read into `arena`, whose
+    /// catalogue is `catalog`, with the decisions reading it took.
+    /// `reader::survey_interactive` is the way in from bytes.
+    #[must_use]
+    pub fn of_read(
+        arena: &PdfArena,
+        catalog: &Dict,
+        decisions: &crate::interpretation::DecisionLog,
+    ) -> Self {
+        let catalog = catalog.clone();
 
         let pages = collect_pages(arena, &catalog);
         let named = NamedDestinations::collect(arena, &catalog);
@@ -361,7 +363,7 @@ impl InteractiveReport {
         let outline = read_outline(arena, &catalog, &mut tally);
 
         let (actions, destinations) = tally.finish(&named);
-        Ok(Self {
+        Self {
             pages: pages.len(),
             annotations,
             form,
@@ -369,7 +371,7 @@ impl InteractiveReport {
             actions,
             destinations,
             decisions: decisions.entries().to_vec(),
-        })
+        }
     }
 
     /// Whether the document offers nothing to interact with.
@@ -1172,7 +1174,7 @@ pub fn calculation_order(doc: &crate::Document) -> Vec<String> {
 
 /// The form an *open* document carries, rather than the one a file on disk does.
 ///
-/// [`InteractiveReport::survey`] reads bytes, which is what an audit of a file wants and
+/// [`crate::reader::survey_interactive`] reads bytes, which is what an audit of a file wants and
 /// what a window cannot use: the document a reader is filling in has been changed since
 /// it was opened, and serialising it again to ask what is in it would answer about a file
 /// nobody has. This reaches the same `read_form` through the arena the edits are in.
@@ -1334,7 +1336,7 @@ mod tests {
 
     #[test]
     fn annotations_are_counted_by_subtype() {
-        let r = InteractiveReport::survey(&interactive_document()).expect("reads");
+        let r = crate::reader::survey_interactive(&interactive_document()).expect("reads");
         assert_eq!(r.annotations.total, 3);
         assert_eq!(r.annotations.pages_with, 1);
         assert_eq!(r.annotations.without_subtype, 0);
@@ -1353,7 +1355,7 @@ mod tests {
     /// takes `volvo_xc90.pdf` from 0 unreadable to 844.
     #[test]
     fn an_annotation_that_will_not_parse_is_counted_rather_than_passed_over() {
-        let r = InteractiveReport::survey(&interactive_document()).expect("reads");
+        let r = crate::reader::survey_interactive(&interactive_document()).expect("reads");
         assert_eq!(r.annotations.unreadable, 0, "{:?}", r.annotations.first_failure);
         assert_eq!(r.annotations.total, 3);
     }
@@ -1365,7 +1367,7 @@ mod tests {
     /// distinguishable by anything but the name it was counted under.
     #[test]
     fn each_subtype_reports_the_entries_it_carries_and_whether_they_were_read() {
-        let r = InteractiveReport::survey(&interactive_document()).expect("reads");
+        let r = crate::reader::survey_interactive(&interactive_document()).expect("reads");
         let link = r
             .annotations
             .subtypes
@@ -1389,7 +1391,7 @@ mod tests {
     /// checked. Field 11 writes every one of them.
     #[test]
     fn the_widget_entries_this_engine_reads_are_the_ones_the_form_walk_reads() {
-        let r = InteractiveReport::survey(&interactive_document()).expect("reads");
+        let r = crate::reader::survey_interactive(&interactive_document()).expect("reads");
         let field = r
             .form
             .terminal
@@ -1412,7 +1414,7 @@ mod tests {
     /// them is not a field of no type.
     #[test]
     fn a_field_takes_what_its_parent_declares() {
-        let r = InteractiveReport::survey(&interactive_document()).expect("reads");
+        let r = crate::reader::survey_interactive(&interactive_document()).expect("reads");
         let kid = r
             .form
             .terminal
@@ -1429,7 +1431,7 @@ mod tests {
     /// name, its `/TU`, its value — not two fields read from two widgets.
     #[test]
     fn a_radio_groups_widgets_are_not_fields() {
-        let r = InteractiveReport::survey(&interactive_document()).expect("reads");
+        let r = crate::reader::survey_interactive(&interactive_document()).expect("reads");
         let group: Vec<&FormField> = r
             .form
             .terminal
@@ -1450,7 +1452,7 @@ mod tests {
     fn the_field_walk_descends_through_kids() {
         // Four terminal fields: one direct, two under /Kids, and a radio group whose kids
         // are its widgets.
-        let r = InteractiveReport::survey(&interactive_document()).expect("reads");
+        let r = crate::reader::survey_interactive(&interactive_document()).expect("reads");
         assert!(r.form.declared);
         assert_eq!(r.form.needs_appearances, Some(true));
         assert_eq!(
@@ -1467,7 +1469,7 @@ mod tests {
     fn the_outline_is_reported_as_declared_and_as_walked() {
         // /Count is a claim the file makes. Reporting only the claim is how a page
         // tree came to be believed over its own contents (ADR-0006).
-        let r = InteractiveReport::survey(&interactive_document()).expect("reads");
+        let r = crate::reader::survey_interactive(&interactive_document()).expect("reads");
         assert!(r.outline.present);
         assert_eq!(r.outline.total, 3, "three items exist");
         assert_eq!(r.outline.visible, 2, "the third sits under a closed parent");
@@ -1489,7 +1491,7 @@ mod tests {
             "<< /Type /Outlines /First 5 0 R /Count 9 >>",
             "<< /Title (only one) >>",
         ]);
-        let r = InteractiveReport::survey(&doc).expect("reads");
+        let r = crate::reader::survey_interactive(&doc).expect("reads");
         assert_eq!(r.outline.visible, 1);
         assert_eq!(r.outline.declared_visible, 9);
         assert!(r.outline.count_disagrees());
@@ -1497,7 +1499,7 @@ mod tests {
 
     #[test]
     fn actions_are_gathered_from_the_catalogue_and_the_annotations() {
-        let r = InteractiveReport::survey(&interactive_document()).expect("reads");
+        let r = crate::reader::survey_interactive(&interactive_document()).expect("reads");
         let kinds: BTreeMap<&str, usize> =
             r.actions.iter().map(|(s, n)| (s.as_str(), *n)).collect();
         assert_eq!(kinds.get("GoTo"), Some(&1), "the catalogue's /OpenAction");
@@ -1516,7 +1518,7 @@ mod tests {
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
         ]);
-        let r = InteractiveReport::survey(&plain).expect("reads");
+        let r = crate::reader::survey_interactive(&plain).expect("reads");
         assert_eq!(r.pages, 1);
         assert!(r.is_empty());
         assert!(!r.form.declared);

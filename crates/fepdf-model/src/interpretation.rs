@@ -294,9 +294,7 @@ mod carried_everywhere {
     //! so. Asserting on the reports rather than on the CLI keeps this fast; the
     //! renderers all read the same field.
 
-    use crate::catalog::CatalogReport;
     use crate::file_structure::FileStructure;
-    use crate::interactive::InteractiveReport;
 
     /// A file with 300 bytes before `%PDF-`, which is a `Repaired` under 7.5.2.
     fn prefixed() -> Vec<u8> {
@@ -316,8 +314,8 @@ mod carried_everywhere {
         let bytes = prefixed();
 
         let structure = FileStructure::survey(&bytes).expect("structure");
-        let catalog = CatalogReport::survey(&bytes).expect("catalog");
-        let interactive = InteractiveReport::survey(&bytes).expect("interactive");
+        let catalog = crate::reader::survey_catalog(&bytes).expect("catalog");
+        let interactive = crate::reader::survey_interactive(&bytes).expect("interactive");
 
         for (name, decisions) in [
             ("structure", &structure.decisions),
@@ -338,8 +336,10 @@ mod carried_everywhere {
         let bytes = prefixed()[300..].to_vec();
 
         assert!(FileStructure::survey(&bytes).expect("structure").decisions.is_empty());
-        assert!(CatalogReport::survey(&bytes).expect("catalog").decisions.is_empty());
-        assert!(InteractiveReport::survey(&bytes).expect("interactive").decisions.is_empty());
+        assert!(crate::reader::survey_catalog(&bytes).expect("catalog").decisions.is_empty());
+        assert!(
+            crate::reader::survey_interactive(&bytes).expect("interactive").decisions.is_empty()
+        );
     }
 
     /// A file whose `/Info /ModDate` and XMP `xmp:ModifyDate` disagree (14.3.3).
@@ -379,7 +379,7 @@ mod carried_everywhere {
     fn a_layout_survey_does_not_carry_refinements_decisions() {
         let bytes = metadata_disagrees();
 
-        let opened = crate::Document::open(
+        let opened = crate::ingest::open(
             bytes::Bytes::from(bytes.clone()),
             &crate::ingest::IngestionOptions::default(),
         )

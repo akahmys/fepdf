@@ -25,12 +25,12 @@
 //! and every table tag came out as noise. The check that caught it was printing the tags.
 
 use fepdf_font::embedding::{Embedding, embedding_permission};
-use fepdf_model::{Handle, Object, PdfArena, document::Document, ingest::IngestionOptions};
+use fepdf_model::{Handle, Object, PdfArena, ingest::IngestionOptions};
 
 /// Every embedded font program in `path`, decoded.
 fn font_programs(path: &std::path::Path) -> Vec<Vec<u8>> {
     let Ok(bytes) = std::fs::read(path) else { return Vec::new() };
-    let Ok(doc) = Document::open(bytes.into(), &IngestionOptions::default()) else {
+    let Ok(doc) = fepdf_model::ingest::open(bytes.into(), &IngestionOptions::default()) else {
         return Vec::new();
     };
     let arena = doc.arena();

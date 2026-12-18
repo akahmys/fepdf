@@ -25,10 +25,9 @@
 //! Three axes have a denominator worth having today; adding a fourth can only lower the
 //! figure, which is the direction that keeps it honest.
 
-use crate::catalog::{CatalogReport, Support};
+use crate::catalog::Support;
 use crate::error::PdfResult;
 use crate::file_structure::FileStructure;
-use crate::interactive::InteractiveReport;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -93,7 +92,7 @@ impl Coverage {
         // conforming reader owes. Counting them lowered this figure for doing the only
         // correct thing, and worse, it let a *producer* move it: three junk keys in one
         // file cost four percentage points, which is not a property of this engine.
-        let catalog = CatalogReport::survey(bytes)?;
+        let catalog = crate::reader::survey_catalog(bytes)?;
         for entry in &catalog.entries {
             if !entry.standard {
                 continue;
@@ -107,7 +106,7 @@ impl Coverage {
         // 12.5 — per subtype, because `/Parent` is read on a `/Popup` and on nothing
         // else. `/Circle /BS` and `/Movie /BS` are two constructs, and folding them
         // into one would let a reader for either claim both.
-        if let Ok(interactive) = InteractiveReport::survey(bytes) {
+        if let Ok(interactive) = crate::reader::survey_interactive(bytes) {
             for subtype in &interactive.annotations.subtypes {
                 for entry in &subtype.entries {
                     let name = format!("/{}  {}", subtype.subtype, entry.key);

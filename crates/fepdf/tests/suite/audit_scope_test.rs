@@ -1273,7 +1273,7 @@ fn checkpoint_06_is_left_out_because_ingestion_answers_it() {
     let file = untagged();
     // The file states no `/Metadata`. `survey` reads the bytes rather than the ingested
     // document, which is the whole of the difference being measured here.
-    let raw = fepdf::CatalogReport::survey(&file).expect("the catalogue reads");
+    let raw = fepdf::survey_catalog(&file).expect("the catalogue reads");
     assert!(
         raw.entries.iter().all(|entry| entry.key != "Metadata"),
         "the fixture states a /Metadata of its own, so this measures nothing"

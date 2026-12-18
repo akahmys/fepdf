@@ -2,6 +2,7 @@
 
 use crate::Document;
 use crate::arena::PdfArena;
+use crate::error::PdfResult;
 use crate::font::FontResource;
 use crate::handle::DictHandle;
 use crate::handle::Handle;
@@ -543,4 +544,54 @@ fn merge_global_fonts_into_contexts(
             }
         }
     }
+}
+
+/// Opens a document from its bytes: the reader (7.5), Pass 0 and Pass 2, and the model's
+/// [`Document`] made of what they produce (`ARCHITECTURE.md` §4.4).
+///
+/// # Errors
+/// Fails when the file cannot be read, cannot be decrypted with `options`' credentials, or
+/// has no page tree to rebuild.
+pub fn open(data: bytes::Bytes, options: &IngestionOptions) -> PdfResult<Document> {
+    let raw = crate::reader::load_document(&data)?;
+    let header_version = Some(raw.version.clone());
+    let ingested = Ingestor::ingest(raw, options)?;
+    let mut doc =
+        Document::with_issues(ingested.arena, ingested.root, ingested.info, ingested.issues);
+    doc.force_fallback = options.force_fallback;
+    doc.security_method = ingested.security_method;
+    doc.permissions = ingested.permissions;
+    doc.access = ingested.access;
+    doc.provenance = ingested.provenance;
+    doc.header_version = header_version;
+
+    // Populate font cache from ingestion
+    {
+        let mut cache = doc.font_cache.write();
+        for (idx, res) in ingested.font_cache {
+            cache.insert(Handle::new(idx), res);
+        }
+    }
+
+    doc.load_system_fonts();
+    doc.normalize_resources();
+    doc.normalize_page_tree();
+    doc.index_pages();
+    doc.rebuild_page_tree_in_arena()?;
+    require_page_resources(&doc);
+    form_resources::give_forms_resources(&doc);
+    Ok(doc)
+}
+
+/// [`open`], under the name a caller who means to repair a file gives it.
+///
+/// # Errors
+/// As [`open`].
+pub fn open_repair(data: bytes::Bytes, options: &IngestionOptions) -> PdfResult<Document> {
+    // Recovery is not a separate mode: the reader scans for `N G obj` whenever the
+    // cross-reference is unusable, and records the substitution as a `Decision`.
+    // There is therefore nothing for a repair path to do that `open` does not
+    // already do (ADR-0003). Kept as a distinct entry point because callers name
+    // their intent with it.
+    open(data, options)
 }

@@ -1,6 +1,6 @@
 //! The form an open document carries, rather than the one a file on disk does.
 //!
-//! **`InteractiveReport::survey` reads bytes**, which is what an audit of a file wants and
+//! **`survey_interactive` reads bytes**, which is what an audit of a file wants and
 //! what a window cannot use: the document a reader is filling in has been changed since it
 //! was opened, and serialising it again to ask what is in it would answer about a file
 //! nobody has.

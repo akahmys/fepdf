@@ -334,7 +334,7 @@ fn a_user_property_name_value_and_format_are_text_strings() {
 /// the file, and these assertions are all made on a file. **Built in the model layer**
 /// and then handed over: a facade document changes only through `apply` (ROADMAP Y-11).
 fn with_struct_element() -> (PdfDocument, u32) {
-    let inner = fepdf::Document::open(
+    let inner = fepdf_model::ingest::open(
         fepdf_fixtures::assemble(&[
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

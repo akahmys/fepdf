@@ -228,9 +228,8 @@ fn an_annotation_reaches_the_page() {
     })
     .expect("the tool runs");
 
-    let report =
-        fepdf::InteractiveReport::survey(&std::fs::read(&dest).expect("the output exists"))
-            .expect("the output surveys");
+    let report = fepdf::survey_interactive(&std::fs::read(&dest).expect("the output exists"))
+        .expect("the output surveys");
     assert!(!report.is_empty(), "the document is no longer free of interactive features");
     assert_eq!(report.annotations.total, 1, "one annotation, the one asked for");
     assert_eq!(report.annotations.pages_with, 1, "on the one page asked for");
@@ -252,9 +251,8 @@ fn an_outline_reaches_the_catalogue() {
     })
     .expect("the tool runs");
 
-    let report =
-        fepdf::InteractiveReport::survey(&std::fs::read(&dest).expect("the output exists"))
-            .expect("the output surveys");
+    let report = fepdf::survey_interactive(&std::fs::read(&dest).expect("the output exists"))
+        .expect("the output surveys");
     assert!(report.outline.present, "the catalogue names an outline");
     assert_eq!(report.outline.total, 1, "carrying the one item asked for");
 }
@@ -994,9 +992,8 @@ fn every_kind_the_tool_names_reaches_the_page() {
             ..args
         })
         .unwrap_or_else(|e| panic!("{kind}: {e}"));
-        let report =
-            fepdf::InteractiveReport::survey(&std::fs::read(&dest).expect("the output exists"))
-                .expect("the output surveys");
+        let report = fepdf::survey_interactive(&std::fs::read(&dest).expect("the output exists"))
+            .expect("the output surveys");
         let said = format!("{:?}", report.annotations);
         assert!(said.contains(subtype), "{kind} did not reach the page as /{subtype}: {said}");
     }
