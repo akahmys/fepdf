@@ -41,7 +41,7 @@ from pathlib import Path
 # edge a file can make into a loop; each queues or ignores references instead.
 #
 # ADR-0061 states this for `ObjectCloner::walk` and the tests in
-# `crates/fepdf-doc/tests/recursion_bounds_test.rs` hold it from both sides: 500 levels
+# `crates/fepdf-ops/tests/recursion_bounds_test.rs` hold it from both sides: 500 levels
 # clone, 600 never reach the arena.
 _PARSER_BOUNDED = (
     "direct nesting only; references are not followed, and Parser refuses past 512 "
@@ -49,7 +49,7 @@ _PARSER_BOUNDED = (
 )
 
 GUARDED_ELSEWHERE: dict[tuple[str, str], str] = {
-    ("crates/fepdf-doc/src/cloning.rs", "walk"): _PARSER_BOUNDED,
+    ("crates/fepdf-ops/src/cloning.rs", "walk"): _PARSER_BOUNDED,
     ("crates/fepdf-io/src/decrypt.rs", "decrypt_value"): _PARSER_BOUNDED,
     ("crates/fepdf-io/src/writer.rs", "write_object"): _PARSER_BOUNDED,
 }

@@ -114,7 +114,7 @@ grep -rn '```rust' crates/*/src --include='*.rs' | wc -l   # 0
     runs of six, because that page happens not to flake; on `constitution.pdf` the GPU form fails
     3 in 6 and the CPU form passes 8 in 8. Needs the `render` feature, which
     `cargo test --workspace` supplies by unification, and about 18 seconds.
-- **`fepdf-doc`**:
+- **`fepdf-ops`**:
   - `tests/operation_json_tests.rs`: the `Operation` vocabulary as JSON, which is a public
     interface — `fepdf-mcp`'s `apply_operation` tool deserialises a caller's string into
     one. This crate had **no `tests/` directory at all** until Rule D moved six operations

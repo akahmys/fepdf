@@ -189,7 +189,7 @@ engine cannot protect. When that happens the defect surfaces as "the UI is wrong
 long after the real cause.
 
 The facade holds documents and does not make the store one lives in: a new document —
-merged, extracted, or copied for a save — is built in `fepdf-doc`, beside the cloner.
+merged, extracted, or copied for a save — is built in `fepdf-ops`, beside the cloner.
 
 ### Rule B — A crate that defines a contract does not depend on its implementations
 
@@ -210,7 +210,7 @@ across the seam.
 
 ### Rule D — Frontends translate; they never decide
 
-Every mutation of a document is a value in **one vocabulary**, owned by `fepdf-doc`
+Every mutation of a document is a value in **one vocabulary**, owned by `fepdf-ops`
 (see [`ARCHITECTURE.md` §4.1](ARCHITECTURE.md#41-the-operation-vocabulary)). A frontend's job is to turn argv, a button
 press, an MCP call or a JS call into that value and hand it over. It never implements
 the operation itself.
@@ -225,10 +225,10 @@ signature saying so ([ADR-0109](docs/adr/0109-a-document-changes-only-inside-app
 
 ### Rule E — An operation does not reach into an audit
 
-`fepdf-doc` changes documents; `fepdf-audit` judges them, with the glyph and language
+`fepdf-ops` changes documents; `fepdf-audit` judges them, with the glyph and language
 readers the font audit uses. An operation that imports a helper from an audit ties what a
 document may become to what an audit happens to read, and a change made for the audit
-changes the operation with it. What both need lives in `fepdf-doc`, which the audit reads
+changes the operation with it. What both need lives in `fepdf-ops`, which the audit reads
 through, or below it in `fepdf-model`'s `access`
 ([ADR-0107](docs/adr/0107-an-operation-does-not-reach-into-an-audit.md)).
 
@@ -240,7 +240,7 @@ through, or below it in `fepdf-model`'s `access`
 | :--- | :--- |
 | **Rules A–C** | Cargo, through [`scripts/audit/layering.py`](scripts/audit/layering.py) in the audit. A frontend declares `fepdf` and a library that stands above it ([ADR-0082](docs/adr/0082-the-script-crate-is-a-library-the-frontends-call.md)); no arena type appears above the facade at all; and no `PdfArena::new` appears in the facade. Each expects 0, and the audit fails on any. `status.sh` reports what that script returns. |
 | **Rule D** | [`scripts/audit/layering.py`](scripts/audit/layering.py) in the audit, with Rules A–C. It counts `&mut self` methods on the facade that are neither `apply` nor a save setting, expects 0, and fails on any. A write through `&self` is what that count cannot see: the arena's seal panics on it in a debug build, so `cargo test --workspace` fails on any path that takes one, and `sealed_document_test.rs` holds that the seal fires. |
-| **Rule E** | Cargo. `fepdf-audit` depends on `fepdf-doc`, so a module of `fepdf-doc` naming an audit does not compile, and declaring the dependency back is a cycle cargo refuses — tried 2026-10-06, and `cargo check` stops on it. |
+| **Rule E** | Cargo. `fepdf-audit` depends on `fepdf-ops`, so a module of `fepdf-ops` naming an audit does not compile, and declaring the dependency back is a cycle cargo refuses — tried 2026-10-06, and `cargo check` stops on it. |
 | **RR-15** | [`scripts/audit/verify_compliance.sh`](scripts/audit/verify_compliance.sh) |
 | **Lints** | `cargo clippy --workspace --all-targets -- -D warnings`. `--all-targets` is required, or tests, examples and benches go unlinted. |
 | **Licences** | `cargo deny check licenses` ([`deny.toml`](deny.toml)) |

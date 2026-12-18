@@ -17,14 +17,14 @@ Two counts, both expecting 0:
   not part of the caller's vocabulary. Above the facade they may not appear at all, in a
   frontend or in a library the frontends call.
 
-* **Arenas made in the facade.** The facade holds a document; `fepdf-doc` builds new
+* **Arenas made in the facade.** The facade holds a document; `fepdf-ops` builds new
   ones. Merging, extracting and the copy a save writes each called `PdfArena::new` in
   `crates/fepdf/src/lib.rs` until ROADMAP Y-5 moved them beside the cloner, which is the
   shape that let them carry their own copies of a page tree.
 
 Rule E, **an operation does not reach into an audit**, is not counted here. This counted
-the lines of `fepdf-doc/src/apply/` naming an audit module; the audit is `fepdf-audit` now,
-a crate above `fepdf-doc`, so such a line does not compile and the dependency back is a
+the lines of `fepdf-ops/src/apply/` naming an audit module; the audit is `fepdf-audit` now,
+a crate above `fepdf-ops`, so such a line does not compile and the dependency back is a
 cycle cargo refuses ([ADR-0107](../../docs/adr/0107-an-operation-does-not-reach-into-an-audit.md)).
 
 Rule D adds a fourth, also expecting 0: **a document is changed by `apply` and nothing
@@ -84,7 +84,7 @@ def runtime_dependencies(manifest: Path) -> set[str]:
     """The workspace crates a manifest declares in a table that ships.
 
     **`[dev-dependencies]` is not one of them, and the distinction is the rule's.** Rule A
-    is about what a frontend reaches in the product: a frontend that declares `fepdf-doc`
+    is about what a frontend reaches in the product: a frontend that declares `fepdf-ops`
     can decide things the facade decides, and that is the whole objection. A crate its
     tests use to write a fixture reaches nothing at run time, and `fepdf-fixtures` is
     built so that it reaches nothing at all — it depends on nothing by default.
@@ -186,7 +186,7 @@ def main() -> int:
     if strays or leaks:
         print("Rule A: a frontend declares the facade, and a library that stands above it")
     if arenas:
-        print("Rule A: the facade holds a document; fepdf-doc makes new ones")
+        print("Rule A: the facade holds a document; fepdf-ops makes new ones")
     if mutators:
         print("Rule D: a document is changed by `apply` and nothing else")
     if strays or leaks or mutators or arenas:

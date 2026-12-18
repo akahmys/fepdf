@@ -1,7 +1,7 @@
 //! Judging a document against the Matterhorn Protocol (ISO 14289): which failure
 //! conditions it breaks, which it meets, and which are left to a person.
 //!
-//! **It changes nothing.** It reads what `fepdf-doc` reads — content, the structure tree,
+//! **It changes nothing.** It reads what `fepdf-ops` reads — content, the structure tree,
 //! the parent tree — and stands above it, so an operation cannot reach into an audit
 //! (Rule E, [ADR-0107](../../../docs/adr/0107-an-operation-does-not-reach-into-an-audit.md)).
 

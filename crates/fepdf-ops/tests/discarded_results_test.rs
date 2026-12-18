@@ -7,9 +7,9 @@
 //! `String`, which cannot fail, or an `mpsc` send whose receiver has hung up, which
 //! means the GUI is closing. These are the ones that were neither.
 
-use fepdf_doc::remediation::HeuristicEngine;
 use fepdf_io::ingest::IngestionOptions;
 use fepdf_model::Document;
+use fepdf_ops::remediation::HeuristicEngine;
 
 use fepdf_fixtures::assemble;
 

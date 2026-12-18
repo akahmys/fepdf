@@ -44,7 +44,7 @@ use std::collections::BTreeSet;
 /// **ISO 32000-2 9.9 is the list's floor, and its one exclusion.** A TrueType program
 /// keeps `head`, `hhea`, `loca`, `maxp`, `cvt `, `prep`, `glyf`, `hmtx` and `fpgm` where the
 /// original had them. Used with a CIDFont, which is the only way this engine embeds one
-/// (`fepdf-doc`'s `embed_truetype`, a `CIDFontType2`), **`cmap` shall not be present**:
+/// (`fepdf-ops`'s `embed_truetype`, a `CIDFontType2`), **`cmap` shall not be present**:
 /// the codes reach glyphs through `/CIDToGIDMap`. It was kept until 2026-09-28, beside a
 /// note that the list had not yet been read against 9.9.
 ///

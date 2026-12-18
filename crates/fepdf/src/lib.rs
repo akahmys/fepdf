@@ -68,30 +68,30 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-/// The object cloning module for object migration (owned by `fepdf-doc`).
+/// The object cloning module for object migration (owned by `fepdf-ops`).
 pub mod cloning {
-    pub use fepdf_doc::cloning::*;
+    pub use fepdf_ops::cloning::*;
 }
 /// The interpreter module for processing content streams (owned by `fepdf-content`).
 pub mod interpreter {
     pub use fepdf_content::interpreter::*;
 }
 pub use fepdf_content::{Interpreter, Type3Advance};
-/// Unified operation vocabulary for canonical document mutations (owned by `fepdf-doc`).
+/// Unified operation vocabulary for canonical document mutations (owned by `fepdf-ops`).
 pub mod operation {
-    pub use fepdf_doc::operation::*;
+    pub use fepdf_ops::operation::*;
 }
-/// The remediation module for structural repair (owned by `fepdf-doc`).
+/// The remediation module for structural repair (owned by `fepdf-ops`).
 pub mod remediation {
-    pub use fepdf_doc::remediation::*;
+    pub use fepdf_ops::remediation::*;
 }
-/// Reading the runs of a page, which are what a text edit names (owned by `fepdf-doc`).
+/// Reading the runs of a page, which are what a text edit names (owned by `fepdf-ops`).
 ///
 /// A frontend that changes text has to show a caller the runs to choose between first;
 /// `edit_run` was reachable through the MCP server for a day with no way to get a run
 /// number, which is naming a thing by guessing at its index.
 pub mod text {
-    pub use fepdf_doc::apply::text::*;
+    pub use fepdf_ops::apply::text::*;
 }
 /// The box on the page that a rectangle in the page's picture shows.
 ///
@@ -114,9 +114,9 @@ pub fn pixel_box_on_page(rect: [f64; 4], pixel_to_page: [f64; 6]) -> [f64; 4] {
 
 /// Comparing two documents, page by page (ROADMAP W-18).
 pub mod compare;
-/// A page's annotations as a reviewer reads them (owned by `fepdf-doc`).
+/// A page's annotations as a reviewer reads them (owned by `fepdf-ops`).
 pub mod comments {
-    pub use fepdf_doc::comments::{Comment, StateMark};
+    pub use fepdf_ops::comments::{Comment, StateMark};
 }
 /// A page as pixels: rendered to a file, to a region, or to an image of a given
 /// resolution.
@@ -130,23 +130,23 @@ mod rendering;
 mod saving;
 /// The scale a drawing declares for measuring on it (12.9, ROADMAP W-16).
 pub mod measure {
-    pub use fepdf_doc::measure::{Fraction, NumberFormat, Scale, format, holding, polygon_area};
+    pub use fepdf_ops::measure::{Fraction, NumberFormat, Scale, format, holding, polygon_area};
 }
 /// The text of a tagged document in reading order, for a synthesiser (ROADMAP W-19a).
 pub mod reading {
-    pub use fepdf_doc::reading::{Passage, Reading, Spoken};
+    pub use fepdf_ops::reading::{Passage, Reading, Spoken};
 }
 /// The objects a page draws with `Do`, and where (ROADMAP W-E5).
 pub mod xobject {
-    pub use fepdf_doc::apply::xobject::*;
+    pub use fepdf_ops::apply::xobject::*;
 }
 /// The structure module for UA-2 logical tree handling (owned by `fepdf-audit`).
 pub mod structure {
     pub use fepdf_audit::structure::*;
 }
-/// Logical structure tree visitor and presentation data (owned by `fepdf-doc`).
+/// Logical structure tree visitor and presentation data (owned by `fepdf-ops`).
 pub mod struct_tree {
-    pub use fepdf_doc::struct_tree::*;
+    pub use fepdf_ops::struct_tree::*;
 }
 pub use fepdf_audit::Outcome;
 pub use fepdf_audit::{
@@ -158,12 +158,12 @@ pub use fepdf_audit::{
     StructureVisitor,
 };
 /// What a redaction will remove, read before it is applied.
-pub use fepdf_doc::apply::redact::Removal;
-pub use fepdf_doc::operation::{
+pub use fepdf_ops::apply::redact::Removal;
+pub use fepdf_ops::operation::{
     AnnotationAt, AnnotationState, CropRegion, FieldKind, NewField, PageArrangement, PageDivision,
     Redaction, TabOrder, TextLayerItem, WhatFallsOutside, XObjectEdit,
 };
-pub use fepdf_doc::{
+pub use fepdf_ops::{
     Align,
     AttributeValue,
     ContentScale,
@@ -547,7 +547,7 @@ impl PdfDocument {
     /// by their first bytes, as a window deciding how to open a file asks.
     #[must_use]
     pub fn is_picture(bytes: &[u8]) -> bool {
-        fepdf_doc::apply::pictures::is_picture(bytes)
+        fepdf_ops::apply::pictures::is_picture(bytes)
     }
 
     /// A new document whose pages are `images`, one to a picture and every page of a TIFF
@@ -586,7 +586,7 @@ impl PdfDocument {
     /// # Errors
     /// Refused when it is neither, rather than guessed at.
     pub fn plain_text(bytes: &[u8]) -> PdfResult<String> {
-        fepdf_doc::apply::typeset::plain_text(bytes)
+        fepdf_ops::apply::typeset::plain_text(bytes)
     }
 
     /// Opens a PDF document from a byte buffer with default ingestion options.
@@ -602,7 +602,7 @@ impl PdfDocument {
         let document = fepdf_io::ingest::open(data, options)?;
         // Before the seal, as part of reading it: every annotation that can be shown is
         // given the appearance it lacks (ADR-0120).
-        fepdf_doc::apply::give_missing_appearances(&document);
+        fepdf_ops::apply::give_missing_appearances(&document);
         Ok(Self::sealed(document))
     }
 
@@ -675,7 +675,7 @@ impl PdfDocument {
     /// # Errors
     /// Fails when the page is not there.
     pub fn comments(&self, page: usize) -> PdfResult<Vec<comments::Comment>> {
-        fepdf_doc::comments::on_page(&self.inner, page)
+        fepdf_ops::comments::on_page(&self.inner, page)
     }
 
     /// Every markup annotation, as an FDF file (12.7.8): each with its `/Page`, and an
@@ -685,7 +685,7 @@ impl PdfDocument {
     /// # Errors
     /// When a page will not read, or the file will not write.
     pub fn export_fdf(&self) -> PdfResult<Vec<u8>> {
-        fepdf_doc::fdf::export(&self.inner)
+        fepdf_ops::fdf::export(&self.inner)
     }
 
     /// The form's values as an FDF file (12.7.8.3.2): each field by its partial name,
@@ -695,7 +695,7 @@ impl PdfDocument {
     /// # Errors
     /// When the file will not write.
     pub fn export_fdf_form(&self) -> PdfResult<Vec<u8>> {
-        fepdf_doc::fdf::export_form(&self.inner)
+        fepdf_ops::fdf::export_form(&self.inner)
     }
 
     /// The same values as [`Self::export_fdf_form`], as an XFDF file (ISO 19444-1 6.3).
@@ -703,7 +703,7 @@ impl PdfDocument {
     /// # Errors
     /// As [`Self::export_xfdf`].
     pub fn export_xfdf_form(&self) -> PdfResult<String> {
-        fepdf_doc::xfdf::export_form(&self.inner)
+        fepdf_ops::xfdf::export_form(&self.inner)
     }
 
     /// The same annotations as [`Self::export_fdf`], as an XFDF file (ISO 19444-1). What
@@ -714,7 +714,7 @@ impl PdfDocument {
     /// # Errors
     /// When a page will not read, or a stream an annotation carries will not decode.
     pub fn export_xfdf(&self) -> PdfResult<String> {
-        fepdf_doc::xfdf::export(&self.inner)
+        fepdf_ops::xfdf::export(&self.inner)
     }
 
     /// Returns the total number of pages.
@@ -765,12 +765,12 @@ impl PdfDocument {
     /// Merges multiple documents into a new one.
     pub fn merge(sources: Vec<PdfDocument>) -> PdfResult<Self> {
         let inners: Vec<&Document> = sources.iter().map(|s| &s.inner).collect();
-        Ok(Self::sealed(fepdf_doc::assembly::merge(&inners)?))
+        Ok(Self::sealed(fepdf_ops::assembly::merge(&inners)?))
     }
 
     /// Extracts specific pages into a new document.
     pub fn extract_pages(&self, indices: Vec<usize>) -> PdfResult<Self> {
-        Ok(Self::sealed(fepdf_doc::assembly::extract_pages(&self.inner, &indices)?))
+        Ok(Self::sealed(fepdf_ops::assembly::extract_pages(&self.inner, &indices)?))
     }
 
     /// Returns the physical viewport of the page (MediaBox).
@@ -833,7 +833,7 @@ impl PdfDocument {
         &self,
         index: usize,
     ) -> PdfResult<std::collections::BTreeMap<u32, kurbo::Rect>> {
-        let mut backend = fepdf_doc::marked_content::MarkBoundsBackend::new();
+        let mut backend = fepdf_ops::marked_content::MarkBoundsBackend::new();
         self.render_page(index, &mut backend, kurbo::Affine::IDENTITY)?;
         Ok(backend.into_bounds())
     }
@@ -844,14 +844,14 @@ impl PdfDocument {
     /// A distance is measured in the scale of its first point, as 12.9.1 says.
     #[must_use]
     pub fn scale_at(&self, page: usize, point: (f64, f64)) -> Option<measure::Scale> {
-        fepdf_doc::measure::scale_at(&self.inner, page, point)
+        fepdf_ops::measure::scale_at(&self.inner, page, point)
     }
 
     /// Every rectilinear scale `page` declares, in its viewport order (12.9.1); pick the
     /// one for a point with [`measure::holding`].
     #[must_use]
     pub fn scales_on(&self, page: usize) -> Vec<measure::Scale> {
-        fepdf_doc::measure::scales_on(&self.inner, page)
+        fepdf_ops::measure::scales_on(&self.inner, page)
     }
 
     /// The document as a synthesiser reads it (ROADMAP W-19a).
@@ -866,14 +866,14 @@ impl PdfDocument {
     /// Each page an element's marks sit on is interpreted once.
     #[must_use]
     pub fn reading(&self) -> reading::Reading {
-        let lexicons = fepdf_doc::reading::lexicons(&self.inner);
+        let lexicons = fepdf_ops::reading::lexicons(&self.inner);
         let Some(root) = self.extract_struct_tree() else {
             return reading::Reading { lexicons, passages: Vec::new() };
         };
-        let plan = fepdf_doc::reading::Plan::of(&root);
+        let plan = fepdf_ops::reading::Plan::of(&root);
         let mut composed = std::collections::BTreeMap::new();
         for index in plan.pages() {
-            let mut backend = fepdf_doc::reading::MarkTextBackend::new(plan.passages_on(index));
+            let mut backend = fepdf_ops::reading::MarkTextBackend::new(plan.passages_on(index));
             let _ = self.render_page(index, &mut backend, kurbo::Affine::IDENTITY);
             composed.insert(index, backend.into_text());
         }
@@ -903,7 +903,7 @@ impl PdfDocument {
                 boxes.insert(index, found);
             }
         }
-        fepdf_doc::marked_content::fill_boxes(root, &boxes);
+        fepdf_ops::marked_content::fill_boxes(root, &boxes);
     }
 
     /// Prints a textual representation of the logical structure tree.
@@ -994,7 +994,7 @@ impl PdfDocument {
     /// `/Next` chain doubled back.
     #[must_use]
     pub fn outlines(&self) -> (OutlineTree, OutlineReport) {
-        fepdf_doc::read_outlines(&self.inner)
+        fepdf_ops::read_outlines(&self.inner)
     }
 
     /// Applies a canonical mutation operation to the document.
@@ -1189,7 +1189,7 @@ impl PdfDocument {
     /// Refuses a redaction naming no region or a region with no area, and fails when the
     /// page is not there or its content cannot be read.
     pub fn what_redaction_removes(&self, redaction: &Redaction) -> PdfResult<Removal> {
-        fepdf_doc::apply::redact::what_redaction_removes(&self.inner, redaction)
+        fepdf_ops::apply::redact::what_redaction_removes(&self.inner, redaction)
     }
 
     /// Retrieves a font resource by the object number of its font dictionary.

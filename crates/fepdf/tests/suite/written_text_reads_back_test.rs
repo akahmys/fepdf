@@ -12,7 +12,7 @@
 //! loop rather than only the arena.
 
 use fepdf::{Document, IngestionOptions, PdfDocument, SaveOptions};
-use fepdf_doc::apply::font::{ShownText, show_text};
+use fepdf_ops::apply::font::{ShownText, show_text};
 
 /// A one-page document with nothing on it, **built in the model layer**: `show_text`
 /// writes, and a facade document changes only through `apply` (ROADMAP Y-11).

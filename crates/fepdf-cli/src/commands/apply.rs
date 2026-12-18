@@ -143,7 +143,7 @@ mod tests {
     /// the CLI no longer reads, fails here (ROADMAP AD-1a).
     #[test]
     fn every_variant_of_the_vocabulary_is_a_name_apply_accepts() {
-        let source = include_str!("../../../fepdf-doc/src/operation.rs");
+        let source = include_str!("../../../fepdf-ops/src/operation.rs");
         let body = source
             .split("pub enum Operation {")
             .nth(1)

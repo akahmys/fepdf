@@ -16,7 +16,7 @@ fn main() {
             continue;
         };
         let started = std::time::Instant::now();
-        let (tree, report) = fepdf_doc::read_outlines(doc.inner());
+        let (tree, report) = fepdf_ops::read_outlines(doc.inner());
         let took = started.elapsed();
         let name = std::path::Path::new(&path)
             .file_name()

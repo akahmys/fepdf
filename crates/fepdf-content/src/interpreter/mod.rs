@@ -277,7 +277,7 @@ impl<'a> Interpreter<'a> {
             self.doc.record(decision);
         }
         // `op_index` names an operator of *these bytes*, because the only thing that reads
-        // it re-lexes them: `fepdf-doc`'s redaction collects text runs here and then
+        // it re-lexes them: `fepdf-ops`'s redaction collects text runs here and then
         // scrubs the strings the same operators carry. Counting commands instead would
         // drift the moment one operator emitted two, which `Tf` does.
         for (position, command) in commands.iter().enumerate() {

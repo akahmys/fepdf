@@ -11,7 +11,7 @@
 //! any reason to find out one page at a time.
 
 use fepdf::{IngestionOptions, PdfDocument, SaveOptions};
-use fepdf_doc::operation::{DecorationPosition, Operation, PageSelection};
+use fepdf_ops::operation::{DecorationPosition, Operation, PageSelection};
 
 /// A document of `pages` blank pages.
 fn blank_pages(pages: usize) -> PdfDocument {

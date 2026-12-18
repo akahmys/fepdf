@@ -11,7 +11,7 @@ repository.workspace = true
 fepdf-io.workspace = true
 fepdf-model.workspace = true
 fepdf-content.workspace = true
-fepdf-doc.workspace = true
+fepdf-ops.workspace = true
 fepdf-audit.workspace = true
 # Rasterisation is opt-in: only `render_page_to_file` needs it, and pulling
 # vello + wgpu into every SDK consumer is not free. See ARCHITECTURE.md Rule B.

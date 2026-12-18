@@ -43,7 +43,7 @@ pub struct ApplyOperationArgs {
 /// **12.6.3's cascade is the frontend's to run.** Setting a field value in a form that
 /// declares `/CO` is the start of a cascade — 12.6.3 names the example directly — and
 /// `apply` cannot run it: `fepdf-script` sits above the facade, so an `Operation` reaches
-/// `fepdf-doc` before anything can say whether the scripts will follow
+/// `fepdf-ops` before anything can say whether the scripts will follow
 /// ([ADR-0032](../../../../../docs/adr/0032-running-scripts-is-a-frontend-verb-not-an-operation.md)).
 /// Until this, nothing called `run_calculations` but its own tests, and every field write
 /// through this server recorded a `Violation` of 12.6.3 saying the computed fields were

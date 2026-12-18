@@ -3,7 +3,7 @@
 //! All 6,080 spans in the corpus are a `/Span` tag with the property list written in
 //! place, so the two other shapes 14.6.2 permits — a named list, and any other tag — were
 //! implemented and then exercised by nothing. That is what this file is for. The
-//! extraction rules themselves are tested against the backend in `fepdf-doc`.
+//! extraction rules themselves are tested against the backend in `fepdf-ops`.
 
 use fepdf::{IngestionOptions, PdfDocument};
 

@@ -13,8 +13,8 @@
 //! and this file could not tell the two apart until something went looking.
 
 use fepdf_content::{RenderBackend, TextGlyph, TextState};
-use fepdf_doc::remediation::TextExtractionBackend;
 use fepdf_model::interpretation::Severity;
+use fepdf_ops::remediation::TextExtractionBackend;
 use kurbo::Affine;
 
 fn glyph(unicode: &str) -> TextGlyph {

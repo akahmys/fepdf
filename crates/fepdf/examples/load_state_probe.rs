@@ -19,7 +19,7 @@
 //! [ADR-0041](../../../docs/adr/0041-a-character-collection-is-declared-not-guessed.md).
 
 use fepdf::PdfDocument;
-use fepdf_doc::remediation::TextExtractionBackend;
+use fepdf_ops::remediation::TextExtractionBackend;
 use kurbo::Affine;
 
 /// Pages to draw before asking again. Enough to make the point on every sample without

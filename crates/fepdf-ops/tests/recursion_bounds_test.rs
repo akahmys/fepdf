@@ -9,11 +9,11 @@
 //! that regresses here stops the run instead of reddening it. That is the reason these
 //! are worth having and not a reason to expect them to read like ordinary tests.
 
-use fepdf_doc::apply::apply_operation;
-use fepdf_doc::operation::{Operation, PageSelection};
 use fepdf_io::ingest::IngestionOptions;
 use fepdf_model::Document;
 use fepdf_model::document::extensions::{FormFieldSpec, FormValue, OutlineNode, OutlineTree};
+use fepdf_ops::apply::apply_operation;
+use fepdf_ops::operation::{Operation, PageSelection};
 
 use fepdf_fixtures::assemble;
 

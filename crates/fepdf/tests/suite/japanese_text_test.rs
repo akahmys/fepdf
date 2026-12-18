@@ -15,7 +15,7 @@
 //! Adobe-Japan1-7, subsetted to five, in a 47,654-byte file.
 
 use fepdf::{IngestionOptions, PdfDocument, SaveOptions};
-use fepdf_doc::apply::font::{ShownText, show_text};
+use fepdf_ops::apply::font::{ShownText, show_text};
 
 /// The face this machine offers for Japanese, if it offers one.
 fn japanese_face() -> Option<(String, Vec<u8>)> {

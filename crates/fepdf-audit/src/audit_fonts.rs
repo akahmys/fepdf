@@ -552,7 +552,7 @@ impl Scan<'_> {
         });
         self.page = page;
         let marks = self.marks(key, resources, crate::formula_marks::Facts::default());
-        match fepdf_doc::apply::text::page_commands(self.doc, page, &loaded(self.doc, &named)) {
+        match fepdf_ops::apply::text::page_commands(self.doc, page, &loaded(self.doc, &named)) {
             Ok(Some(commands)) => {
                 self.commands(&commands, resources, &named, (None, true), (0, &marks));
             }
@@ -579,7 +579,7 @@ impl Scan<'_> {
     /// What `commands` shows in each font, and the forms it draws, followed in turn.
     fn commands(
         &mut self,
-        content: &fepdf_doc::apply::text::Content,
+        content: &fepdf_ops::apply::text::Content,
         resources: Resources,
         named: &BTreeMap<String, Handle<Object>>,
         mut current: TextState,
@@ -739,8 +739,8 @@ pub(crate) fn form_commands(
     doc: &Document,
     form: Handle<Object>,
     named: &BTreeMap<String, Handle<Object>>,
-) -> Option<fepdf_doc::apply::text::Content> {
-    fepdf_doc::apply::text::Content::of_stream(
+) -> Option<fepdf_ops::apply::text::Content> {
+    fepdf_ops::apply::text::Content::of_stream(
         doc,
         &doc.arena().get_object(form)?,
         &loaded(doc, named),

@@ -13,9 +13,9 @@
 //! changed that was not named.
 
 use fepdf::{IngestionOptions, PdfDocument, SaveOptions};
-use fepdf_doc::apply::text::runs_of_page;
-use fepdf_doc::operation::Operation;
 use fepdf_fixtures::recorder::Recorder;
+use fepdf_ops::apply::text::runs_of_page;
+use fepdf_ops::operation::Operation;
 use kurbo::Affine;
 
 /// A page drawing `first` and then `second`, as two runs.

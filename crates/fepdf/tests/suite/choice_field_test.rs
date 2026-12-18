@@ -1,7 +1,7 @@
 //! Choice fields (/FT /Ch) reading, value setting, and appearance generation (ISO 32000-2 12.7.4.4).
 
 use fepdf::{ChoiceOption, FormFieldSpec, FormValue, PdfDocument};
-use fepdf_doc::operation::Operation;
+use fepdf_ops::operation::Operation;
 use kurbo::Affine;
 
 use fepdf_fixtures::assemble;

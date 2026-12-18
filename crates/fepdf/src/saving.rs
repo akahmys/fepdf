@@ -30,7 +30,7 @@ impl PdfDocument {
     /// and the next ordinary save wrote none. Nothing recorded it either, so undoing
     /// anything, which replays the history onto the file, brought them back.
     pub(super) fn output_document(&self) -> PdfResult<Document> {
-        let mut output = fepdf_doc::assembly::copied(&self.inner)?;
+        let mut output = fepdf_ops::assembly::copied(&self.inner)?;
         output.provenance = self.inner.provenance.clone();
         Ok(output)
     }

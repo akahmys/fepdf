@@ -1611,6 +1611,8 @@ against the baseline; none is meant to move an output byte.
       `form_data`, about 1,800 lines) are split as decided above: reading and writing
       them to `fepdf-io` [MODIFY], applying them staying in `fepdf-ops`. A rename and a
       move of code are two commits, so each reviews as what it is.
+      The rename is done 2026-12-18 ([ADR-0149](docs/adr/0149-the-operations-crate-is-named-for-what-it-holds.md)):
+      58 files, 153 sites. The FDF and XFDF move is open.
 - [ ] **AF-7** — **the version written is a type.** `fepdf-io` [MODIFY]: an
       `OutputVersion` enum with `V2_0` alone, from which the header, the encryption
       revisions allowed and the default string encoding are taken in one `match`.

@@ -6,10 +6,10 @@
 //! `/W` and the reader that reads `hmtx` are different code, so an agreement here is
 //! evidence rather than a tautology.
 
-use fepdf_doc::apply::font::{EmbeddedFace, embed_truetype};
 use fepdf_io::ingest::IngestionOptions;
 use fepdf_model::document::Document;
 use fepdf_model::{Handle, Object, PdfArena};
+use fepdf_ops::apply::font::{EmbeddedFace, embed_truetype};
 use std::collections::BTreeMap;
 
 use fepdf_fixtures::truetype_program as program;

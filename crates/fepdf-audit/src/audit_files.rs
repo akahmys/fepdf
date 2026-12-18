@@ -302,7 +302,7 @@ impl Draws<'_> {
             return;
         }
         if let Ok(Some(commands)) =
-            fepdf_doc::apply::text::page_commands(self.doc, page, &BTreeMap::new())
+            fepdf_ops::apply::text::page_commands(self.doc, page, &BTreeMap::new())
         {
             self.commands(&commands, resources, 0);
         }
@@ -311,7 +311,7 @@ impl Draws<'_> {
     /// The forms `commands` draws, counted, and those they draw in turn.
     fn commands(
         &mut self,
-        content: &fepdf_doc::apply::text::Content,
+        content: &fepdf_ops::apply::text::Content,
         resources: Resources,
         depth: usize,
     ) {

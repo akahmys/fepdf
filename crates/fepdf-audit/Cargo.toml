@@ -8,13 +8,13 @@ license.workspace = true
 repository.workspace = true
 
 # ARCHITECTURE.md §3: judges a document against the Matterhorn Protocol and changes
-# nothing. It stands above `fepdf-doc`, whose readers it uses, so an operation cannot reach
+# nothing. It stands above `fepdf-ops`, whose readers it uses, so an operation cannot reach
 # into an audit: cargo refuses the cycle (Rule E, ADR-0107).
 [dependencies]
 fepdf-io.workspace = true
 fepdf-model.workspace = true
 fepdf-font.workspace = true
-fepdf-doc.workspace = true
+fepdf-ops.workspace = true
 serde.workspace = true
 bytes.workspace = true
 

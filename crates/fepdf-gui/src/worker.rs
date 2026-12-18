@@ -50,7 +50,7 @@ pub enum WorkerRequest {
     ///
     /// **One variant rather than one per operation.** The vocabulary has thirty and this
     /// crate reached five of them; giving each a request would have made the worker the
-    /// place operations are enumerated, which is `fepdf-doc`'s job. `fepdf-mcp` sends
+    /// place operations are enumerated, which is `fepdf-ops`'s job. `fepdf-mcp` sends
     /// them the same way. `Box` because the enum is large and this message is rare.
     Apply {
         operation: Box<fepdf::Operation>,
@@ -219,7 +219,7 @@ impl Protection {
 /// **Recorded and replayed, because inverted is not available.** `ARCHITECTURE.md` §4.1
 /// lists undo as a consequence that falls out of operations being values — "recorded,
 /// inverted and replayed" — and of those three verbs the engine implements none:
-/// `grep -rn "fn invert\|fn inverse\|fn undo"` over `fepdf-doc`, `fepdf-model` and
+/// `grep -rn "fn invert\|fn inverse\|fn undo"` over `fepdf-ops`, `fepdf-model` and
 /// `fepdf` returns nothing. Two of the three are had cheaply anyway, and the third is not
 /// merely unwritten: `Retag` rebuilds the structure tree from heuristics and
 /// `ApplyBatesNumbering` draws into content streams, so their inverses do not exist to be
@@ -476,7 +476,7 @@ pub enum WorkerResponse {
     /// a page, so removing, reordering, duplicating or inserting pages changes what the
     /// existing bookmarks point at — and a panel keeping its own copy would go on showing
     /// the old answer. Deciding here which operations can move a page would put the
-    /// vocabulary's business in the worker, which is `fepdf-doc`'s.
+    /// vocabulary's business in the worker, which is `fepdf-ops`'s.
     OutlinesChanged {
         tree: Box<OutlineTree>,
         report: fepdf::OutlineReport,

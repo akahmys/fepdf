@@ -6,9 +6,9 @@
 //! nobody has.
 
 use fepdf::{IngestionOptions, PdfDocument};
-use fepdf_doc::operation::Operation;
 use fepdf_fixtures::{FormField, acroform};
 use fepdf_model::document::extensions::{FormFieldSpec, FormValue};
+use fepdf_ops::operation::Operation;
 
 fn opened(bytes: Vec<u8>) -> PdfDocument {
     PdfDocument::open_with_options(bytes.into(), &IngestionOptions::default())

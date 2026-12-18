@@ -79,7 +79,7 @@ pub fn items(arena: &PdfArena, object: &Object, key: &str) -> Vec<Object> {
 ///
 /// An entry written directly has no object and is left out: loading gives a direct
 /// `/Font` resource an object of its own (ROADMAP W-E2c), and the audits and the
-/// artifact marking that call this compare objects. Moved here from `fepdf-doc`'s font
+/// artifact marking that call this compare objects. Moved here from `fepdf-ops`'s font
 /// audit in Y-4, so that an operation does not import from an audit.
 pub fn names_in(
     arena: &PdfArena,

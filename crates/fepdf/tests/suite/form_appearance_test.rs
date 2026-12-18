@@ -9,8 +9,8 @@
 //! the page is drawn, and what decides is whether the text reached the backend.
 
 use fepdf::{IngestionOptions, PdfDocument};
-use fepdf_doc::operation::Operation;
 use fepdf_model::document::extensions::{FormFieldSpec, FormValue};
+use fepdf_ops::operation::Operation;
 use kurbo::Affine;
 
 use fepdf_fixtures::recorder::{Event, Recorder};

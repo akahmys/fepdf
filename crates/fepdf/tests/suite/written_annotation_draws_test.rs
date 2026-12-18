@@ -10,8 +10,8 @@
 //! file, open it again, and see whether the page has ink on it.
 
 use fepdf::{IngestionOptions, PdfDocument, SaveOptions};
-use fepdf_doc::operation::{AnnotationKind, AnnotationSpec, Operation};
 use fepdf_fixtures::recorder::Recorder;
+use fepdf_ops::operation::{AnnotationKind, AnnotationSpec, Operation};
 use kurbo::Affine;
 
 /// A blank page, so that anything drawn came from the annotation.

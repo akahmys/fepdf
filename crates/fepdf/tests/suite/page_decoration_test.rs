@@ -15,7 +15,7 @@
 //! shapes; what they assert is that the text that was there is still drawn.
 
 use fepdf::{IngestionOptions, PdfDocument};
-use fepdf_doc::operation::{DecorationPosition, Operation, PageSelection};
+use fepdf_ops::operation::{DecorationPosition, Operation, PageSelection};
 use kurbo::Affine;
 
 use fepdf_fixtures::recorder::Recorder;

@@ -122,7 +122,7 @@ row "frontend log sites (not a defect)" "$frontend_logs"
 layering=$(python3 scripts/audit/layering.py 2>/dev/null | head -1)
 
 # Rule D (ARCHITECTURE.md §4.1): every document mutation is an `Operation`, and only
-# `fepdf-doc` interprets it. Section 7 called that "enforced by construction" while
+# `fepdf-ops` interprets it. Section 7 called that "enforced by construction" while
 # nothing enforced it — the facade exposed each mutation twice, as a variant and as a
 # plain method, and eight frontend call sites used the method.
 #
@@ -133,7 +133,7 @@ mutators=$(printf '%s' "$layering" | sed -n 's/.*mutators=\([0-9]*\).*/\1/p')
 row "Rule D: document mutators on the facade besides apply (expect 0)" "${mutators:-BROKEN}"
 
 # Over every engine crate, not the two this named. The label said "in the engine" while
-# the search said `fepdf` and `fepdf-doc`, so a stub anywhere else was invisible — the
+# the search said `fepdf` and `fepdf-ops`, so a stub anywhere else was invisible — the
 # same shape that let the `Decision` row read 82 for a truth of 84, and the reason that
 # row now derives its list too.
 stubs=$(grep -rho 'PdfError::NotImplemented' $engine_dirs \
@@ -247,7 +247,7 @@ row "runtime dependencies only a test or example uses (expect 0)" "$misplaced_de
 # phase because nothing counted. Every variant is *reachable* through the generic
 # `apply_operation` tool whatever this says; what a missing one lacks is a schema, so a
 # caller has to already know it exists to ask for it.
-if anchored "operations named as MCP tools" 'pub enum Operation' crates/fepdf-doc/src \
+if anchored "operations named as MCP tools" 'pub enum Operation' crates/fepdf-ops/src \
     '/^pub enum Operation {/,/^}/p'; then
     op_count=$(printf '%s' "$ANCHORED" | grep -cE '^    [A-Z][A-Za-z0-9]*' | tr -d ' ')
     op_named=$(grep -rhoE 'Operation::[A-Z][A-Za-z0-9]*' crates/fepdf-mcp/src --include="*.rs" \
@@ -373,7 +373,7 @@ fi
 # phase as having changed nothing.
 # The crate list has had to grow twice, and both times the row under-reported until it
 # did. Phase H added `fepdf-content` — an image skipped mid-page is a decision. This adds
-# `fepdf-doc` and `fepdf`, which gained sites when a form field learnt to say its scripts
+# `fepdf-ops` and `fepdf`, which gained sites when a form field learnt to say its scripts
 # had not run and an annotation appearance learnt to say `/AS` named no state. A row that
 # names the places it looks will keep missing new ones, so the list is the thing to check
 # when the figure looks too round.

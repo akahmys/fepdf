@@ -213,3 +213,4 @@ quietly wrong — which is the failure this log exists to make visible.
 | 0146 | [Opening runs what the translation needs, and reads the fallback faces on use](0146-opening-runs-what-the-translation-needs-and-reads-fonts-on-use.md) | AE-8b |
 | 0147 | [The secret scan names its config](0147-the-secret-scan-names-its-config.md) | Rule 18; amends 0130, 0137 |
 | 0148 | [Rule 5 exempts no file without a self-match](0148-rule-5-exempts-no-file-without-a-self-match.md) | Rule 5; amends 0144 |
+| 0149 | [The operations crate is named for what it holds](0149-the-operations-crate-is-named-for-what-it-holds.md) | AF-6; amends 0144 |

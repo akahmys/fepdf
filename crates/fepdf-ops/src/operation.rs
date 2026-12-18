@@ -1,7 +1,7 @@
 //! Unified Document Mutation Operation Vocabulary (ISO 32000-2 Protocol).
 //!
 //! Rule D: Frontends translate input (argv, UI clicks, MCP calls) into an Operation
-//! value and pass it to fepdf-doc. Only fepdf-doc interprets operations.
+//! value and pass it to fepdf-ops. Only fepdf-ops interprets operations.
 
 pub use fepdf_model::{
     AFRelationship, Align, AnnotationKind, AnnotationSpec, ArticleThread, AssociatedFile,
@@ -87,7 +87,7 @@ pub enum PageSelection {
 ///
 /// Lived in the facade until `Operation::Upgrade` needed it. A type an operation carries
 /// has to live with the vocabulary: the facade may re-export it, and cannot own it
-/// without `fepdf-doc` depending upwards.
+/// without `fepdf-ops` depending upwards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PdfStandard {
     /// PDF/A-4 (ISO 19005-4:2020) for long-term archiving.

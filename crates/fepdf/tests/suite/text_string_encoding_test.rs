@@ -242,7 +242,7 @@ fn an_alternate_description_is_a_text_string() {
     .expect("the element is updated");
 
     // In the arena, where the entry is an `Object::Text` the old reader answered `None` for.
-    let node = fepdf_doc::StructureTreeVisitor::extract(doc.inner()).expect("a structure tree");
+    let node = fepdf_ops::StructureTreeVisitor::extract(doc.inner()).expect("a structure tree");
     assert_eq!(node.alt_text.as_deref(), Some("代替テキスト"), "read from the arena");
 
     let reopened = round_trip(&doc, "alt-text");
@@ -252,7 +252,7 @@ fn an_alternate_description_is_a_text_string() {
 
     // And from the file, where it is UTF-16BE behind a BOM — which the old reader handed to
     // `String::from_utf8`, so it answered `None` for this too.
-    let node = fepdf_doc::StructureTreeVisitor::extract(reopened.inner()).expect("a tree");
+    let node = fepdf_ops::StructureTreeVisitor::extract(reopened.inner()).expect("a tree");
     assert_eq!(node.alt_text.as_deref(), Some("代替テキスト"), "read back through the reader");
 }
 

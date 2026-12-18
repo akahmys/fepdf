@@ -44,7 +44,7 @@ checks each. This document says what the design
    └─────┬──────┘         │                   │
          ▼                ▼                   ▼
    ┌────────────┐  ┌──────────────┐   ┌────────────────┐
-   │ fepdf-doc  │  │ fepdf-content│   │  fepdf-render  │
+   │ fepdf-ops  │  │ fepdf-content│   │  fepdf-render  │
    │ operations │  │ interpreter  │   │  Vello / wgpu  │
    │ reading    │  │ + Backend    │◄──┤  implements    │
    │ remediation│  │   contract   │   │  Backend       │
@@ -76,10 +76,10 @@ checks each. This document says what the design
 
 Dependencies flow strictly downward. `fepdf-render` is the one arrow that points *up*
 into `fepdf-content`, because it implements a contract defined there — that is Rule B
-working as intended, not a cycle. The facade reaches `fepdf-doc` directly as well, for the
+working as intended, not a cycle. The facade reaches `fepdf-ops` directly as well, for the
 operations, and `fepdf-io`, to open and to save; nothing in `fepdf-model` names
-`fepdf-io`, which cargo holds, since the dependency back would be a cycle; `fepdf-audit` stands between the two only in that it reads what `fepdf-doc`
-reads, and nothing in `fepdf-doc` can name it (Rule E).
+`fepdf-io`, which cargo holds, since the dependency back would be a cycle; `fepdf-audit` stands between the two only in that it reads what `fepdf-ops`
+reads, and nothing in `fepdf-ops` can name it (Rule E).
 
 ---
 
@@ -120,7 +120,7 @@ done
 ```
 
 The weights worth knowing do not move: `fepdf-model` is the largest crate and holds the
-document graph; `fepdf-doc`, the operations, and `fepdf-gui`,
+document graph; `fepdf-ops`, the operations, and `fepdf-gui`,
 the largest frontend, come after it; `fepdf-wasm` and `fepdf-macros` are thin enough to read in a sitting.
 The function evaluator (7.10), the colour-space resolver (8.6) and the mesh decoder
 (8.7.4.5.5 to 8.7.4.5.8) are in `fepdf-model`'s `src/function/`, `src/color/space.rs`
@@ -134,10 +134,10 @@ and `src/graphics/mesh.rs`.
 | **`fepdf-io`** | ✅ | Bytes to the model and back: the reader (7.5), decryption (7.6), ingestion — `ingest::open` is how a file becomes a `Document` — and the writer, with the surveys that measure a file from its bytes alone (`file_structure`, `encryption`, `signature`, `coverage`, and the reader's `survey_catalog` and `survey_interactive`). Read and write live together here (Rule C). What a value *means* stays in the model ([ADR-0144](docs/adr/0144-file-io-leaves-the-model-once-its-dependencies-point-one-way.md)). |
 | **`fepdf-model`** | ✅ | The document graph: `PdfArena`, `Handle<T>`, `Object`, page tree, metadata, and the object parser, which content streams need as much as files do. Names no I/O module: the reader and writer are `fepdf-io`'s. Hardened with pool overflow guards, cyclic `resolve` limits (`64`), and safe `Null` reference fallbacks. |
 | **`fepdf-content`** | ✅ | Content-stream interpreter, and the **`RenderBackend` contract** it drives (`TextGlyph`, `TextState`, `SMaskData`, path geometry). No GPU dependency. |
-| **`fepdf-doc`** | ✅ | Owns the **`Operation` vocabulary** (§4.1) and is its only interpreter (`apply/`). Builds the documents the facade hands back new — merged, extracted, or copied for a save (`assembly`, beside the `cloning` it uses) — and forgets what a removed page leaves named (`page_removal`). Holds the structure tree and its parent tree, remediation, reading order, measurement, and the two GPU-free `RenderBackend`s. |
-| **`fepdf-audit`** | ✅ | Judges a document against the Matterhorn Protocol (ISO 14289) and changes nothing: the conditions it decides (`audit_*`, `structure`), the ones it leaves to a person in the protocol's words (`matterhorn`), and the glyph and language readers the font audit uses. Stands above `fepdf-doc` and reads through it, so an operation cannot reach into an audit (Rule E). |
+| **`fepdf-ops`** | ✅ | Owns the **`Operation` vocabulary** (§4.1) and is its only interpreter (`apply/`). Builds the documents the facade hands back new — merged, extracted, or copied for a save (`assembly`, beside the `cloning` it uses) — and forgets what a removed page leaves named (`page_removal`). Holds the structure tree and its parent tree, remediation, reading order, measurement, and the two GPU-free `RenderBackend`s. |
+| **`fepdf-audit`** | ✅ | Judges a document against the Matterhorn Protocol (ISO 14289) and changes nothing: the conditions it decides (`audit_*`, `structure`), the ones it leaves to a person in the protocol's words (`matterhorn`), and the glyph and language readers the font audit uses. Stands above `fepdf-ops` and reads through it, so an operation cannot reach into an audit (Rule E). |
 | **`fepdf-render`** | ✅ | A `RenderBackend` implementation on **Vello** + **wgpu**. Reached only through the facade's optional `render` feature. |
-| **`fepdf`** | ✅ | The public facade: `PdfDocument`, `SaveOptions`, `Operation`. It is the Rule A boundary in fact — frontends depend on it and on nothing below. It holds documents and makes no arena: a new one is built in `fepdf-doc` (`layering.py` counts `arenas=`). |
+| **`fepdf`** | ✅ | The public facade: `PdfDocument`, `SaveOptions`, `Operation`. It is the Rule A boundary in fact — frontends depend on it and on nothing below. It holds documents and makes no arena: a new one is built in `fepdf-ops` (`layering.py` counts `arenas=`). |
 | **`fepdf-cli`** | ✅ | Command-line binary (`fepdf`). |
 | **`fepdf-gui`** | ✅ | Desktop application on **egui** + **eframe** + **wgpu**. |
 | **`fepdf-mcp`** | ✅ | Model Context Protocol server for AI assistants. **The most complete frontend**: a tool is the serialised form of an operation (§4.1), so it is meant to name every `Operation` variant as a tool of its own. `status.sh` counts how many it names against the enum itself; one it does not name is still reachable through the generic `apply_operation` tool, without a schema saying it exists. An engine error reaches the client as the call's — a refusal, a missing name, a malformed document — or as the server's, for a fault of the engine ([ADR-0102](docs/adr/0102-an-error-says-whose-it-is.md)). |
@@ -147,7 +147,7 @@ and `src/graphics/mesh.rs`.
 | **`fepdf-fixtures`** | ✅ | PDFs assembled by hand, for tests and examples across the workspace. A dev-dependency only, and it depends on nothing by default: a fixture the writer produced could not catch a writer defect. |
 
 Two `RenderBackend` implementations besides the GPU one — `TextExtractionBackend` and
-`CollectorBackend` — sit alongside the operations, in `fepdf-doc`. Neither pulls in a GPU,
+`CollectorBackend` — sit alongside the operations, in `fepdf-ops`. Neither pulls in a GPU,
 which is exactly what Rule B makes possible.
 
 ---
@@ -156,13 +156,13 @@ which is exactly what Rule B makes possible.
 
 ### 4.1 The operation vocabulary
 
-Every document mutation is a value of one type, defined in `fepdf-doc` and re-exported
-through the facade. Frontends construct it; only `fepdf-doc` interprets it.
+Every document mutation is a value of one type, defined in `fepdf-ops` and re-exported
+through the facade. Frontends construct it; only `fepdf-ops` interprets it.
 
 ```
    fepdf-cli    argv          ─┐
    fepdf-gui    button press  ─┤
-   fepdf-mcp    tool call     ─┼─►  Operation  ─►  fepdf-doc::apply
+   fepdf-mcp    tool call     ─┼─►  Operation  ─►  fepdf-ops::apply
    fepdf-wasm   —             ─┘     (a value)      (the only implementation)
                                                       and the only way in
 ```
@@ -174,7 +174,7 @@ showed thirty of sixty-three while saying it was derived. How many there are, an
 each frontend constructs, are `./scripts/dev/status.sh`'s `operations …` rows.
 
 ```bash
-sed -n '/^pub enum Operation {/,/^}/p' crates/fepdf-doc/src/operation.rs | grep -oE '^    [A-Z][A-Za-z]*'
+sed -n '/^pub enum Operation {/,/^}/p' crates/fepdf-ops/src/operation.rs | grep -oE '^    [A-Z][A-Za-z]*'
 ```
 
 Where two readings of an argument lead to different documents, the type makes the caller
@@ -194,7 +194,7 @@ choose: `RotateMode` is `Absolute` or `Relative`, and `Quarter` makes 45° uncon
   samples, which is why the window says that a rebuild is running.
 
   ```bash
-  grep -rn "fn invert\|fn inverse\|fn undo" crates/fepdf-doc/src crates/fepdf-model/src \
+  grep -rn "fn invert\|fn inverse\|fn undo" crates/fepdf-ops/src crates/fepdf-model/src \
       crates/fepdf/src --include='*.rs' | wc -l    # 0
   ```
 - **The only way in, and all of it or none.** The facade seals a document's arena once
@@ -215,7 +215,7 @@ choose: `RotateMode` is `Absolute` or `Relative`, and `Quarter` makes 45° uncon
 `apply` and the save settings, so a frontend has nothing to reach for — the alternative is
 unrepresentable rather than discouraged — and what checks it is in `CODING.md` §2. Logic
 that once sat in facade methods, such as page duplication and insertion, lives in
-`fepdf-doc` beside `ObjectCloner`, and operations that take a page set own the order of
+`fepdf-ops` beside `ObjectCloner`, and operations that take a page set own the order of
 their own edits: inserting clones ascending would otherwise duplicate page 0 three times,
 because after the first insertion the remaining indices name clones.
 

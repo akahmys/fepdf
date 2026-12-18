@@ -1,6 +1,6 @@
 //! Putting a page on a different sheet, and what happens to what is on it.
 //!
-//! The geometry is tested where it lives, in `fepdf-doc`'s `resize_geometry`. This asks
+//! The geometry is tested where it lives, in `fepdf-ops`'s `resize_geometry`. This asks
 //! the other half: that the numbers reach the document, that every box the page declares
 //! moves with the content, and that the result is a file that opens.
 //!

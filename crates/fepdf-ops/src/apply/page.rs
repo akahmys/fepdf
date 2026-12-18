@@ -109,7 +109,7 @@ pub fn apply_reorder_batch(
 ///
 /// Moved out of the facade, where it had been reachable as `PdfDocument::duplicate_page`
 /// beside the vocabulary rather than through it (ARCHITECTURE §4.1, Rule D). Nothing about
-/// it belonged above `fepdf-doc`: the cloner it needs lives here.
+/// it belonged above `fepdf-ops`: the cloner it needs lives here.
 pub fn apply_duplicate_pages(doc: &mut Document, pages: &PageSelection) -> PdfResult<()> {
     let mut indices = pages_named(pages, doc.page_count()?)?;
     indices.sort_unstable();

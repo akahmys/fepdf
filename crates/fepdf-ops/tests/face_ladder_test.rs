@@ -6,7 +6,7 @@
 //! nothing. 9.9.1 is why there is no third rung, and why silence from a program that
 //! states no `fsType` is a refusal rather than a permission.
 
-use fepdf_doc::apply::font::{NoFace, face_for};
+use fepdf_ops::apply::font::{NoFace, face_for};
 
 /// **What is chosen is chosen for reasons the face stated**, not for being first.
 #[test]

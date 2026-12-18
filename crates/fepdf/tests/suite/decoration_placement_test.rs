@@ -3,8 +3,8 @@
 //! the named corner of the turned page with its words level there.
 
 use fepdf::{IngestionOptions, PdfDocument};
-use fepdf_doc::operation::{DecorationPosition, Operation, PageSelection};
 use fepdf_fixtures::recorder::Recorder;
+use fepdf_ops::operation::{DecorationPosition, Operation, PageSelection};
 use kurbo::Affine;
 
 /// Decorates a page with `page_entries` top left, and answers where the decoration's

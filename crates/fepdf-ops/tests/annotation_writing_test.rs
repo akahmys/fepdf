@@ -19,7 +19,7 @@ use fepdf_io::ingest::IngestionOptions;
 use fepdf_model::document::Document;
 use fepdf_model::{Handle, Object, PdfArena};
 
-use fepdf_doc::operation::{AnnotationKind, AnnotationSpec, Operation};
+use fepdf_ops::operation::{AnnotationKind, AnnotationSpec, Operation};
 
 /// A one-page document to annotate.
 fn document() -> Document {
@@ -34,13 +34,13 @@ fn document() -> Document {
 
 /// The annotation the page carries, after `kind` is added over `rect`.
 fn annotate(doc: &mut Document, rect: [f32; 4], kind: AnnotationKind) -> Handle<Object> {
-    fepdf_doc::apply::apply_operation(
+    fepdf_ops::apply::apply_operation(
         doc,
         Operation::AddAnnotation(AnnotationSpec {
             page: 0,
             rect,
             kind,
-            by: fepdf_doc::operation::Authorship::default(),
+            by: fepdf_ops::operation::Authorship::default(),
         }),
     )
     .expect("the annotation applies");
@@ -99,7 +99,7 @@ fn every_annotation_written_carries_an_appearance() {
         (
             "Shape",
             AnnotationKind::Shape {
-                form: fepdf_doc::operation::ShapeForm::Ellipse,
+                form: fepdf_ops::operation::ShapeForm::Ellipse,
                 color_rgb: [0.0, 0.0, 0.0],
                 width: 1.0,
             },
@@ -217,13 +217,13 @@ fn reaches_bytes(arena: &PdfArena, object: &Object, needle: &[u8], depth: usize)
 #[test]
 fn a_stamp_whose_picture_is_not_a_jpeg_is_refused() {
     let mut doc = document();
-    let refused = fepdf_doc::apply::apply_operation(
+    let refused = fepdf_ops::apply::apply_operation(
         &mut doc,
         Operation::AddAnnotation(AnnotationSpec {
             page: 0,
             rect: [10.0, 20.0, 110.0, 120.0],
             kind: AnnotationKind::Stamp { stamp_image_bytes: (0..64u8).collect() },
-            by: fepdf_doc::operation::Authorship::default(),
+            by: fepdf_ops::operation::Authorship::default(),
         }),
     );
     let error = refused.expect_err("bytes that are not a JPEG are refused");
@@ -293,7 +293,7 @@ fn a_line_says_its_ends_and_covers_them() {
         &mut doc,
         [0.0, 0.0, 0.0, 0.0],
         AnnotationKind::Shape {
-            form: fepdf_doc::operation::ShapeForm::Line { from: [50.0, 60.0], to: [250.0, 160.0] },
+            form: fepdf_ops::operation::ShapeForm::Line { from: [50.0, 60.0], to: [250.0, 160.0] },
             color_rgb: [0.0, 0.0, 0.0],
             width: 2.0,
         },

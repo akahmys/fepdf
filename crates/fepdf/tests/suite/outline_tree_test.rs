@@ -6,8 +6,8 @@
 //! recursion and shares no code with this one. Both say 135, 3,853, 23 and 1,319.
 
 use fepdf::PdfDocument;
-use fepdf_doc::{Operation, read_outlines};
 use fepdf_model::document::extensions::{OutlineNode, OutlineTree};
+use fepdf_ops::{Operation, read_outlines};
 
 /// `tree` with no item saying which it was read from: what is compared is what the tree
 /// says, and a tree read carries where it came from beside it.

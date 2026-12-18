@@ -7,7 +7,7 @@ members = [
     "crates/fepdf-io",
     "crates/fepdf-font",
     "crates/fepdf-content",
-    "crates/fepdf-doc",
+    "crates/fepdf-ops",
     "crates/fepdf-audit",
     "crates/fepdf-render",
     "crates/fepdf",
@@ -156,7 +156,7 @@ fepdf-model = { path = "crates/fepdf-model" }
 fepdf-io = { path = "crates/fepdf-io" }
 fepdf-font = { path = "crates/fepdf-font" }
 fepdf-content = { path = "crates/fepdf-content" }
-fepdf-doc = { path = "crates/fepdf-doc" }
+fepdf-ops = { path = "crates/fepdf-ops" }
 fepdf-audit = { path = "crates/fepdf-audit" }
 fepdf-render = { path = "crates/fepdf-render" }
 fepdf = { path = "crates/fepdf" }

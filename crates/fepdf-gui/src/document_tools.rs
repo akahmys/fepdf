@@ -7,7 +7,7 @@
 //! `fepdf-cli` had and this did not.
 //!
 //! Each form builds an `Operation` and hands it to the worker, which is what Rule D asks
-//! of a frontend: translate, and let `fepdf-doc` decide what the operation means.
+//! of a frontend: translate, and let `fepdf-ops` decide what the operation means.
 
 use crate::app::FepdfApp;
 use crate::worker::WorkerRequest;

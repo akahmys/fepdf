@@ -11,9 +11,9 @@
 //! visible in the document — a viewer shows the same page either way, and the cost lands
 //! years later on whoever tries to validate.
 
-use fepdf_doc::{Operation, apply_operation};
 use fepdf_io::ingest::IngestionOptions;
 use fepdf_model::{Document, Object};
+use fepdf_ops::{Operation, apply_operation};
 
 use fepdf_fixtures::assemble;
 

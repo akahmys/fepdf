@@ -5,12 +5,12 @@
 //! public interface — and [ADR-0025] rests on that path existing, because a script
 //! processor is a fifth frontend producing the same values from JavaScript.
 //!
-//! Placed under `tests/` per RR-15 Rule 14. `fepdf-doc` had no `tests/` directory at all
+//! Placed under `tests/` per RR-15 Rule 14. `fepdf-ops` had no `tests/` directory at all
 //! until Rule D moved six operations into it.
 //!
 //! [ADR-0025]: ../../../docs/adr/0025-a-script-processor-is-a-frontend-not-a-subsystem.md
 
-use fepdf_doc::operation::{Operation, PageSelection, PdfStandard};
+use fepdf_ops::operation::{Operation, PageSelection, PdfStandard};
 
 /// Names every variant, exhaustively.
 ///
@@ -144,7 +144,7 @@ fn the_two_orders_are_written_as_a_caller_would_write_them() {
         op,
         Operation::SetTabOrder {
             pages: PageSelection::All,
-            order: fepdf_doc::operation::TabOrder::Structure
+            order: fepdf_ops::operation::TabOrder::Structure
         }
     );
     let op: Operation =
@@ -162,7 +162,7 @@ fn an_unknown_operation_name_is_refused_rather_than_ignored() {
 /// `SetStructAttribute` in the shape an MCP caller writes it.
 #[test]
 fn a_struct_attribute_is_written_as_a_caller_would_write_it() {
-    use fepdf_doc::operation::{AttributeValue, StructAttribute};
+    use fepdf_ops::operation::{AttributeValue, StructAttribute};
     let op: Operation = serde_json::from_str(
         r#"{"SetStructAttribute":{"handle_index":7,"owner":"List","key":"ListNumbering","value":{"Name":"Decimal"}}}"#,
     )
@@ -182,7 +182,7 @@ fn a_struct_attribute_is_written_as_a_caller_would_write_it() {
 /// `AddAnnotation` written before `by` existed, which still reads.
 #[test]
 fn the_review_operations_are_written_as_a_caller_would_write_them() {
-    use fepdf_doc::operation::{AnnotationAt, AnnotationState, Authorship};
+    use fepdf_ops::operation::{AnnotationAt, AnnotationState, Authorship};
     let at = AnnotationAt { page: 0, index: 2 };
     let op: Operation = serde_json::from_str(
         r#"{"SetAnnotationState":{"at":{"page":0,"index":2},"state":"Accepted","by":{"author":"Bo","when":null}}}"#,
