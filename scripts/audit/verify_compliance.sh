@@ -518,7 +518,14 @@ betterleaks dir . --no-banner --redact -c "$BL_CONFIG" || ERROR=1
 # absolute paths into the owner's home directory and are already public; rewriting them is
 # the owner's decision, as the personal data before RULE18_PERSONAL_FROM is.
 RULE18_HISTORY_FROM=8d62800
-if git rev-parse --verify -q HEAD >/dev/null; then
+# A clone without the starting commit cannot be scanned from it. CI's checkout was one
+# commit deep from 2026-10-26 to 2026-12-18, git refused the range, and that read as
+# "a secret in the history" on every run (ADR-0151). So it is named for what it is, and
+# fails: a scan that cannot reach the history has not checked it.
+if ! git cat-file -e "$RULE18_HISTORY_FROM^{commit}" 2>/dev/null; then
+    echo "  FAIL: $RULE18_HISTORY_FROM is not in this clone, so the history cannot be scanned; fetch it whole (fetch-depth: 0)"
+    ERROR=1
+elif git rev-parse --verify -q HEAD >/dev/null; then
     betterleaks git . --no-banner --redact -c "$BL_CONFIG" --log-opts="$RULE18_HISTORY_FROM..HEAD" >/dev/null 2>&1 \
         || { echo "  FAIL: a secret or a path outside the project in the history"; ERROR=1; }
 fi

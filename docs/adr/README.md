@@ -215,3 +215,4 @@ quietly wrong — which is the failure this log exists to make visible.
 | 0148 | [Rule 5 exempts no file without a self-match](0148-rule-5-exempts-no-file-without-a-self-match.md) | Rule 5; amends 0144 |
 | 0149 | [The operations crate is named for what it holds](0149-the-operations-crate-is-named-for-what-it-holds.md) | AF-6; amends 0144 |
 | 0150 | [The dependency versions are part of the commit](0150-the-dependency-versions-are-part-of-the-commit.md) | `TESTING.md` §2, audit `[Lock]` |
+| 0151 | [The history scan needs the history](0151-the-history-scan-needs-the-history.md) | Rule 18; amends 0137 |

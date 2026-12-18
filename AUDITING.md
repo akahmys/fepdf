@@ -58,6 +58,9 @@ the scanned directory only when told to, and without it scans with the defaults 
 which meet the hundred. So the audit also feeds betterleaks a path the file's own rule
 must find, and fails when it is not found
 ([ADR-0147](docs/adr/0147-the-secret-scan-names-its-config.md)).
+**The history scan needs the history**: CI's checkout fetches it whole, and a clone that
+lacks `8d62800` fails the audit saying so, instead of reading as a secret found
+([ADR-0151](docs/adr/0151-the-history-scan-needs-the-history.md)).
 Four allowlists, each as narrow as it can be: build output and samples; interface labels
 that contain the word *password*; the two fixed passwords the encryption cross-checks
 encrypt their test files with; and, for the path rule only, the per-machine settings git

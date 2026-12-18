@@ -18,6 +18,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          # The whole history: the audit's Rule 18 scans it from a fixed commit, and a
+          # one-commit clone failed that scan on every run from 2026-10-26 (ADR-0151).
+          fetch-depth: 0
           # Adobe's CMaps and CID tables and the Arlington model are submodules, and the
           # tests that read a CJK font or check a save against Arlington need them.
           submodules: recursive
