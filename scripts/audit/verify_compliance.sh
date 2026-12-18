@@ -119,10 +119,10 @@ fi
 # Rule 5 for why these are exempt.
 RULE5_EXEMPT_TYPES="Object|Token|Command|IrObject|RefinedObject|Data|Fields"
 # Files whose `match self` is over one of the exempt types above. `Self` is not
-# exempt anywhere else, so a self-match on a new domain enum still fails.
+# exempt anywhere else, so a self-match on a new domain enum still fails. ADR-0148
+# took `refine/mod.rs` off, which had no `match self` left to exempt.
 RULE5_EXEMPT_SELF="crates/fepdf-model/src/object.rs\
-|crates/fepdf-model/src/object/sublimation.rs\
-|crates/fepdf-io/src/refine/mod.rs"
+|crates/fepdf-model/src/object/sublimation.rs"
 
 echo "[Rule 5] Checking wildcard match arms over domain enums..."
 rule5_raw=$(cargo clippy --workspace --all-targets --quiet -- \

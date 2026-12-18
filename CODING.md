@@ -165,7 +165,7 @@ variants as features land, and a catch-all turns "unsupported colour space" into
 | `Object`, `Token`, `Command`, `IrObject`, `RefinedObject` | Mirror the ISO 32000-2 object and operator taxonomy, whose variant set is fixed by the standard. They are matched at dozens of sites that care about one or two variants; spelling out all 11 `Object` variants at each would add ~220 lines and push functions past the Rule 1 limit for no safety gain. |
 | `syn::Data`, `syn::Fields` | Owned by an external crate and `#[non_exhaustive]`. Exhaustive matching is impossible. |
 
-`Self` is exempt only in the three files whose `match self` is over an exempt type,
+`Self` is exempt only in the two files whose `match self` is over an exempt type,
 listed explicitly in the script. A `match self` on a new domain enum anywhere else
 still fails the audit.
 
