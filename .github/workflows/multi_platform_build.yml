@@ -19,13 +19,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # macOS Targets (Apple Silicon & Intel)
-          - os: macos-14
+          # macOS Targets (Apple Silicon & Intel). Both build on the Arm64 image, Intel
+          # by cross-compiling, as before. `macos-14` left the hosted images and both
+          # jobs failed in a second from 2026-11-28 (ADR-0152). `macos-26` is the newer
+          # of the two images GitHub keeps, so it is the later to leave.
+          - os: macos-26
             target: aarch64-apple-darwin
             artifact_name: fepdf-macos-arm64
             binaries: "fepdf fepdf-gui"
             packages: "fepdf-cli fepdf-gui"
-          - os: macos-14
+          - os: macos-26
             target: x86_64-apple-darwin
             artifact_name: fepdf-macos-x64
             binaries: "fepdf fepdf-gui"

@@ -216,3 +216,4 @@ quietly wrong — which is the failure this log exists to make visible.
 | 0149 | [The operations crate is named for what it holds](0149-the-operations-crate-is-named-for-what-it-holds.md) | AF-6; amends 0144 |
 | 0150 | [The dependency versions are part of the commit](0150-the-dependency-versions-are-part-of-the-commit.md) | `TESTING.md` §2, audit `[Lock]` |
 | 0151 | [The history scan needs the history](0151-the-history-scan-needs-the-history.md) | Rule 18; amends 0137 |
+| 0152 | [The macOS builds run on an image GitHub still hosts](0152-the-macos-builds-run-on-an-image-github-still-hosts.md) | release workflow |
