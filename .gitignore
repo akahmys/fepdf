@@ -1,6 +1,9 @@
 # Rust / Cargo
 /target/
-Cargo.lock
+# The workspace's `Cargo.lock` is tracked: the versions it records are part of what a
+# commit builds (ADR-0150). The fuzzer's is not. It builds on nightly outside the
+# workspace and the gate, and a finding is kept as a workspace test (TESTING.md, F3).
+/fuzz/Cargo.lock
 # PDF Files (Samples and Output) - DO NOT TRACK
 *.pdf
 **/*.pdf

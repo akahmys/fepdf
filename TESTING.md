@@ -70,6 +70,20 @@ seconds and is not worth reaching for: no doc comment in the workspace carries a
 grep -rn '```rust' crates/*/src --include='*.rs' | wc -l   # 0
 ```
 
+### Dependency versions
+
+**Every build takes its dependency versions from `Cargo.lock`, which is tracked.** CI
+builds with `--locked`, and the audit's `[Lock]` step fails when the lock is not tracked
+or the manifests have moved past it. Until 2026-12-18 it was ignored, and the same commit
+wrote different bytes depending on the day it was built: a clone resolved 242 of 573
+packages to other versions than this checkout, and the newer JPEG decoder drew 16 of 17
+DCT images in one sample differently
+([ADR-0150](docs/adr/0150-the-dependency-versions-are-part-of-the-commit.md)).
+
+**An update of dependencies is a commit of its own**, gated like any other and checked
+with `golden_outputs.sh check --external`, so an output that moves is read as the
+update's and not the code's. That it is its own commit, **nothing** checks.
+
 ### Key subsystem suites
 - **`fepdf-model`**:
   - `tests/parser_tests.rs`: Lexer primitives, tokenizing, and object parser.

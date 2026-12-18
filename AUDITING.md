@@ -95,7 +95,7 @@ betterleaks config check
 
 ## 3. What the script checks
 
-**Thirty-three steps**, in the order the script runs them. Derive this list rather than
+**Thirty-four steps**, in the order the script runs them. Derive this list rather than
 maintaining it — and derive it from the lines that *are* steps:
 
 ```bash
@@ -117,30 +117,31 @@ retired rule.
 | 7 | **No `Result` discarded by `let _ =` without a reason** | **13** |
 | 8 | Test code separation — no standalone test file in `src/`; **a test is `#[ignore]`d only as needing a file the repository does not hold** | 14 |
 | 9 | Excessive cloning (warns; does not fail) | 15 |
-| 10 | `rust-version` is one version in every `Cargo.toml` and `README.md`; `rust-toolchain.toml` pins at or above it, and `rustc` runs what it pins | — |
-| 11 | The stated minimum builds the workspace (`msrv_build.sh`) | — |
-| 12 | `cargo check --workspace` | — |
-| 13 | **`cargo clippy --workspace --all-targets -- -D warnings`, with `[workspace.lints]` and `clippy.toml`; a banned path that names nothing fails** | **1, 4, 5, 10, 22** |
-| 14 | **No dependency that compiles C** | **9** |
-| 15 | **No unbounded recursion over a document's graph** | **6** |
-| 16 | **Document tense, links — relative ones, and intra-doc ones by `cargo doc` with warnings denied — and the ADR index** | **`AGENTS.md` 1, 2** |
-| 17 | **Every row `status.sh` labels "(expect 0)" reads 0** | **`AGENTS.md` 4** |
-| 18 | **What stands above the facade, what it declares, and what the facade lets in** | **A, D** |
-| 19 | **Every icon codepoint resolves to a glyph that draws, and is written in one file** | **UI-1** |
-| 20 | **Colours are written in the palette; three exemptions, named** | **UI-9** |
-| 21 | **Spacing, type size and corner radius come from the declared scales** | **UI-11** |
-| 22 | **User-facing strings are locale keys: at a sink, and anywhere a literal reads as prose** | **UI-5** |
-| 23 | **Icon controls carry a name a screen reader can read** | **UI-2** |
-| 24 | **Every change to the document takes the one recorded path** | **UI-6** |
-| 25 | **The palette's contrast, against every surface a colour can meet** | **UI-8** |
-| 26 | **One visible door per feature, and no second one** | **UI-4, UI-12** |
-| 27 | **The accent names a selection and nothing else** | **UI-10** |
-| 28 | **Work the reader waits for says that it is happening** | **UI-7** |
-| 29 | **Each act names the view that answers it, in one table** | **UI-14** |
-| 30 | `cargo fmt --all --check` | 19 |
-| 31 | **Every member inherits `[workspace.lints]`, and every dependency from `[workspace.dependencies]`** | **21, 22** |
-| 32 | `cargo deny check licenses` | 16 |
-| 33 | `betterleaks dir .` | 18 |
+| 10 | **`Cargo.lock` is tracked and matches the manifests**, before any other `cargo` runs | TESTING §2 |
+| 11 | `rust-version` is one version in every `Cargo.toml` and `README.md`; `rust-toolchain.toml` pins at or above it, and `rustc` runs what it pins | — |
+| 12 | The stated minimum builds the workspace (`msrv_build.sh`) | — |
+| 13 | `cargo check --workspace` | — |
+| 14 | **`cargo clippy --workspace --all-targets -- -D warnings`, with `[workspace.lints]` and `clippy.toml`; a banned path that names nothing fails** | **1, 4, 5, 10, 22** |
+| 15 | **No dependency that compiles C** | **9** |
+| 16 | **No unbounded recursion over a document's graph** | **6** |
+| 17 | **Document tense, links — relative ones, and intra-doc ones by `cargo doc` with warnings denied — and the ADR index** | **`AGENTS.md` 1, 2** |
+| 18 | **Every row `status.sh` labels "(expect 0)" reads 0** | **`AGENTS.md` 4** |
+| 19 | **What stands above the facade, what it declares, and what the facade lets in** | **A, D** |
+| 20 | **Every icon codepoint resolves to a glyph that draws, and is written in one file** | **UI-1** |
+| 21 | **Colours are written in the palette; three exemptions, named** | **UI-9** |
+| 22 | **Spacing, type size and corner radius come from the declared scales** | **UI-11** |
+| 23 | **User-facing strings are locale keys: at a sink, and anywhere a literal reads as prose** | **UI-5** |
+| 24 | **Icon controls carry a name a screen reader can read** | **UI-2** |
+| 25 | **Every change to the document takes the one recorded path** | **UI-6** |
+| 26 | **The palette's contrast, against every surface a colour can meet** | **UI-8** |
+| 27 | **One visible door per feature, and no second one** | **UI-4, UI-12** |
+| 28 | **The accent names a selection and nothing else** | **UI-10** |
+| 29 | **Work the reader waits for says that it is happening** | **UI-7** |
+| 30 | **Each act names the view that answers it, in one table** | **UI-14** |
+| 31 | `cargo fmt --all --check` | 19 |
+| 32 | **Every member inherits `[workspace.lints]`, and every dependency from `[workspace.dependencies]`** | **21, 22** |
+| 33 | `cargo deny check licenses` | 16 |
+| 34 | `betterleaks dir .` | 18 |
 
 **Rules 3 and 7 are not here and are not unenforced.** `unsafe_code = "forbid"` fails the
 build on an `unsafe` block, and a `static mut` cannot be read without one, so `rustc`

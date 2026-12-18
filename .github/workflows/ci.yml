@@ -55,19 +55,25 @@ jobs:
           sudo install betterleaks /usr/local/bin/
           betterleaks version
 
+      # Every version comes from the tracked `Cargo.lock` (ADR-0150). This fails a lock
+      # that the manifests have moved past, before the audit's own cargo runs could
+      # rewrite it.
+      - name: Fetch Locked Dependencies
+        run: cargo fetch --locked
+
       - name: Run RR-15 Compliance Audit Script
         run: |
           chmod +x ./scripts/audit/verify_compliance.sh
           ./scripts/audit/verify_compliance.sh
 
       - name: Run Cargo Workspace Check
-        run: cargo check --workspace
+        run: cargo check --workspace --locked
 
       - name: Run Workspace Unit & Integration Tests
-        run: cargo test --workspace
+        run: cargo test --workspace --locked
 
       - name: Run Clippy Audit
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Run Cargo License Audit
         run: cargo deny check licenses

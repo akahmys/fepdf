@@ -236,6 +236,23 @@ while read -r file; do
     fi
 done < <(find $TARGET_DIRS -name "*.rs")
 
+# The dependency versions are the ones `Cargo.lock` records (ADR-0150).
+#
+# The lock was ignored from the first commit until 2026-12-18, so a clone resolved
+# whatever was newest that day. That day a clone and this checkout differed in 242 of 573
+# packages, and zune-jpeg 0.5.15 against 0.5.17 decoded 16 of 17 DCT images in one sample
+# to different pixels: the same commit wrote different bytes depending on when it was
+# built. This step runs before any other `cargo`, which would rewrite a stale lock and
+# hide it.
+echo "[Lock] Checking Cargo.lock is tracked and matches the manifests..."
+if ! git ls-files --error-unmatch Cargo.lock >/dev/null 2>&1; then
+    echo "  FAIL: Cargo.lock is not tracked, so a clone resolves its own versions"
+    ERROR=1
+elif ! cargo metadata --locked --format-version 1 >/dev/null 2>&1; then
+    echo "  FAIL: Cargo.lock does not match the manifests; build once and commit the lock"
+    ERROR=1
+fi
+
 # MSRV & Workspace Check
 #
 # `cargo check` was the whole of this, which compiles against the installed toolchain and

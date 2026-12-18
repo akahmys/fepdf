@@ -96,7 +96,7 @@ jobs:
       shell: bash
       run: |
         for pkg in ${{ matrix.packages }}; do
-          cargo build --release --target ${{ matrix.target }} -p $pkg
+          cargo build --release --locked --target ${{ matrix.target }} -p $pkg
         done
 
     # `<exe>/resources/<name>` is the third entry in `fepdf_font::resources::search_paths`,
