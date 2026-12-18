@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs each fuzz target for a while, and fails if any of them found something
-# (ROADMAP Z-1). The nightly workflow runs this; so can anyone, from the repository root:
+# (ROADMAP Z-1). The fuzz workflow runs this when started by hand (ADR-0143); so can
+# anyone, from the repository root:
 #
 #   ./scripts/test/fuzz.sh [SECONDS-PER-TARGET]      (default 900)
 #

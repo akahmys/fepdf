@@ -41,9 +41,12 @@ release would have made it read DIFFER with no change to the code.
   because every other `cargo` command would rewrite a stale lock without saying so.
 - **An update of dependencies is a commit of its own** (`TESTING.md` §2). That way an
   output that moves can be traced to the update. Nothing checks this rule.
-- **`fuzz/Cargo.lock` stays untracked.** The fuzzer builds on nightly outside the
-  workspace and the gate ([ADR-0136](0136-every-way-in-is-fuzzed-and-a-slow-input-is-not-a-finding.md)), and
-  a finding becomes a workspace test (F3). Its versions do not reach anything that ships.
+- **`fuzz/Cargo.lock` stays untracked.** The fuzzer builds with the nightly toolchain,
+  outside the workspace and the gate
+  ([ADR-0136](0136-every-way-in-is-fuzzed-and-a-slow-input-is-not-a-finding.md)). It runs
+  only when started by hand ([ADR-0143](0143-the-fuzzer-runs-when-asked-not-every-night.md)),
+  and a finding becomes a workspace test (F3). Its versions do not reach anything that
+  ships.
 
 ## Consequences
 
