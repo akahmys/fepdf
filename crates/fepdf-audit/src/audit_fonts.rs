@@ -208,7 +208,7 @@ impl Font<'_> {
             return;
         }
         let own = name_in(self.arena, descendant, "BaseFont").unwrap_or_default();
-        let found = fepdf_model::ingest::missing_cid_to_gid_map(&own);
+        let found = fepdf_io::ingest::missing_cid_to_gid_map(&own);
         let filled = self.doc.decisions.entries().iter().any(|d| d.found == found);
         let identity = match entry(self.arena, descendant, "CIDToGIDMap") {
             None => None,

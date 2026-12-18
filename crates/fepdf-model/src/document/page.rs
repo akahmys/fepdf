@@ -123,7 +123,7 @@ pub use crate::annotation::PdfAnnotation;
 
 /// The `/Resources` of a page and of each page-tree node above it, nearest first, or a
 /// form's own alone: what a name used on the page may be found in (7.7.3.4, 7.8.3).
-pub(crate) fn accumulate_resources(
+pub fn accumulate_resources(
     arena: &PdfArena,
     dict: &BTreeMap<Handle<PdfName>, Object>,
     is_form: bool,

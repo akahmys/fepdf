@@ -143,8 +143,8 @@ pub fn apply_duplicate_pages(doc: &mut Document, pages: &PageSelection) -> PdfRe
 /// already-open document is what lets this be an `Operation` at all — a value that
 /// serialises, which `fepdf-mcp` needs and the GUI already had in hand.
 pub fn apply_insert_from(doc: &mut Document, source: &[u8], at: usize) -> PdfResult<usize> {
-    let options = fepdf_model::ingest::IngestionOptions::default();
-    let source_doc = fepdf_model::ingest::open(Bytes::copy_from_slice(source), &options)?;
+    let options = fepdf_io::ingest::IngestionOptions::default();
+    let source_doc = fepdf_io::ingest::open(Bytes::copy_from_slice(source), &options)?;
     let source_count = source_doc.page_count()?;
     if source_count == 0 {
         return Ok(0);

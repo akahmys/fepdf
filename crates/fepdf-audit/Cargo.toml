@@ -11,6 +11,7 @@ repository.workspace = true
 # nothing. It stands above `fepdf-doc`, whose readers it uses, so an operation cannot reach
 # into an audit: cargo refuses the cycle (Rule E, ADR-0107).
 [dependencies]
+fepdf-io.workspace = true
 fepdf-model.workspace = true
 fepdf-font.workspace = true
 fepdf-doc.workspace = true

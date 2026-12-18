@@ -50,8 +50,8 @@ _PARSER_BOUNDED = (
 
 GUARDED_ELSEWHERE: dict[tuple[str, str], str] = {
     ("crates/fepdf-doc/src/cloning.rs", "walk"): _PARSER_BOUNDED,
-    ("crates/fepdf-model/src/decrypt.rs", "decrypt_value"): _PARSER_BOUNDED,
-    ("crates/fepdf-model/src/writer.rs", "write_object"): _PARSER_BOUNDED,
+    ("crates/fepdf-io/src/decrypt.rs", "decrypt_value"): _PARSER_BOUNDED,
+    ("crates/fepdf-io/src/writer.rs", "write_object"): _PARSER_BOUNDED,
 }
 
 KEYWORDS = {

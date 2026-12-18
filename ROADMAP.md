@@ -1593,11 +1593,13 @@ against the baseline; none is meant to move an output byte.
       measures from bytes alone and joins the I/O set. The count over production code is
       1, `inline_image`'s use of `parser`, which stays in the model. Over tests it is 31:
       the model's own tests reach the new ways in, and move with them in AF-5.
-- [ ] **AF-5** — **the cut.** `fepdf-io` [NEW]: the eleven modules but `parser` and the
+- [x] **AF-5** — **the cut.** `fepdf-io` [NEW]: the eleven modules but `parser` and the
       codecs AF-3 moved, with their tests. `fepdf-model` [MODIFY]: loses them. `fepdf`,
       `fepdf-doc`, `fepdf-audit`, `fepdf-content` [MODIFY]: imports (14, 16, 5 and 3
       files on 2026-12-18). `ARCHITECTURE.md` §2 and §3 [MODIFY]. *Done when* cargo
       builds it, which it cannot while any site points back.
+      Done 2026-12-18: ten modules, as `parser` stays and `coverage` joined in AF-4.
+      What moved with them, and the rule sites, are ADR-0144's AF-5 amendment.
 - [ ] **AF-6** — **`fepdf-doc` becomes `fepdf-ops`.** The owner's choice, 2026-12-18:
       "doc" read as `Document` or as rustdoc, and 70% of the crate (`apply` and
       `operation`, 16,594 of about 24,000 lines) is the `Operation` vocabulary and its

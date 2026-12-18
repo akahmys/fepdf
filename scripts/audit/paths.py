@@ -10,7 +10,7 @@ which is what a commit publishes.
 
 A link in a Rust doc comment is resolved by rustdoc from the page it generates,
 `target/doc/<crate>/<module>/`, not from the source file, so the four steps up that
-`crates/fepdf-model/src/decrypt.rs` writes before `docs/adr/` reach the root's `docs/`. In a `.rs` file a path
+`crates/fepdf-io/src/decrypt.rs` writes before `docs/adr/` reach the root's `docs/`. In a `.rs` file a path
 passes when it stays inside the project from either place.
 """
 

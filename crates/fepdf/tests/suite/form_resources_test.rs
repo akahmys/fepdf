@@ -115,7 +115,7 @@ fn a_save_writes_what_the_form_was_given() {
     let _ = doc.save_with_options(&path, "2.0", &options).expect("it saves");
     let bytes = std::fs::read(&path).expect("it was written");
     let _ = std::fs::remove_file(&path);
-    let raw = fepdf_model::reader::load_document(&bytes::Bytes::from(bytes)).expect("it reads");
+    let raw = fepdf_io::reader::load_document(&bytes::Bytes::from(bytes)).expect("it reads");
     let trailer = raw.trailer.map(Object::Dictionary).expect("a trailer");
     let root = entry(&raw.arena, &trailer, "Root").expect("a catalogue");
     let pages = entry(&raw.arena, &root, "Pages").expect("pages");

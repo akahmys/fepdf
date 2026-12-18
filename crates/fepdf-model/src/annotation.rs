@@ -1,7 +1,7 @@
 //! Annotations (12.5): every entry Table 166 defines for all of them, and the entries
 //! the subtypes the corpus carries add on top.
 //!
-//! Surveyed before it was written (`examples/annotation_survey.rs`), because the last
+//! Surveyed before it was written (`fepdf-io`'s `examples/annotation_survey.rs`), because the last
 //! thing built here was built on a corpus of one subtype. `samples/` carries 29,973
 //! annotations and every one is `/Link`; the 242 external files carry 82 across 16
 //! subtypes, including a `/SomePrivateCustomAnnotationType` that no table defines. What

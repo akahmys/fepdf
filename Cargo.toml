@@ -4,6 +4,7 @@ members = [
     "crates/fepdf-syntax",
     "crates/fepdf-codec",
     "crates/fepdf-model",
+    "crates/fepdf-io",
     "crates/fepdf-font",
     "crates/fepdf-content",
     "crates/fepdf-doc",
@@ -152,6 +153,7 @@ schemars = "1"
 fepdf-syntax = { path = "crates/fepdf-syntax" }
 fepdf-codec = { path = "crates/fepdf-codec" }
 fepdf-model = { path = "crates/fepdf-model" }
+fepdf-io = { path = "crates/fepdf-io" }
 fepdf-font = { path = "crates/fepdf-font" }
 fepdf-content = { path = "crates/fepdf-content" }
 fepdf-doc = { path = "crates/fepdf-doc" }

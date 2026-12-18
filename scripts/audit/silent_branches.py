@@ -46,7 +46,7 @@ RECORDED_ELSEWHERE = {
         "Pure mathematical rotation helper; returns None when degrees is not a multiple of 90",
     ("crates/fepdf-font/src/reconstruction.rs", "FontReconstructor::standard_sid_to_unicode"):
         "CFF standard SIDs 1..=95 are ASCII printable; non-standard SIDs are resolved via CFF charset tables",
-    ("crates/fepdf-model/src/decrypt.rs", "Credentials::build_handler"):
+    ("crates/fepdf-io/src/decrypt.rs", "Credentials::build_handler"):
         "ISO 32000-2 Table 20: unsupported /V returns None, causing Document::open to fail safely",
     ("crates/fepdf-codec/src/jpx.rs", "JpxFilter::format_of"):
         "ISO 32000-2 7.4.9: unsupported channel count returns None, causing JpxFilter::decode to reject with PdfError::Filter",

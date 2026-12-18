@@ -296,7 +296,7 @@ fn every_row_is_as_the_table_says() {
     };
 
     let (bytes, _) = saved(&doc);
-    let raw = fepdf_model::reader::load_document(&Bytes::from(bytes)).expect("the save reads");
+    let raw = fepdf_io::reader::load_document(&Bytes::from(bytes)).expect("the save reads");
     let trailer = raw.trailer.map(Object::Dictionary);
     let saved_start = |from: From| {
         let key = match from {
@@ -330,7 +330,7 @@ fn every_row_is_as_the_table_says() {
 #[test]
 fn the_operator_capital_f_is_written_as_f() {
     let (bytes, _) = saved(&opened());
-    let raw = fepdf_model::reader::load_document(&Bytes::from(bytes)).expect("the save reads");
+    let raw = fepdf_io::reader::load_document(&Bytes::from(bytes)).expect("the save reads");
     let trailer = raw.trailer.map(Object::Dictionary).expect("a trailer");
     let root = entry(&raw.arena, &trailer, "Root").expect("a catalogue");
     let page = walk(&raw.arena, root, &["Pages", "Kids", PAGE]).expect("the page");
@@ -411,7 +411,7 @@ fn trapped_moves_into_the_packet() {
 #[test]
 fn no_trap_network_is_written() {
     let (bytes, _) = saved(&opened());
-    let raw = fepdf_model::reader::load_document(&Bytes::from(bytes)).expect("the save reads");
+    let raw = fepdf_io::reader::load_document(&Bytes::from(bytes)).expect("the save reads");
     let trap_networks = raw
         .arena
         .all_dict_handles()
@@ -439,7 +439,7 @@ fn written_p(permissions: Option<&str>) -> i64 {
     let _ = opened().save_with_options(&path, "2.0", &options).expect("the probe saves");
     let bytes = std::fs::read(&path).expect("the save was written");
     let _ = std::fs::remove_file(&path);
-    let raw = fepdf_model::reader::load_document(&Bytes::from(bytes)).expect("the save reads");
+    let raw = fepdf_io::reader::load_document(&Bytes::from(bytes)).expect("the save reads");
     let trailer = raw.trailer.map(Object::Dictionary).expect("a trailer");
     let encrypt = entry(&raw.arena, &trailer, "Encrypt").expect("an encryption dictionary");
     entry(&raw.arena, &encrypt, "P").and_then(|p| p.as_integer()).expect("a /P")
@@ -586,7 +586,7 @@ fn an_encrypted_save_is_v5_r6() {
     let _ = opened().save_with_options(&path, "2.0", &options).expect("the probe saves");
     let bytes = std::fs::read(&path).expect("the save was written");
     let _ = std::fs::remove_file(&path);
-    let raw = fepdf_model::reader::load_document(&Bytes::from(bytes)).expect("the save reads");
+    let raw = fepdf_io::reader::load_document(&Bytes::from(bytes)).expect("the save reads");
     let trailer = raw.trailer.map(Object::Dictionary).expect("a trailer");
     let encrypt = entry(&raw.arena, &trailer, "Encrypt").expect("an encryption dictionary");
     let number = |key: &str| entry(&raw.arena, &encrypt, key).and_then(|v| v.as_integer());
@@ -603,7 +603,7 @@ fn an_encrypted_save_is_v5_r6() {
 #[test]
 fn removed_features_through_a_save() {
     let (bytes, _) = saved(&opened());
-    let raw = fepdf_model::reader::load_document(&Bytes::from(bytes)).expect("the save reads");
+    let raw = fepdf_io::reader::load_document(&Bytes::from(bytes)).expect("the save reads");
     let trailer = raw.trailer.map(Object::Dictionary).expect("a trailer");
     let root = entry(&raw.arena, &trailer, "Root").expect("a catalogue");
     let page = walk(&raw.arena, root, &["Pages", "Kids", PAGE]).expect("the page");

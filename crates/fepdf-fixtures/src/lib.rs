@@ -16,7 +16,7 @@
 //!
 //! **What is deliberately not here** is anything that writes a cross-reference table for
 //! a test whose subject is the cross-reference table. `fepdf-syntax/src/xref.rs` and
-//! `fepdf-model/src/reader.rs` write their own subsections, hybrid entries and malformed
+//! `fepdf-io/src/reader.rs` write their own subsections, hybrid entries and malformed
 //! tables, and an assembler that got those right for them would remove what they check.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]

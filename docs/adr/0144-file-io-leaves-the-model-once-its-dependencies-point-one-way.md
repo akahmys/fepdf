@@ -109,3 +109,32 @@ Two things followed:
 
 `golden_outputs.sh check --external` agreed with the baseline over 531 inputs, so none of
 these moved an output there.
+
+## Amendment, AF-5 (2026-12-18)
+
+The cut was made: `reader`, `writer`, `decrypt`, `encryption`, `file_structure`,
+`ingest`, `refine`, `source`, `signature` and `coverage` left `fepdf-model` for
+`fepdf-io`. The owner approved moving the rule sites that named them. Each check
+named the same function at the new path:
+
+- `unbounded_recursion.py`: `decrypt_value` and `write_object`.
+- `silent_branches.py`: `Credentials::build_handler`.
+- `verify_compliance.sh`, Rule 5: the exemption for `refine/mod.rs`.
+- `status.sh`: the `IngestionOptions` row.
+
+Run against the old paths, the first two reported each entry as a STALE EXEMPTION and
+failed. Rule 5's exemption for `refine/mod.rs` was moved and not tested that way: the
+file has no `match self` since AF-1 took `RefinedObject`'s impl to `object/refined.rs`,
+so it likely exempts nothing, and Rule 5 has no stale check to say so.
+
+Tests went with what they test. Nine integration tests and eleven examples of the
+model's opened a file and moved whole. Seven test modules inside the model's sources
+did too, and at the boundary fifteen tests among them turned out to read no file. Those
+went back to the model: seven of `catalog`'s, six of `metadata`'s and two of `font`'s.
+Ten helpers in `access`, `accumulate_resources`, `parse_inline_image` and
+`build_refined_metadata_map` became `pub`, because the I/O crate or its tests now call
+them from outside.
+
+The crate-level `#![expect]` lists were counted again rather than divided by hand. Each
+crate's clippy was run with its list removed, and each lint's sites were counted:
+`cast_possible_truncation` is 50 in the model and 10 in I/O, for example.

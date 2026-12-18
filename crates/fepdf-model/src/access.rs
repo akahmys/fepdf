@@ -105,7 +105,7 @@ pub fn names_in(
 /// fifth that did not would have read `None` from a string that was there. That is
 /// [ADR-0063](../../../docs/adr/0063-one-set-of-accessors-because-two-disagreed-about-one-dictionary.md)'s
 /// finding, and this is the file that record created.
-pub(crate) fn text_of(arena: &PdfArena, object: &Object) -> Option<String> {
+pub fn text_of(arena: &PdfArena, object: &Object) -> Option<String> {
     match object.resolve(arena) {
         Object::Text(t) => Some(t),
         Object::String(b) | Object::Hex(b) => Some(crate::object::text::recover_string(&b)),
@@ -114,7 +114,7 @@ pub(crate) fn text_of(arena: &PdfArena, object: &Object) -> Option<String> {
 }
 
 /// The name `object` is or refers to, without its leading solidus.
-pub(crate) fn name_of(arena: &PdfArena, object: &Object) -> Option<String> {
+pub fn name_of(arena: &PdfArena, object: &Object) -> Option<String> {
     match object.resolve(arena) {
         Object::Name(h) => arena.get_name_str(h),
         _ => None,
@@ -133,22 +133,22 @@ pub(crate) fn numbers_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<Vec
 }
 
 /// The dictionary at `key`.
-pub(crate) fn dict_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<Dict> {
+pub fn dict_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<Dict> {
     dict_of(arena, dict.get(&arena.name(key))?)
 }
 
 /// The array `object` is or refers to.
-pub(crate) fn array_of(arena: &PdfArena, object: Option<&Object>) -> Option<Vec<Object>> {
+pub fn array_of(arena: &PdfArena, object: Option<&Object>) -> Option<Vec<Object>> {
     arena.get_array(object?.resolve(arena).as_array()?)
 }
 
 /// The array at `key`.
-pub(crate) fn array_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<Vec<Object>> {
+pub fn array_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<Vec<Object>> {
     array_of(arena, dict.get(&arena.name(key)))
 }
 
 /// The integer at `key`.
-pub(crate) fn integer_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<i64> {
+pub fn integer_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<i64> {
     entry_at(arena, dict, key)?.as_integer()
 }
 
@@ -156,7 +156,7 @@ pub(crate) fn integer_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<i64
 ///
 /// Callers of this default when it is `None`, which is why it must not answer `None` for
 /// a value that is there: `/EncryptMetadata 113 0 R` pointing at `false` reported `true`.
-pub(crate) fn boolean_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<bool> {
+pub fn boolean_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<bool> {
     match entry_at(arena, dict, key)? {
         Object::Boolean(v) => Some(v),
         _ => None,
@@ -164,14 +164,14 @@ pub(crate) fn boolean_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<boo
 }
 
 /// The name at `key`, without its leading solidus.
-pub(crate) fn name_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<String> {
+pub fn name_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<String> {
     arena.get_name_str(entry_at(arena, dict, key)?.as_name()?)
 }
 
 /// The raw bytes of the string at `key`, in either string syntax.
 ///
 /// Bytes and not text: `/O` and `/U` are the arguments to a hash, not something to read.
-pub(crate) fn bytes_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<Vec<u8>> {
+pub fn bytes_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<Vec<u8>> {
     match entry_at(arena, dict, key)? {
         Object::String(b) | Object::Hex(b) => Some(b.to_vec()),
         _ => None,
@@ -179,7 +179,7 @@ pub(crate) fn bytes_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<Vec<u
 }
 
 /// The text string at `key`, decoded as 7.9.2.2 defines one.
-pub(crate) fn text_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<String> {
+pub fn text_at(arena: &PdfArena, dict: &Dict, key: &str) -> Option<String> {
     text_of(arena, &entry_at(arena, dict, key)?)
 }
 

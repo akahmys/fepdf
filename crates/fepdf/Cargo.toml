@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+fepdf-io.workspace = true
 fepdf-model.workspace = true
 fepdf-content.workspace = true
 fepdf-doc.workspace = true

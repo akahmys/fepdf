@@ -7,8 +7,8 @@
 //! evidence rather than a tautology.
 
 use fepdf_doc::apply::font::{EmbeddedFace, embed_truetype};
+use fepdf_io::ingest::IngestionOptions;
 use fepdf_model::document::Document;
-use fepdf_model::ingest::IngestionOptions;
 use fepdf_model::{Handle, Object, PdfArena};
 use std::collections::BTreeMap;
 
@@ -21,11 +21,8 @@ fn document() -> Document {
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
     ];
-    fepdf_model::ingest::open(
-        fepdf_fixtures::assemble(&bodies).into(),
-        &IngestionOptions::default(),
-    )
-    .expect("the fixture opens")
+    fepdf_io::ingest::open(fepdf_fixtures::assemble(&bodies).into(), &IngestionOptions::default())
+        .expect("the fixture opens")
 }
 
 /// The value of `key` in the dictionary `object` is or points at, resolved.

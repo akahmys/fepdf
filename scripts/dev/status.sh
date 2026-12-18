@@ -483,7 +483,7 @@ fi
 inert=""
 options_src=""
 anchored "ingestion options nothing reads (expect 0)" 'pub struct IngestionOptions' \
-    crates/fepdf-model/src '/pub struct IngestionOptions/,/^}/p' && options_src="$ANCHORED"
+    crates/fepdf-io/src '/pub struct IngestionOptions/,/^}/p' && options_src="$ANCHORED"
 # Digits too: `[a-z_]+` read `pkcs12` as `pkcs`, a name nothing reads, and failed the
 # row on a field that is read.
 for field in $(printf '%s' "$options_src" | grep -oE '^    pub [a-z_0-9]+' | awk '{print $2}'); do

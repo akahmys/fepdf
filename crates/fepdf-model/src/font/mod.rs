@@ -1495,168 +1495,6 @@ mod vertical_defaults {
 }
 
 #[cfg(test)]
-mod substitution {
-    //! Which face stands in for a font the file does not embed.
-    //!
-    //! The order is the standard's: the collection a CID font declares (9.7.3), then
-    //! `/FontDescriptor` `/Flags` (9.8.2, Table 121), then — only where there is no
-    //! descriptor, which before PDF 2.0 is legal exactly for the standard 14 — the name
-    //! (9.6.2.2). What ISO does not decide is which file stands in for each category.
-
-    use super::{FallbackFontType, FontResource};
-    use crate::ingest::IngestionOptions;
-
-    fn assemble(objects: &[String]) -> bytes::Bytes {
-        let out = fepdf_fixtures::assemble(objects);
-        bytes::Bytes::from(out)
-    }
-
-    /// A one-page document whose only font is `font`, at object 5.
-    fn face_chosen_for(font: &str, extra: &[String]) -> Option<FallbackFontType> {
-        let mut objects = vec![
-            "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
-            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] \
-              /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>"
-                .to_string(),
-            "<< /Length 33 >>\nstream\nBT /F1 12 Tf 20 100 Td (h) Tj ET\nendstream".to_string(),
-            font.to_string(),
-        ];
-        objects.extend_from_slice(extra);
-        let doc = crate::ingest::open(assemble(&objects), &IngestionOptions::default())
-            .expect("the fixture opens");
-        doc.get_font(crate::handle::Handle::new(5)).expect("the font loads").fallback_type
-    }
-
-    const SERIF_DESCRIPTOR: &str = "<< /Type /FontDescriptor /FontName /Frobnicate /Flags 2 \
-        /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 900 /Descent -200 \
-        /CapHeight 700 /StemV 80 >>";
-
-    /// `/Flags` decides, and it is asked before the name.
-    ///
-    /// **The entry the standard requires, that nothing read.** Arlington gives
-    /// `/FontDescriptor` as required whenever the file is 2.0 or the font is not one of
-    /// the standard 14, and `/Flags` as required within it — so this is the declaration,
-    /// where a name is a guess about the same thing. `/Flags` was declared in the schema,
-    /// checked for *presence* by the compliance audit, and read by no code until
-    /// 2026-09-06.
-    #[test]
-    fn the_descriptor_is_asked_before_the_name() {
-        for (flags, want) in [
-            (2, FallbackFontType::Serif),      // bit 2, Serif
-            (1, FallbackFontType::Monospace),  // bit 1, FixedPitch
-            (32, FallbackFontType::SansSerif), // bit 6, Nonsymbolic and not Serif
-        ] {
-            let chosen = face_chosen_for(
-                "<< /Type /Font /Subtype /TrueType /BaseFont /Frobnicate \
-                  /Encoding /WinAnsiEncoding /FontDescriptor 6 0 R >>",
-                &[format!(
-                    "<< /Type /FontDescriptor /FontName /Frobnicate /Flags {flags} \
-                      /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 900 /Descent -200 \
-                      /CapHeight 700 /StemV 80 >>"
-                )],
-            );
-            assert_eq!(chosen, Some(want), "/Flags {flags} decides");
-        }
-    }
-
-    /// And it wins over a name that says otherwise.
-    ///
-    /// `Arial` is a standard-14 alias and a sans by every name heuristic. A descriptor
-    /// declaring Serif is the file's own statement, and it is the one that counts.
-    #[test]
-    fn a_declaration_beats_a_name_that_disagrees_with_it() {
-        let chosen = face_chosen_for(
-            "<< /Type /Font /Subtype /TrueType /BaseFont /Arial \
-              /Encoding /WinAnsiEncoding /FontDescriptor 6 0 R >>",
-            &[SERIF_DESCRIPTOR.to_string()],
-        );
-        assert_eq!(chosen, Some(FallbackFontType::Serif), "the descriptor is the declaration");
-    }
-
-    /// With no descriptor, the name is the identity — which is legal only for these.
-    ///
-    /// Before PDF 2.0 a standard-14 font may omit its descriptor, and 9.6.2.2 is then
-    /// what says which face it is. A subset tag or a style suffix does not change that.
-    #[test]
-    fn without_a_descriptor_the_standard_fourteen_are_named() {
-        for (name, want) in [
-            ("helvetica", FallbackFontType::SansSerif),
-            ("helvetica-bold", FallbackFontType::SansSerif),
-            ("arial", FallbackFontType::SansSerif),
-            ("abcdef+arialmt", FallbackFontType::SansSerif),
-            ("times-roman", FallbackFontType::Serif),
-            ("abcdef+timesnewromanpsmt", FallbackFontType::Serif),
-            ("couriernewpsmt", FallbackFontType::Monospace),
-        ] {
-            assert_eq!(FontResource::standard_fourteen(name), Some(want), "{name}");
-        }
-        // Also in the fourteen, and deliberately without a stand-in: putting their code
-        // points through a text face draws the wrong glyphs, not similar ones.
-        assert_eq!(FontResource::standard_fourteen("symbol"), None);
-        assert_eq!(FontResource::standard_fourteen("zapfdingbats"), None);
-    }
-
-    /// The name is the last question and may decline to answer.
-    ///
-    /// `None` is what lets the descriptor be asked first. A heuristic that always
-    /// guessed would make the file's own declaration unreachable.
-    #[test]
-    fn the_name_is_the_last_question_and_the_only_guess() {
-        assert_eq!(FontResource::guessed_from_name("garamond"), Some(FallbackFontType::Serif));
-        assert_eq!(FontResource::guessed_from_name("verdana"), Some(FallbackFontType::SansSerif));
-        assert_eq!(
-            FontResource::guessed_from_name("consolas-mono"),
-            Some(FallbackFontType::Monospace)
-        );
-        assert_eq!(FontResource::guessed_from_name("wingdings"), None);
-        // A compound name means the sans: "sans" is asked before "serif" for that reason.
-        assert_eq!(
-            FontResource::guessed_from_name("dejavusans-serif"),
-            Some(FallbackFontType::SansSerif)
-        );
-    }
-}
-
-#[cfg(test)]
-mod descendant_fonts {
-    //! A `/DescendantFonts` that names its own font is followed once, not forever.
-
-    use crate::ingest::IngestionOptions;
-
-    /// **The defect this was written for.** `fepdf inspect audit` aborted with
-    /// `fatal runtime error: stack overflow` on the five objects below: object 5 is a
-    /// Type0 font whose `/DescendantFonts` array names object 5.
-    ///
-    /// Found by `scripts/audit/unbounded_recursion.py`, on the run that first listed
-    /// anything. Five sweeps by hand and a throwaway detector had passed over it — the
-    /// detector looked for `/Kids`, `/K` and `/Next`, and this walk names none of them.
-    #[test]
-    fn a_font_that_descends_from_itself_is_not_followed_forever() {
-        let objects = [
-            "<< /Type /Catalog /Pages 2 0 R >>",
-            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] \
-              /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
-            "<< /Length 34 >>\nstream\nBT /F1 12 Tf 20 100 Td (hi) Tj ET\nendstream",
-            "<< /Type /Font /Subtype /Type0 /BaseFont /X /Encoding /Identity-H \
-              /DescendantFonts [5 0 R] >>",
-        ];
-        let out = fepdf_fixtures::assemble(&objects);
-
-        let doc = crate::ingest::open(bytes::Bytes::from(out), &IngestionOptions::default())
-            .expect("the fixture opens");
-        let fonts = doc.fonts();
-
-        assert!(!fonts.is_empty(), "the font is surveyed rather than skipped");
-        assert!(
-            !fonts[0].is_embedded,
-            "a font that descends only from itself carries no font file"
-        );
-    }
-}
-
-#[cfg(test)]
 mod tests {
     use super::*;
     use crate::object::PdfName;
@@ -1743,5 +1581,53 @@ mod tests {
     fn control_characters_are_refused_only_when_the_route_asks() {
         assert!(super::is_withheld('\u{0007}', true).is_some());
         assert!(super::is_withheld('\u{0007}', false).is_none());
+    }
+}
+
+#[cfg(test)]
+mod substitution {
+    use super::*;
+
+    /// With no descriptor, the name is the identity — which is legal only for these.
+    ///
+    /// Before PDF 2.0 a standard-14 font may omit its descriptor, and 9.6.2.2 is then
+    /// what says which face it is. A subset tag or a style suffix does not change that.
+    #[test]
+    fn without_a_descriptor_the_standard_fourteen_are_named() {
+        for (name, want) in [
+            ("helvetica", FallbackFontType::SansSerif),
+            ("helvetica-bold", FallbackFontType::SansSerif),
+            ("arial", FallbackFontType::SansSerif),
+            ("abcdef+arialmt", FallbackFontType::SansSerif),
+            ("times-roman", FallbackFontType::Serif),
+            ("abcdef+timesnewromanpsmt", FallbackFontType::Serif),
+            ("couriernewpsmt", FallbackFontType::Monospace),
+        ] {
+            assert_eq!(FontResource::standard_fourteen(name), Some(want), "{name}");
+        }
+        // Also in the fourteen, and deliberately without a stand-in: putting their code
+        // points through a text face draws the wrong glyphs, not similar ones.
+        assert_eq!(FontResource::standard_fourteen("symbol"), None);
+        assert_eq!(FontResource::standard_fourteen("zapfdingbats"), None);
+    }
+
+    /// The name is the last question and may decline to answer.
+    ///
+    /// `None` is what lets the descriptor be asked first. A heuristic that always
+    /// guessed would make the file's own declaration unreachable.
+    #[test]
+    fn the_name_is_the_last_question_and_the_only_guess() {
+        assert_eq!(FontResource::guessed_from_name("garamond"), Some(FallbackFontType::Serif));
+        assert_eq!(FontResource::guessed_from_name("verdana"), Some(FallbackFontType::SansSerif));
+        assert_eq!(
+            FontResource::guessed_from_name("consolas-mono"),
+            Some(FallbackFontType::Monospace)
+        );
+        assert_eq!(FontResource::guessed_from_name("wingdings"), None);
+        // A compound name means the sans: "sans" is asked before "serif" for that reason.
+        assert_eq!(
+            FontResource::guessed_from_name("dejavusans-serif"),
+            Some(FallbackFontType::SansSerif)
+        );
     }
 }

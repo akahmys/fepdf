@@ -34,7 +34,7 @@ fn main() {
     let (mut files_with_annots, mut calc_files, mut co_mismatch) = (0, 0, 0);
     for f in &files {
         let Ok(bytes) = std::fs::read(f) else { continue };
-        let Ok(raw) = fepdf_model::reader::load_document(&bytes.into()) else { continue };
+        let Ok(raw) = fepdf_io::reader::load_document(&bytes.into()) else { continue };
         let arena = &raw.arena;
         let (ty, page, annots, tabs_key) =
             (arena.name("Type"), arena.name("Page"), arena.name("Annots"), arena.name("Tabs"));

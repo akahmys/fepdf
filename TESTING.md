@@ -76,16 +76,17 @@ grep -rn '```rust' crates/*/src --include='*.rs' | wc -l   # 0
   - `tests/security_tests.rs`: R4 AES-128 and R5 AES-256 security handlers.
   - `tests/object_tests.rs`: Object reference resolution, name deduplication, dictionary traversal.
   - `tests/schema_tests.rs`: Font & ExtGState ISO schema expansion.
-  - `tests/filter_tests.rs`: Clause 7.4 filters, against the worked example in 7.4.4.2
-    and an `ASCII85Decode` table generated from an unrelated implementation. Three
-    hand-written expectations in the first version were wrong while the decoder was
-    right, which is why the vectors that can be generated now are.
   - `tests/mapping_tests.rs`: Unicode/CID mapping & encoding reconciliation, and the
     `/CIDSystemInfo` a CID font declares (9.7.3). The collection was read with a *name*
     accessor where Table 114 types both entries as strings, so 116 of 116 Type0 fonts in
     both corpora answered `None` and the engine decided from `/BaseFont` substrings
     instead ([ADR-0041](docs/adr/0041-a-character-collection-is-declared-not-guessed.md)).
     Each of the four cases was verified by putting one of the three defects back.
+- **`fepdf-io`**:
+  - `tests/filter_tests.rs`: Clause 7.4 filters, against the worked example in 7.4.4.2
+    and an `ASCII85Decode` table generated from an unrelated implementation. Three
+    hand-written expectations in the first version were wrong while the decoder was
+    right, which is why the vectors that can be generated now are.
 - **`fepdf-render`**:
   - `tests/text_tests.rs`: Text positioning and text matrix initialization.
 - **`fepdf`**:
@@ -133,7 +134,7 @@ them. They are generated rather than committed, from `samples/constitution.pdf`:
 
 ```bash
 python3 scripts/test/make_malformed.py
-cargo run -q -p fepdf-model --example read_probe -- target/malformed/*.pdf
+cargo run -q -p fepdf-io --example read_probe -- target/malformed/*.pdf
 ```
 
 Reading recovers 111 objects from five of them — the count of the undamaged file — and

@@ -170,8 +170,8 @@ impl PdfDocument {
         let output = self.output_document()?;
         let stripped = Self::settle_metadata(&output, options)?;
         let mut claims = fepdf_model::interpretation::DecisionLog::default();
-        fepdf_model::ingest::conform::drop_subset_claims(output.arena(), &mut claims);
-        fepdf_model::ingest::conform::drop_for_output(output.arena(), &mut claims);
+        fepdf_io::ingest::conform::drop_subset_claims(output.arena(), &mut claims);
+        fepdf_io::ingest::conform::drop_for_output(output.arena(), &mut claims);
         let (final_arena, root, info) =
             (output.arena(), *output.root_handle(), output.info_handle());
 
@@ -218,7 +218,7 @@ impl PdfDocument {
             writer.encrypt_with(handler, artifacts);
         } else if !options.recipients.is_empty() {
             let permissions = match &options.permissions {
-                Some(list) => fepdf_model::encryption::permissions_from_keywords(list)?,
+                Some(list) => fepdf_io::encryption::permissions_from_keywords(list)?,
                 // Every bit granted, as for the standard handler: encrypting a document
                 // is not on its own a statement about what may be done with it.
                 None => -1,
@@ -244,7 +244,7 @@ impl PdfDocument {
         fepdf_model::security::EncryptionArtifacts,
     )> {
         let permissions = match &options.permissions {
-            Some(list) => fepdf_model::encryption::permissions_from_keywords(list)?,
+            Some(list) => fepdf_io::encryption::permissions_from_keywords(list)?,
             // Every bit granted. `/P` is a declaration this engine reports and does not
             // enforce, and encrypting a document is not on its own a statement about
             // what may be done with it once open.

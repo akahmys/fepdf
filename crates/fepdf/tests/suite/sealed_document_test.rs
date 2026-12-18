@@ -51,7 +51,7 @@ fn a_page_with_no_resources_is_given_them_at_load() {
 /// rewrote, the page list it emptied and the decision it recorded.
 #[test]
 fn a_change_that_fails_leaves_the_document_as_it_was() {
-    let mut doc = fepdf_model::ingest::open(page_without_resources(), &IngestionOptions::default())
+    let mut doc = fepdf_io::ingest::open(page_without_resources(), &IngestionOptions::default())
         .expect("the fixture opens");
     let arena = doc.arena().clone();
     let page = arena.get_object(doc.pages[0]).and_then(|p| p.as_dict_handle()).expect("a page");
@@ -79,7 +79,7 @@ fn a_change_that_fails_leaves_the_document_as_it_was() {
 /// **A change that succeeds is kept**, which is the other half of the contract.
 #[test]
 fn a_change_that_succeeds_is_kept() {
-    let mut doc = fepdf_model::ingest::open(page_without_resources(), &IngestionOptions::default())
+    let mut doc = fepdf_io::ingest::open(page_without_resources(), &IngestionOptions::default())
         .expect("the fixture opens");
     let objects = doc.arena().object_count();
     doc.change(|doc| {

@@ -90,7 +90,7 @@ def main() -> int:
         print(f"{path}  {path.stat().st_size} bytes")
 
     print(f"\n{len(DAMAGE)} files from {args.source}. To measure what the reader makes of them:")
-    print(f"  cargo run -q -p fepdf-model --example read_probe -- {args.out}/*.pdf")
+    print(f"  cargo run -q -p fepdf-io --example read_probe -- {args.out}/*.pdf")
     return 0
 
 

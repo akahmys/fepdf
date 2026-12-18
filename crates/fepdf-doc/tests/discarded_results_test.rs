@@ -8,13 +8,13 @@
 //! means the GUI is closing. These are the ones that were neither.
 
 use fepdf_doc::remediation::HeuristicEngine;
+use fepdf_io::ingest::IngestionOptions;
 use fepdf_model::Document;
-use fepdf_model::ingest::IngestionOptions;
 
 use fepdf_fixtures::assemble;
 
 fn open(objects: &[&str]) -> Document {
-    fepdf_model::ingest::open(bytes::Bytes::from(assemble(objects)), &IngestionOptions::default())
+    fepdf_io::ingest::open(bytes::Bytes::from(assemble(objects)), &IngestionOptions::default())
         .expect("the fixture reads")
 }
 

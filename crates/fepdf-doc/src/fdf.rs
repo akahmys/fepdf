@@ -123,7 +123,7 @@ fn exported(
 /// `arena` written as an FDF file whose catalogue is `root`.
 fn write(arena: &PdfArena, root: Handle<Object>) -> PdfResult<Vec<u8>> {
     let mut out = Vec::new();
-    let mut writer = fepdf_model::PdfWriter::new(&mut out, arena);
+    let mut writer = fepdf_io::PdfWriter::new(&mut out, arena);
     // A classic cross-reference table: 12.7.8.1 makes it optional, and FDF readers older
     // than object streams read this one.
     writer.set_pack_objects(false);
@@ -149,7 +149,7 @@ fn write(arena: &PdfArena, root: Handle<Object>) -> PdfResult<Vec<u8>> {
 /// # Errors
 /// When the file is not an FDF file with an `/FDF` dictionary, or a page will not read.
 pub fn apply_import(doc: &Document, fdf: &[u8]) -> PdfResult<()> {
-    let raw = fepdf_model::reader::load_document(&bytes::Bytes::copy_from_slice(fdf))?;
+    let raw = fepdf_io::reader::load_document(&bytes::Bytes::copy_from_slice(fdf))?;
     let source = &raw.arena;
     let catalog = catalog(&raw)?;
     let fdf = source
@@ -439,7 +439,7 @@ pub(crate) fn import_annotations(
 /// The catalogue of an FDF file: the trailer's `/Root`, or else the dictionary that holds
 /// `/FDF`. 12.7.8.1 makes the cross-reference optional, and the trailer is found through
 /// it, so a file without one is read by what its catalogue must contain.
-fn catalog(raw: &fepdf_model::reader::RawDocument) -> PdfResult<DictHandle> {
+fn catalog(raw: &fepdf_io::reader::RawDocument) -> PdfResult<DictHandle> {
     let arena = &raw.arena;
     let fdf = arena.name("FDF");
     let from_trailer = raw

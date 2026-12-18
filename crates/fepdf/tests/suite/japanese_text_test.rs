@@ -39,7 +39,7 @@ fn japanese_is_written_and_read_back_or_refused_by_name() {
     ];
     // Built in the model layer: `show_text` writes, and a facade document changes only
     // through `apply` (ROADMAP Y-11).
-    let doc = fepdf_model::ingest::open(
+    let doc = fepdf_io::ingest::open(
         fepdf_fixtures::assemble(&bodies).into(),
         &IngestionOptions::default(),
     )

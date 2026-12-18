@@ -4,7 +4,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Step 1: Reading file...");
     let data = std::fs::read("samples/bokutokitan.pdf")?;
     println!("Step 2: reader::load_document...");
-    let raw = fepdf_model::reader::load_document(&bytes::Bytes::copy_from_slice(&data))?;
+    let raw = fepdf_io::reader::load_document(&bytes::Bytes::copy_from_slice(&data))?;
     println!(
         "        {} object slots, {} decisions",
         raw.arena.object_count(),
@@ -12,8 +12,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     println!("Step 3: Ingestor::ingest with active_refinement=false...");
     let options =
-        fepdf_model::ingest::IngestionOptions { active_refinement: false, ..Default::default() };
-    let ingested = fepdf_model::ingest::Ingestor::ingest(raw, &options)?;
+        fepdf_io::ingest::IngestionOptions { active_refinement: false, ..Default::default() };
+    let ingested = fepdf_io::ingest::Ingestor::ingest(raw, &options)?;
     println!("Step 4: Creating Document...");
     let mut doc = fepdf_model::Document::with_issues(
         ingested.arena,

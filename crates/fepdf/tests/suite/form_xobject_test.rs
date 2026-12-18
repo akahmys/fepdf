@@ -15,7 +15,7 @@
 
 use fepdf::PdfDocument;
 use fepdf_content::Color;
-use fepdf_model::ingest::IngestionOptions;
+use fepdf_io::ingest::IngestionOptions;
 use kurbo::{Affine, Shape};
 
 use fepdf_fixtures::recorder::{Event, Recorder};

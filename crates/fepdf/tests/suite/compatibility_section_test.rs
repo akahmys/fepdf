@@ -47,7 +47,7 @@ fn the_section_is_written_as_the_file_had_it() {
     let bytes = std::fs::read(&path).expect("the save was written");
     let _ = std::fs::remove_file(&path);
 
-    let raw = fepdf_model::reader::load_document(&Bytes::from(bytes)).expect("the save reads");
+    let raw = fepdf_io::reader::load_document(&Bytes::from(bytes)).expect("the save reads");
     let arena = &raw.arena;
     let trailer = raw.trailer.map(Object::Dictionary).expect("a trailer");
     let root = entry(arena, &trailer, "Root").expect("a catalogue");

@@ -122,7 +122,7 @@ RULE5_EXEMPT_TYPES="Object|Token|Command|IrObject|RefinedObject|Data|Fields"
 # exempt anywhere else, so a self-match on a new domain enum still fails.
 RULE5_EXEMPT_SELF="crates/fepdf-model/src/object.rs\
 |crates/fepdf-model/src/object/sublimation.rs\
-|crates/fepdf-model/src/refine/mod.rs"
+|crates/fepdf-io/src/refine/mod.rs"
 
 echo "[Rule 5] Checking wildcard match arms over domain enums..."
 rule5_raw=$(cargo clippy --workspace --all-targets --quiet -- \

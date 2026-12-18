@@ -179,7 +179,8 @@ disagreement rather than reading as current.
 | `fepdf` | The public facade and API most callers want (`PdfDocument`, `SaveOptions`, `Operation`) |
 | `fepdf-doc` | The operations: their vocabulary and its one interpreter, structure trees, reading order, and remediation |
 | `fepdf-audit` | The PDF/UA audit against the Matterhorn Protocol, which judges a document and changes nothing |
-| `fepdf-model` | The engine: objects, arena, document graph, xref, reader and writer |
+| `fepdf-model` | The engine: objects, arena, document graph, and what each value means |
+| `fepdf-io` | Bytes to the model and back: the reader, decryption, ingestion and the writer |
 | `fepdf-syntax` | Lexer and cryptographic primitives (RC4, AES-256, CMS signatures) |
 | `fepdf-codec` | The stream filters: Flate, LZW, DCT, JPEG 2000, CCITT, JBIG2 and the rest |
 | `fepdf-content` | Content-stream interpreter and backend rendering contract |

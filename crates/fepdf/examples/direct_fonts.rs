@@ -32,7 +32,7 @@ fn main() {
     let (mut read, mut with_fonts, mut with_direct, mut direct_fonts) = (0, 0, 0, 0);
     for f in &files {
         let Ok(bytes) = std::fs::read(f) else { continue };
-        let Ok(raw) = fepdf_model::reader::load_document(&bytes.into()) else { continue };
+        let Ok(raw) = fepdf_io::reader::load_document(&bytes.into()) else { continue };
         read += 1;
         let arena = &raw.arena;
         let font_key = arena.name("Font");

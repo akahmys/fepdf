@@ -18,29 +18,31 @@ pub use fepdf_model::font::{GlyphTrace, TraceContext};
 // Re-exported so frontends need no dependency on fepdf-model at all: with the model
 // unreachable by name, ARCHITECTURE.md Rule A is enforced by Cargo rather than by
 // review.
+pub use fepdf_io::decrypt::Credentials;
+pub use fepdf_io::reader::{survey_catalog, survey_interactive};
 pub use fepdf_model::catalog::{CatalogEntry, CatalogReport, Support};
 pub use fepdf_model::cms::{RecipientIdentity, SigningIdentity};
-pub use fepdf_model::decrypt::Credentials;
 pub use fepdf_model::destination::{Destination, Lookup, NamedDestinations, Target, View};
-pub use fepdf_model::reader::{survey_catalog, survey_interactive};
 // The whole of `/ViewerPreferences`, not just the struct: its fields are public and
 // typed, so a frontend that cannot name `Duplex` cannot read `duplex` — and naming
 // `fepdf_model` to get it is what Rule A forbids.
+pub use fepdf_io::coverage::{AXES as COVERAGE_AXES, AxisCoverage, Coverage};
+pub use fepdf_io::encryption::{
+    Conformance, CryptFilter, EncryptedPayload, EncryptionReport, Permission, permission_keywords,
+};
+pub use fepdf_io::file_structure::{
+    FileStructure, FilterUse, ObjectCensus, ObjectStream, Revision,
+};
+pub use fepdf_io::ingest::{ColorPolicy, IngestionOptions};
+pub use fepdf_io::signature::{SignatureCheck, SignatureReport};
+pub use fepdf_io::{DocumentSource, PdfSource};
 pub use fepdf_model::actions::{ActionReport, Capability, ReachableAction, Says, Trigger};
 pub use fepdf_model::catalog::ABSENT_FROM_BOTH_CORPORA as CATALOGUE_KEYS_NO_CORPUS_CARRIES;
-pub use fepdf_model::coverage::{AXES as COVERAGE_AXES, AxisCoverage, Coverage};
 pub use fepdf_model::document::{
     Direction, Duplex, PageBoundary, PageLayout, PageMode, PrintScaling, ViewerPreferences,
 };
-pub use fepdf_model::encryption::{
-    Conformance, CryptFilter, EncryptedPayload, EncryptionReport, Permission, permission_keywords,
-};
-pub use fepdf_model::file_structure::{
-    FileStructure, FilterUse, ObjectCensus, ObjectStream, Revision,
-};
 pub use fepdf_model::font::FontResource;
 pub use fepdf_model::graphics::Rect;
-pub use fepdf_model::ingest::{ColorPolicy, IngestionOptions};
 pub use fepdf_model::interactive::{
     AnnotationCensus, AnnotationEntry, ChoiceOption, DestinationCensus, FormField, FormFields,
     InteractiveReport, Outline as OutlineSummary, SubtypeCensus,
@@ -49,7 +51,6 @@ pub use fepdf_model::interactive::{calculation_order, field_value, form_of};
 pub use fepdf_model::interpretation::{Decision, DecisionLog, Severity, Strictness};
 pub use fepdf_model::optional_content::{LayerId, LayerPanel, LayerRow};
 pub use fepdf_model::security::{Access, AesV5Spec, SecurityHandler};
-pub use fepdf_model::signature::{SignatureCheck, SignatureReport};
 pub use fepdf_model::{
     AFRelationship, AnnotationKind, AnnotationSpec, ArticleBead, ArticleThread, AssociatedFile,
     Authorship, CollectionViewMode, Document, FormFieldSpec, FormValue, GeoSpatialAnchor, Handle,
@@ -59,7 +60,6 @@ pub use fepdf_model::{
     ShapeForm, SublimatedData, TextSetting, TransitionSpec, TransitionStyle,
     UnencryptedWrapperSpec, UserProperty, UserPropertyValue, VisibilityState,
 };
-pub use fepdf_model::{DocumentSource, PdfSource};
 #[cfg(feature = "render")]
 pub use fepdf_render::budget;
 #[cfg(feature = "render")]
@@ -191,7 +191,7 @@ pub use fepdf_doc::{
 pub mod writer;
 
 /// Supported text string encodings for PDF output.
-pub use fepdf_model::StringEncoding;
+pub use fepdf_io::StringEncoding;
 
 /// Options for saving a PDF document.
 #[expect(
@@ -540,7 +540,7 @@ impl PdfDocument {
     /// A file this small is not worth a writer, but it is worth a loop that adds up the
     /// bytes it has emitted.
     pub fn create_empty() -> PdfResult<Self> {
-        Self::open_with_options(blank_document(), &fepdf_model::ingest::IngestionOptions::default())
+        Self::open_with_options(blank_document(), &fepdf_io::ingest::IngestionOptions::default())
     }
 
     /// Whether `bytes` are a picture [`Self::from_images`] reads — a JPEG, a PNG or a TIFF —
@@ -591,15 +591,15 @@ impl PdfDocument {
 
     /// Opens a PDF document from a byte buffer with default ingestion options.
     pub fn open(data: Bytes) -> PdfResult<Self> {
-        Self::open_with_options(data, &fepdf_model::ingest::IngestionOptions::default())
+        Self::open_with_options(data, &fepdf_io::ingest::IngestionOptions::default())
     }
 
     /// Opens a PDF document with custom ingestion options.
     pub fn open_with_options(
         data: Bytes,
-        options: &fepdf_model::ingest::IngestionOptions,
+        options: &fepdf_io::ingest::IngestionOptions,
     ) -> PdfResult<Self> {
-        let document = fepdf_model::ingest::open(data, options)?;
+        let document = fepdf_io::ingest::open(data, options)?;
         // Before the seal, as part of reading it: every annotation that can be shown is
         // given the appearance it lacks (ADR-0120).
         fepdf_doc::apply::give_missing_appearances(&document);
@@ -757,9 +757,9 @@ impl PdfDocument {
     /// Attempts to open and repair a PDF document with custom options.
     pub fn open_and_repair_with_options(
         data: Bytes,
-        options: &fepdf_model::ingest::IngestionOptions,
+        options: &fepdf_io::ingest::IngestionOptions,
     ) -> PdfResult<Self> {
-        Ok(Self::sealed(fepdf_model::ingest::open_repair(data, options)?))
+        Ok(Self::sealed(fepdf_io::ingest::open_repair(data, options)?))
     }
 
     /// Merges multiple documents into a new one.

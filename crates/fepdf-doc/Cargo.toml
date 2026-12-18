@@ -10,6 +10,7 @@ repository.workspace = true
 # ARCHITECTURE.md 5.1: owns the Operation vocabulary and document mutations.
 # Operates on the document model without depending on any frontend or GPU rendering.
 [dependencies]
+fepdf-io.workspace = true
 fepdf-model.workspace = true
 fepdf-content.workspace = true
 fepdf-font.workspace = true

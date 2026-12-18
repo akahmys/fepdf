@@ -90,7 +90,7 @@ fn two_signing_identities_are_refused() {
 
 #[test]
 fn a_password_is_not_printed_by_debug() {
-    let options = fepdf_model::ingest::IngestionOptions {
+    let options = fepdf_io::ingest::IngestionOptions {
         password: Some("hunter2".into()),
         ..Default::default()
     };
@@ -116,7 +116,7 @@ fn two_recipient_identities_are_refused_when_opening() {
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>".to_string(),
     ]);
-    let options = fepdf_model::ingest::IngestionOptions {
+    let options = fepdf_io::ingest::IngestionOptions {
         recipient: Some((b"a certificate".to_vec(), b"a key".to_vec())),
         recipient_pkcs12: Some((b"an archive".to_vec(), "secret".into())),
         ..Default::default()

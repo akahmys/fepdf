@@ -50,11 +50,16 @@ checks each. This document says what the design
    │ remediation│  │   contract   │   │  Backend       │
    └─────┬──────┘  └──────┬───────┘   └────────────────┘
          │                │                  ▲
-         │                │      Rule B: the arrow points this way
-         ▼                ▼
+         ▼                │      Rule B: the arrow points this way
+   ┌────────────────┐     │
+   │ fepdf-io       │     │
+   │ read ⇄ write   │     │
+   │ ingest·decrypt │     │
+   └───────┬────────┘     │
+           ▼              ▼
    ┌───────────────────────────────┐  ┌──────────────────┐
    │ fepdf-model                   │  │ fepdf-font       │
-   │ Arena/Object · read ⇄ write   │─►│ CFF · TrueType   │
+   │ Arena/Object · page tree      │─►│ CFF · TrueType   │
    │ normalisation                 │  │ CMap · AGL       │
    │ resource resolution (§4.1)  │  │ (knows no PDF)   │
    └───────┬───────────┬───────────┘  └──────────────────┘
@@ -72,7 +77,8 @@ checks each. This document says what the design
 Dependencies flow strictly downward. `fepdf-render` is the one arrow that points *up*
 into `fepdf-content`, because it implements a contract defined there — that is Rule B
 working as intended, not a cycle. The facade reaches `fepdf-doc` directly as well, for the
-operations; `fepdf-audit` stands between the two only in that it reads what `fepdf-doc`
+operations, and `fepdf-io`, to open and to save; nothing in `fepdf-model` names
+`fepdf-io`, which cargo holds, since the dependency back would be a cycle; `fepdf-audit` stands between the two only in that it reads what `fepdf-doc`
 reads, and nothing in `fepdf-doc` can name it (Rule E).
 
 ---
@@ -114,7 +120,7 @@ done
 ```
 
 The weights worth knowing do not move: `fepdf-model` is the largest crate and holds the
-document graph, the reader and the writer; `fepdf-doc`, the operations, and `fepdf-gui`,
+document graph; `fepdf-doc`, the operations, and `fepdf-gui`,
 the largest frontend, come after it; `fepdf-wasm` and `fepdf-macros` are thin enough to read in a sitting.
 The function evaluator (7.10), the colour-space resolver (8.6) and the mesh decoder
 (8.7.4.5.5 to 8.7.4.5.8) are in `fepdf-model`'s `src/function/`, `src/color/space.rs`
@@ -125,7 +131,8 @@ and `src/graphics/mesh.rs`.
 | **`fepdf-syntax`** | ✅ | The byte layer: lexing and encryption/decryption. Depends on no model type, which is what lets the cryptography be reviewed on its own. Parsing is *not* here — see `fepdf-model` below. |
 | **`fepdf-codec`** | ✅ | The stream filters of 7.4: bytes and resolved parameters in, bytes out. Depends on no model type; the model resolves `/DecodeParms` through the arena and calls it, which is what lets decoding sit below the model ([ADR-0144](docs/adr/0144-file-io-leaves-the-model-once-its-dependencies-point-one-way.md)). |
 | **`fepdf-font`** | ✅ | Font *programs*: CFF, TrueType, CMap, Adobe Glyph List, subset tags, reconstruction. Hardened against W/W2 out-of-bounds, CMap underflows (`e_val >= s_val`), and CID byte truncations. |
-| **`fepdf-model`** | ✅ | The document graph: `PdfArena`, `Handle<T>`, `Object`, page tree, metadata — and, since Phase A, the reader (7.5) and `writer.rs`. Hardened with pool overflow guards, cyclic `resolve` limits (`64`), and safe `Null` reference fallbacks. |
+| **`fepdf-io`** | ✅ | Bytes to the model and back: the reader (7.5), decryption (7.6), ingestion — `ingest::open` is how a file becomes a `Document` — and the writer, with the surveys that measure a file from its bytes alone (`file_structure`, `encryption`, `signature`, `coverage`, and the reader's `survey_catalog` and `survey_interactive`). Read and write live together here (Rule C). What a value *means* stays in the model ([ADR-0144](docs/adr/0144-file-io-leaves-the-model-once-its-dependencies-point-one-way.md)). |
+| **`fepdf-model`** | ✅ | The document graph: `PdfArena`, `Handle<T>`, `Object`, page tree, metadata, and the object parser, which content streams need as much as files do. Names no I/O module: the reader and writer are `fepdf-io`'s. Hardened with pool overflow guards, cyclic `resolve` limits (`64`), and safe `Null` reference fallbacks. |
 | **`fepdf-content`** | ✅ | Content-stream interpreter, and the **`RenderBackend` contract** it drives (`TextGlyph`, `TextState`, `SMaskData`, path geometry). No GPU dependency. |
 | **`fepdf-doc`** | ✅ | Owns the **`Operation` vocabulary** (§4.1) and is its only interpreter (`apply/`). Builds the documents the facade hands back new — merged, extracted, or copied for a save (`assembly`, beside the `cloning` it uses) — and forgets what a removed page leaves named (`page_removal`). Holds the structure tree and its parent tree, remediation, reading order, measurement, and the two GPU-free `RenderBackend`s. |
 | **`fepdf-audit`** | ✅ | Judges a document against the Matterhorn Protocol (ISO 14289) and changes nothing: the conditions it decides (`audit_*`, `structure`), the ones it leaves to a person in the protocol's words (`matterhorn`), and the glyph and language readers the font audit uses. Stands above `fepdf-doc` and reads through it, so an operation cannot reach into an audit (Rule E). |

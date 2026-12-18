@@ -15,8 +15,8 @@
 //! The third is the shape this repository has a history with: an operation that reports
 //! success and writes none of what it was handed.
 
+use fepdf_io::ingest::IngestionOptions;
 use fepdf_model::document::Document;
-use fepdf_model::ingest::IngestionOptions;
 use fepdf_model::{Handle, Object, PdfArena};
 
 use fepdf_doc::operation::{AnnotationKind, AnnotationSpec, Operation};
@@ -28,11 +28,8 @@ fn document() -> Document {
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
     ];
-    fepdf_model::ingest::open(
-        fepdf_fixtures::assemble(&bodies).into(),
-        &IngestionOptions::default(),
-    )
-    .expect("the fixture opens")
+    fepdf_io::ingest::open(fepdf_fixtures::assemble(&bodies).into(), &IngestionOptions::default())
+        .expect("the fixture opens")
 }
 
 /// The annotation the page carries, after `kind` is added over `rect`.

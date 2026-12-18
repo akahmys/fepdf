@@ -505,7 +505,10 @@ fn insert_text_if_present(
     }
 }
 
-fn build_refined_metadata_map(
+/// The document-information entries `info` carries, as the refined values
+/// [`info_xmp::info_to_xmp_derived`] writes an XMP packet from.
+#[must_use]
+pub fn build_refined_metadata_map(
     info: &MetadataInfo,
 ) -> BTreeMap<crate::object::PdfName, crate::object::refined::RefinedObject> {
     let mut refined_map = BTreeMap::new();
@@ -622,93 +625,70 @@ fn apply_xmp_metadata(doc: &roxmltree::Document, info: &mut MetadataInfo) {
     }
 }
 
+/// What stripping the metadata streams removed.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct StripReport {
+    /// `/Metadata` entries removed, at the catalogue and on individual objects.
+    pub entries: usize,
+    /// Distinct streams those entries pointed at, which no longer have a referrer.
+    pub streams: usize,
+}
+
+/// Removes every metadata stream the document carries (14.3.2).
+///
+/// `--strip` used to remove the catalogue's `/Metadata` and nothing else. On
+/// `samples/fy05.pdf` that left 198 of the file's 199 metadata streams in place,
+/// carrying a personal name in `dc:creator`, `xmpMM:History` with timestamps and
+/// software agents, the names of the fonts used, and thumbnail images of the artwork.
+/// A flag that says it strips descriptive metadata and removes one packet in 199 is the
+/// shape ADR-0007 hid other flags for, made harder to notice by doing something.
+///
+/// Removing the entries is enough to remove the streams: the writer traces from the
+/// catalogue, so a stream nothing refers to is not written. Measured on the corpus, no
+/// XMP packet survives `--strip` in any of the nine files, before or after inflating
+/// every stream in the output.
+///
+/// An earlier version of this also counted packets it believed were embedded inside
+/// other streams' payloads and reported them as beyond reach. They were not: they were
+/// metadata streams that omit the `/Type` "Table 347" requires, and they go with the
+/// rest. The count was an artifact of classifying objects by a search of their first
+/// 400 bytes, and it cost a decode of every stream in the file to compute.
+pub fn strip_metadata_streams(
+    doc: &Document,
+    decisions: &mut crate::interpretation::DecisionLog,
+) -> StripReport {
+    let arena = doc.arena();
+    let key = arena.name("Metadata");
+    let mut targets = std::collections::BTreeSet::new();
+    let mut report = StripReport::default();
+
+    for dh in arena.all_dict_handles() {
+        let Some(mut dict) = arena.get_dict(dh) else { continue };
+        let Some(value) = dict.remove(&key) else { continue };
+        arena.set_dict(dh, dict);
+        report.entries += 1;
+        if let Object::Reference(h) = value {
+            targets.insert(h);
+        }
+    }
+    report.streams = targets.len();
+    if report.entries > 0 {
+        decisions.push(crate::interpretation::Decision::repaired(
+            "14.3.2",
+            format!(
+                "{} /Metadata entries pointed at {} metadata streams",
+                report.entries, report.streams
+            ),
+            "removed every entry, at the catalogue and on individual objects; the streams              they named are left with no referrer and are not written"
+                .to_string(),
+        ));
+    }
+    report
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// Moving the deprecated entries is not a departure and must not be logged as one.
-    ///
-    /// `ARCHITECTURE.md` §4.3: a decision that fires on conforming input is worse than
-    /// none, because it makes the log a constant rather than a signal. All nine corpus
-    /// files carry deprecated `/Info` entries, so recording the move put a line in every
-    /// one of their logs — the same shape ADR-0008 removed.
-    #[test]
-    fn moving_the_deprecated_entries_is_not_recorded() {
-        // The disagreement in this fixture is a real loss, so exactly one decision is
-        // expected: the ambiguity. Not two.
-        let doc = open_fixture(info_and_xmp_disagree());
-        let taken = doc.decisions.entries();
-        assert_eq!(taken.len(), 1, "{taken:?}");
-        assert_eq!(taken[0].severity, crate::interpretation::Severity::Ambiguity);
-    }
-
-    /// A file whose `/Info` and metadata stream agree loses nothing at all, and says so.
-    #[test]
-    fn a_document_that_loses_nothing_records_nothing() {
-        let doc = open_fixture(metadata_on_more_than_the_catalogue());
-        assert!(doc.decisions.is_conforming(), "{:?}", doc.decisions.entries());
-    }
-
-    /// A document carrying metadata on an object as well as on the catalogue, which is
-    /// what `--strip` used to walk past: 14.3.2 lets any stream or dictionary that
-    /// represents a resource bear a `/Metadata` entry, and an Illustrator document
-    /// puts one on almost everything.
-    fn metadata_on_more_than_the_catalogue() -> Vec<u8> {
-        let packet = "<?xpacket begin=\"\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\
-<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF \
-xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\
-<rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\
-<dc:creator><rdf:Seq><rdf:li>A Person</rdf:li></rdf:Seq></dc:creator>\
-</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end=\"r\"?>";
-        let stream = |body: &str| {
-            format!(
-                "<< /Type /Metadata /Subtype /XML /Length {} >>\nstream\n{body}\nendstream",
-                body.len()
-            )
-        };
-        let bodies: [String; 6] = [
-            "<< /Type /Catalog /Pages 2 0 R /Metadata 4 0 R >>".to_string(),
-            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
-            // 14.3.2: the page bears one too, and so does nothing else in this file.
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Metadata 6 0 R >>".to_string(),
-            stream(packet),
-            "<< /CreationDate (D:20240101000000Z) >>".to_string(),
-            stream(packet),
-        ];
-        fepdf_fixtures::Pdf::new().trailer_entries("/Info 5 0 R").assemble(&bodies)
-    }
-
-    #[test]
-    fn stripping_reaches_metadata_on_objects_not_only_the_catalogue() {
-        let doc = open_fixture(metadata_on_more_than_the_catalogue());
-        let mut log = crate::interpretation::DecisionLog::default();
-        let report = strip_metadata_streams(&doc, &mut log);
-        assert!(report.entries >= 2, "only {} entries removed", report.entries);
-
-        let arena = doc.arena();
-        let key = arena.name("Metadata");
-        for dh in arena.all_dict_handles() {
-            let Some(dict) = arena.get_dict(dh) else { continue };
-            assert!(!dict.contains_key(&key), "a /Metadata entry survived the strip");
-        }
-        assert!(
-            log.entries().iter().any(|d| d.clause == "14.3.2"),
-            "the strip was not recorded: {:?}",
-            log.entries()
-        );
-    }
-
-    /// Nothing to strip is not a repair, and must not be reported as one.
-    #[test]
-    fn stripping_a_document_without_metadata_says_nothing() {
-        let doc = open_fixture(metadata_on_more_than_the_catalogue());
-        let mut log = crate::interpretation::DecisionLog::default();
-        strip_metadata_streams(&doc, &mut log);
-        let mut second = crate::interpretation::DecisionLog::default();
-        let report = strip_metadata_streams(&doc, &mut second);
-        assert_eq!(report, StripReport::default());
-        assert!(second.is_conforming(), "{:?}", second.entries());
-    }
 
     /// The spellings differ on every file that carries both, so comparing the strings
     /// would report a disagreement where there is none. Injecting a string comparison
@@ -734,164 +714,6 @@ xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\
         // Neither parses, so the strings are all there is to go on.
         assert!(same_date("not a date", "not a date"));
         assert!(!same_date("not a date", "something else"));
-    }
-
-    /// A document whose `/Info` and metadata stream disagree, and whose `/Info` carries
-    /// entries 14.3.3 deprecates. Built rather than found: no corpus file has both a
-    /// title in each place *and* a disagreement, which is what has to be exercised.
-    fn info_and_xmp_disagree() -> Vec<u8> {
-        let xmp = "<?xpacket begin=\"\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\
-<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF \
-xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\
-<rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\
-<dc:title>\n   <rdf:Alt>\n      <rdf:li xml:lang=\"x-default\">From the packet</rdf:li>\n   \
-</rdf:Alt>\n</dc:title></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end=\"r\"?>";
-
-        let bodies: [String; 5] = [
-            "<< /Type /Catalog /Pages 2 0 R /Metadata 4 0 R >>".to_string(),
-            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> >>".to_string(),
-            format!(
-                "<< /Type /Metadata /Subtype /XML /Length {} >>\nstream\n{xmp}\nendstream",
-                xmp.len()
-            ),
-            "<< /Title (From /Info) /Author (An Author) /Producer (A Producer) \
-             /CreationDate (D:20240101000000Z) /ModDate (D:20240101000000Z) >>"
-                .to_string(),
-        ];
-
-        fepdf_fixtures::Pdf::new().trailer_entries("/Info 5 0 R").assemble(&bodies)
-    }
-
-    fn open_fixture(bytes: Vec<u8>) -> Document {
-        crate::ingest::open(bytes::Bytes::from(bytes), &crate::ingest::IngestionOptions::default())
-            .expect("the fixture is a readable document")
-    }
-
-    /// 14.9.2.1: the natural language of the document's text, in the catalogue rather
-    /// than in the XMP packet — it is a statement about the content, not about the
-    /// document as a work.
-    #[test]
-    fn the_language_is_written_to_the_catalogue() {
-        let doc = open_fixture(info_and_xmp_disagree());
-        let mut info = doc.metadata();
-        info.language = Some("ja-JP".to_string());
-        update_document_metadata(&doc, &info, 0).expect("the metadata should update");
-
-        let arena = doc.arena();
-        let Some(Object::Dictionary(dh)) = arena.get_object(*doc.root_handle()) else {
-            panic!("the catalogue is not a dictionary");
-        };
-        let catalog = arena.get_dict(dh).expect("a catalogue");
-        assert_eq!(
-            catalog.get(&arena.name("Lang")).map(|v| v.resolve(arena)),
-            Some(Object::Text("ja-JP".to_string())),
-            "/Lang is not in the catalogue"
-        );
-    }
-
-    /// A save that does not ask for a language leaves the one already there. `/Lang` is
-    /// not descriptive metadata, so `--strip` has no business removing it either.
-    #[test]
-    fn a_save_without_a_language_does_not_clear_one() {
-        let doc = open_fixture(info_and_xmp_disagree());
-        let mut info = doc.metadata();
-        info.language = Some("cy".to_string());
-        update_document_metadata(&doc, &info, 0).expect("a first save");
-
-        update_document_metadata(&doc, &MetadataInfo::default(), 0).expect("a stripping save");
-
-        let arena = doc.arena();
-        let Some(Object::Dictionary(dh)) = arena.get_object(*doc.root_handle()) else {
-            panic!("the catalogue is not a dictionary");
-        };
-        assert_eq!(
-            arena
-                .get_dict(dh)
-                .expect("a catalogue")
-                .get(&arena.name("Lang"))
-                .map(|v| v.resolve(arena)),
-            Some(Object::Text("cy".to_string())),
-            "stripping removed the document's language"
-        );
-    }
-
-    /// `dc:rights`, which has no `/Info` entry to live in — 14.3.3 has no key for a
-    /// copyright notice, and deprecates `/Info` besides.
-    #[test]
-    fn the_copyright_notice_reaches_the_xmp_packet() {
-        let doc = open_fixture(info_and_xmp_disagree());
-        let mut info = doc.metadata();
-        info.rights = Some("(c) 2026 nobody".to_string());
-        update_document_metadata(&doc, &info, 0).expect("the metadata should update");
-
-        let packet = crate::metadata::info_xmp::info_to_xmp_derived(
-            &build_refined_metadata_map(&info),
-            &doc.provenance,
-            0,
-        );
-        assert!(packet.contains("dc:rights"), "no dc:rights element: {packet}");
-        assert!(packet.contains("(c) 2026 nobody"), "the notice is not in the packet");
-
-        // Written, it is read back: it was not, so the next save lost it.
-        assert_eq!(doc.metadata().rights.as_deref(), Some("(c) 2026 nobody"));
-
-        let fresh = open_fixture(info_and_xmp_disagree());
-        let without = crate::metadata::info_xmp::info_to_xmp_derived(
-            &build_refined_metadata_map(&fresh.metadata()),
-            &fresh.provenance,
-            0,
-        );
-        assert!(!without.contains("dc:rights"), "dc:rights appears without being asked for");
-    }
-
-    #[test]
-    fn settling_records_the_disagreement_and_takes_the_packet() {
-        let doc = open_fixture(info_and_xmp_disagree());
-        let said: Vec<String> = doc.decisions.entries().iter().map(|d| d.found.clone()).collect();
-        assert!(
-            said.iter().any(|f| f.contains("/Info /Title") && f.contains("From the packet")),
-            "the disagreement was not recorded: {said:?}"
-        );
-        assert_eq!(doc.metadata().title.as_deref(), Some("From the packet"));
-    }
-
-    #[test]
-    fn settling_moves_the_deprecated_entries_out_of_info() {
-        let doc = open_fixture(info_and_xmp_disagree());
-        let arena = doc.arena();
-        let Some(Object::Dictionary(dh)) = arena.get_object(doc.info_handle().expect("an /Info"))
-        else {
-            panic!("/Info is not a dictionary")
-        };
-        let dict = arena.get_dict(dh).expect("a readable /Info");
-        for gone in ["Title", "Author", "Producer"] {
-            assert!(!dict.contains_key(&arena.name(gone)), "/{gone} survived in /Info");
-        }
-        // 14.3.3 still allows these two, so they stay.
-        for kept in ["CreationDate", "ModDate"] {
-            assert!(dict.contains_key(&arena.name(kept)), "/{kept} was removed from /Info");
-        }
-        // What left /Info is reachable, which is the point of moving it rather than
-        // dropping it: /Author has nowhere else to live in this file.
-        assert_eq!(doc.metadata().author.as_deref(), Some("An Author"));
-    }
-
-    /// With settling off the document keeps both states and says nothing, which is what
-    /// every reading did before ADR-0013.
-    #[test]
-    fn settling_can_be_turned_off() {
-        let options =
-            crate::ingest::IngestionOptions { sublime_metadata: false, ..Default::default() };
-        let doc = crate::ingest::open(bytes::Bytes::from(info_and_xmp_disagree()), &options)
-            .expect("the fixture is a readable document");
-        assert!(doc.decisions.is_conforming(), "{:?}", doc.decisions.entries());
-        let arena = doc.arena();
-        let Some(Object::Dictionary(dh)) = arena.get_object(doc.info_handle().expect("an /Info"))
-        else {
-            panic!("/Info is not a dictionary")
-        };
-        assert!(arena.get_dict(dh).expect("a readable /Info").contains_key(&arena.name("Title")));
     }
 
     /// XMP indents. `dc:title` is an `rdf:Alt` of `rdf:li`, so the first text node
@@ -960,68 +782,7 @@ xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\
             ..Default::default()
         };
         let map = build_refined_metadata_map(&info);
-        assert!(map.contains_key(&crate::object::PdfName::new("Title")));
-        assert!(map.contains_key(&crate::object::PdfName::new("Author")));
+        assert!(map.contains_key(&fepdf_model::object::PdfName::new("Title")));
+        assert!(map.contains_key(&fepdf_model::object::PdfName::new("Author")));
     }
-}
-
-/// What stripping the metadata streams removed.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct StripReport {
-    /// `/Metadata` entries removed, at the catalogue and on individual objects.
-    pub entries: usize,
-    /// Distinct streams those entries pointed at, which no longer have a referrer.
-    pub streams: usize,
-}
-
-/// Removes every metadata stream the document carries (14.3.2).
-///
-/// `--strip` used to remove the catalogue's `/Metadata` and nothing else. On
-/// `samples/fy05.pdf` that left 198 of the file's 199 metadata streams in place,
-/// carrying a personal name in `dc:creator`, `xmpMM:History` with timestamps and
-/// software agents, the names of the fonts used, and thumbnail images of the artwork.
-/// A flag that says it strips descriptive metadata and removes one packet in 199 is the
-/// shape ADR-0007 hid other flags for, made harder to notice by doing something.
-///
-/// Removing the entries is enough to remove the streams: the writer traces from the
-/// catalogue, so a stream nothing refers to is not written. Measured on the corpus, no
-/// XMP packet survives `--strip` in any of the nine files, before or after inflating
-/// every stream in the output.
-///
-/// An earlier version of this also counted packets it believed were embedded inside
-/// other streams' payloads and reported them as beyond reach. They were not: they were
-/// metadata streams that omit the `/Type` "Table 347" requires, and they go with the
-/// rest. The count was an artifact of classifying objects by a search of their first
-/// 400 bytes, and it cost a decode of every stream in the file to compute.
-pub fn strip_metadata_streams(
-    doc: &Document,
-    decisions: &mut crate::interpretation::DecisionLog,
-) -> StripReport {
-    let arena = doc.arena();
-    let key = arena.name("Metadata");
-    let mut targets = std::collections::BTreeSet::new();
-    let mut report = StripReport::default();
-
-    for dh in arena.all_dict_handles() {
-        let Some(mut dict) = arena.get_dict(dh) else { continue };
-        let Some(value) = dict.remove(&key) else { continue };
-        arena.set_dict(dh, dict);
-        report.entries += 1;
-        if let Object::Reference(h) = value {
-            targets.insert(h);
-        }
-    }
-    report.streams = targets.len();
-    if report.entries > 0 {
-        decisions.push(crate::interpretation::Decision::repaired(
-            "14.3.2",
-            format!(
-                "{} /Metadata entries pointed at {} metadata streams",
-                report.entries, report.streams
-            ),
-            "removed every entry, at the catalogue and on individual objects; the streams              they named are left with no referrer and are not written"
-                .to_string(),
-        ));
-    }
-    report
 }
